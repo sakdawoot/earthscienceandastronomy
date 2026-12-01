@@ -4,9 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ระบบสอบออนไลน์ - รายวิชาโลก ดาราศาสตร์ และอวกาศ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
-<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
 <script>
 window.MathJax = {
   tex: {
@@ -23,73 +25,314 @@ window.MathJax = {
 <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js" async></script>
 <script src="config.js"></script>
 <style>
-  body { font-family: 'Sarabun', sans-serif; background: #f4f6fb; }
-  .topbar { background: #0F2C59; color: #fff; border-bottom: 3px solid #C5A059; }
-  .q-card { border-left: 4px solid #0F2C59; }
-  .choice { display: flex; gap: .6rem; align-items: flex-start; border: 1px solid #dee2e6; border-radius: .5rem; padding: .6rem .8rem; margin-bottom: .5rem; cursor: pointer; background: #fff; }
-  .choice:hover { background: #f8f9fa; }
-  .choice.selected { border-color: #0d6efd; background: #e7f1ff; }
-  .choice img, .q-img { max-width: 100%; max-height: 320px; }
-  .nav-q { width: 2.4rem; height: 2.4rem; margin: .15rem; padding: 0; }
-  .timer { font-variant-numeric: tabular-nums; font-size: 1.25rem; }
+  :root {
+    --bg-app: #F8FAFC;
+    --bg-surface: #FFFFFF;
+    --border-soft: #E2E8F0;
+    --text-main: #0F172A;
+    --text-muted: #64748B;
+    --brand-primary: #2563EB;
+    --brand-soft: #EFF6FF;
+    --ui-font: 'IBM Plex Sans Thai', 'Sarabun', sans-serif;
+  }
+
+  body {
+    font-family: var(--ui-font);
+    background: var(--bg-app);
+    color: var(--text-main);
+    line-height: 1.6;
+  }
+
+  /* Top Navigation Bar */
+  .topbar {
+    background: rgba(255, 255, 255, 0.92);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border-soft);
+    color: var(--text-main);
+  }
+  .brand-badge {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #1E3A8A 0%, #2563EB 100%);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.25rem;
+  }
+
+  /* Login Card */
+  .login-stage {
+    min-height: calc(100vh - 65px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1.5rem;
+    background: radial-gradient(circle at 20% 20%, #DBEAFE 0%, transparent 45%),
+                radial-gradient(circle at 80% 80%, #CCFBF1 0%, transparent 45%),
+                #F8FAFC;
+  }
+  .login-card {
+    width: 100%;
+    max-width: 420px;
+    background: #fff;
+    border: 1px solid var(--border-soft);
+    border-radius: 20px;
+    box-shadow: 0 20px 40px -15px rgba(15, 23, 42, 0.08);
+    padding: 2rem;
+  }
+
+  /* Cards & Controls */
+  .card-modern {
+    background: #fff;
+    border: 1px solid var(--border-soft);
+    border-radius: 16px;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03), 0 6px 16px rgba(15, 23, 42, 0.02);
+  }
+  .form-control {
+    border-color: #CBD5E1;
+    border-radius: 10px;
+    padding: 0.55rem 0.85rem;
+  }
+  .form-control:focus {
+    border-color: var(--brand-primary);
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+  }
+  .btn {
+    border-radius: 10px;
+    font-weight: 600;
+  }
+  .btn-brand {
+    background-color: var(--brand-primary);
+    border-color: var(--brand-primary);
+    color: #fff;
+  }
+  .btn-brand:hover {
+    background-color: #1D4ED8;
+    border-color: #1D4ED8;
+    color: #fff;
+  }
+
+  /* Exam Focus UI */
+  .exam-sticky-bar {
+    background: rgba(255, 255, 255, 0.95);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border-soft);
+    z-index: 1020;
+  }
+  .timer-pill {
+    font-variant-numeric: tabular-nums;
+    font-size: 1.15rem;
+    padding: 0.35rem 0.9rem;
+    border-radius: 999px;
+    background: #FEF2F2;
+    color: #DC2626;
+    border: 1px solid #FECACA;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+  .q-card {
+    background: #fff;
+    border: 1px solid var(--border-soft);
+    border-radius: 16px;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.02);
+    margin-bottom: 1.15rem;
+    transition: border-color 0.2s ease;
+  }
+  .q-card.answered {
+    border-color: #BFDBFE;
+  }
+  .q-num-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    background: #EFF6FF;
+    color: #1D4ED8;
+    font-weight: 700;
+    font-size: 13.5px;
+    padding: 0.25rem 0.75rem;
+    border-radius: 8px;
+  }
+  .q-stem {
+    font-size: 16.5px;
+    color: #0F172A;
+    line-height: 1.65;
+  }
+
+  /* Choice Option Cards */
+  .choice {
+    display: flex;
+    gap: 0.85rem;
+    align-items: flex-start;
+    border: 1.5px solid #E2E8F0;
+    border-radius: 12px;
+    padding: 0.75rem 1rem;
+    margin-bottom: 0.6rem;
+    cursor: pointer;
+    background: #FFFFFF;
+    transition: all 0.15s ease;
+  }
+  .choice:hover {
+    background: #F8FAFC;
+    border-color: #94A3B8;
+  }
+  .choice.selected {
+    border-color: var(--brand-primary);
+    background: #EFF6FF;
+    box-shadow: 0 2px 8px rgba(37, 99, 235, 0.08);
+  }
+  .choice-marker {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    border: 1.5px solid #CBD5E1;
+    background: #F8FAFC;
+    color: #475569;
+    font-weight: 700;
+    font-size: 13.5px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    margin-top: 1px;
+    transition: all 0.15s ease;
+  }
+  .choice.selected .choice-marker {
+    background: var(--brand-primary);
+    border-color: var(--brand-primary);
+    color: #fff;
+  }
+  .choice img, .q-img {
+    max-width: 100%;
+    max-height: 320px;
+    border-radius: 10px;
+    border: 1px solid #E2E8F0;
+    margin-top: 6px;
+  }
+
+  /* Navigator Grid */
+  .nav-q {
+    width: 2.35rem;
+    height: 2.35rem;
+    margin: 0.18rem;
+    padding: 0;
+    border-radius: 9px;
+    font-weight: 600;
+    font-size: 13.5px;
+  }
   .hidden { display: none !important; }
 </style>
 </head>
 <body>
 
-<div class="topbar py-2 px-3 d-flex justify-content-between align-items-center">
-  <div class="d-flex align-items-center">
-    <img id="schoolLogo" src="" alt="Logo" class="me-2 rounded-circle bg-white p-1 object-fit-cover hidden" style="width:40px;height:40px;">
+<!-- แถบหัวเว็บ -->
+<div class="topbar py-2 px-3 px-md-4 d-flex justify-content-between align-items-center">
+  <div class="d-flex align-items-center gap-2">
+    <img id="schoolLogo" src="" alt="Logo" class="rounded-3 bg-light p-1 object-fit-cover border hidden" style="width:40px;height:40px;">
+    <div id="defaultStudentOrb" class="brand-badge"><i class="bi bi-globe-asia-australia"></i></div>
     <div>
-      <b>ระบบสอบออนไลน์</b>
-      <div class="small opacity-75" id="schoolSub">รายวิชา โลก ดาราศาสตร์ และอวกาศ</div>
+      <div class="fw-bold" style="font-size:15.5px;line-height:1.2;">ระบบสอบออนไลน์</div>
+      <div class="small text-muted" id="schoolSub">รายวิชา โลก ดาราศาสตร์ และอวกาศ</div>
     </div>
   </div>
   <div id="topUser" class="small text-end"></div>
 </div>
 
-<!-- หน้าเข้าสู่ระบบ -->
-<div id="pgLogin" class="container py-5" style="max-width:420px">
-  <div class="card shadow-sm"><div class="card-body p-4">
-    <h5 class="mb-3 text-center fw-bold"><i class="bi bi-person-circle"></i> เข้าสู่ระบบสอบนักเรียน</h5>
-    <input id="lgUser" class="form-control mb-2" placeholder="Username (รหัสนักเรียน)" inputmode="numeric" autocomplete="username">
-    <input id="lgPass" type="password" class="form-control mb-3" placeholder="Password (รหัสนักเรียน)" autocomplete="current-password"
-           onkeydown="if(event.key==='Enter')doLogin()">
-    <button class="btn btn-primary w-100 fw-bold" onclick="doLogin()">เข้าสู่ระบบ</button>
-    <div id="lgMsg" class="text-danger small mt-2 text-center"></div>
-  </div></div>
+<!-- ==================== หน้าเข้าสู่ระบบ ==================== -->
+<div id="pgLogin" class="login-stage">
+  <div class="login-card">
+    <div class="text-center mb-4">
+      <div class="brand-badge mx-auto mb-3" style="width:54px;height:54px;font-size:1.5rem;border-radius:16px;">
+        <i class="bi bi-person-vcard"></i>
+      </div>
+      <h5 class="fw-bold mb-1">เข้าสู่ระบบสอบนักเรียน</h5>
+      <div class="text-muted small">กรอกรหัสนักเรียนและรหัสผ่านเพื่อเข้าทำแบบทดสอบ</div>
+    </div>
+    <div class="mb-3">
+      <label class="form-label small fw-semibold text-secondary mb-1">รหัสนักเรียน (Username)</label>
+      <div class="input-group">
+        <span class="input-group-text bg-light border-end-0 text-muted"><i class="bi bi-person"></i></span>
+        <input id="lgUser" class="form-control border-start-0 ps-1" placeholder="ระบุรหัสนักเรียน" inputmode="numeric" autocomplete="username">
+      </div>
+    </div>
+    <div class="mb-4">
+      <label class="form-label small fw-semibold text-secondary mb-1">รหัสผ่าน (Password)</label>
+      <div class="input-group">
+        <span class="input-group-text bg-light border-end-0 text-muted"><i class="bi bi-lock"></i></span>
+        <input id="lgPass" type="password" class="form-control border-start-0 ps-1" placeholder="ระบุรหัสผ่าน" autocomplete="current-password"
+               onkeydown="if(event.key==='Enter')doLogin()">
+      </div>
+    </div>
+    <button class="btn btn-brand w-100 py-2 fs-6" onclick="doLogin()">
+      <i class="bi bi-box-arrow-in-right me-1"></i> เข้าสู่ระบบ
+    </button>
+    <div id="lgMsg" class="text-danger small mt-3 text-center fw-medium"></div>
+  </div>
 </div>
 
-<!-- หน้าหลักนักเรียน -->
-<div id="pgHome" class="container py-4 hidden">
-  <h5 class="fw-bold"><i class="bi bi-journal-text"></i> รายการสอบที่เปิดให้ทำ</h5>
-  <div id="examList" class="row g-3 mb-4"></div>
-  <h5 class="fw-bold"><i class="bi bi-clock-history"></i> ประวัติการสอบและผลคะแนน</h5>
+<!-- ==================== หน้าหลักนักเรียน ==================== -->
+<div id="pgHome" class="container py-4 hidden" style="max-width:1100px;">
+  <div class="card-modern p-3 p-md-4 mb-4 bg-white d-flex flex-wrap justify-content-between align-items-center gap-3" id="welcomeBanner"></div>
+
+  <div class="d-flex align-items-center justify-content-between mb-3">
+    <h5 class="fw-bold mb-0"><i class="bi bi-journal-text text-primary me-2"></i>รายการสอบที่เปิดให้ทำ</h5>
+    <button class="btn btn-sm btn-light border" onclick="refreshHome()"><i class="bi bi-arrow-clockwise"></i> รีเฟรช</button>
+  </div>
+  <div id="examList" class="row g-3 mb-5"></div>
+
+  <h5 class="fw-bold mb-3"><i class="bi bi-clock-history text-primary me-2"></i>ประวัติการสอบและผลคะแนน</h5>
   <div id="historyList"></div>
 </div>
 
-<!-- หน้าทำข้อสอบ -->
+<!-- ==================== หน้าทำข้อสอบ ==================== -->
 <div id="pgExam" class="hidden">
-  <div class="bg-white border-bottom sticky-top py-2 px-3 d-flex justify-content-between align-items-center shadow-sm">
-    <div><b id="exTitle"></b> <span class="text-muted small" id="exProgress"></span></div>
-    <div class="timer text-danger fw-bold"><i class="bi bi-stopwatch"></i> <span id="exTimer">--:--</span></div>
+  <div class="exam-sticky-bar sticky-top py-2 px-3 px-md-4 shadow-sm">
+    <div class="container d-flex justify-content-between align-items-center flex-wrap gap-2" style="max-width:1200px;">
+      <div class="min-w-0">
+        <div class="fw-bold text-truncate" id="exTitle" style="font-size:16px;"></div>
+        <div class="d-flex align-items-center gap-2 mt-1">
+          <div class="progress" style="width:140px;height:6px;">
+            <div class="progress-bar bg-primary" id="exProgressBar" style="width:0%"></div>
+          </div>
+          <span class="text-muted small" id="exProgress"></span>
+        </div>
+      </div>
+      <div class="timer-pill fw-bold" id="timerPill">
+        <i class="bi bi-stopwatch"></i> <span id="exTimer">--:--</span>
+      </div>
+    </div>
   </div>
-  <div class="container py-3"><div class="row g-3">
-    <div class="col-lg-9" id="exQuestions"></div>
-    <div class="col-lg-3"><div class="card sticky-lg-top" style="top:70px"><div class="card-body">
-      <div class="small text-muted mb-2 fw-bold">แผนผังข้อสอบ</div><div id="exNav"></div>
-      <button class="btn btn-success w-100 mt-3 fw-bold" onclick="confirmSubmit()"><i class="bi bi-send"></i> ส่งข้อสอบ</button>
-      <div class="small text-muted mt-2">ระบบบันทึกคำตอบอัตโนมัติในเครื่อง ควรกด "ส่งข้อสอบ" เมื่อทำเสร็จ</div>
-    </div></div></div>
-  </div></div>
+
+  <div class="container py-4" style="max-width:1200px;">
+    <div class="row g-4">
+      <div class="col-lg-8 col-xl-9" id="exQuestions"></div>
+      <div class="col-lg-4 col-xl-3">
+        <div class="card-modern p-3 sticky-lg-top" style="top:84px">
+          <div class="fw-bold small text-secondary mb-2"><i class="bi bi-grid-3x3-gap me-1"></i> แผนผังข้อสอบ</div>
+          <div id="exNav" class="mb-3"></div>
+          <button class="btn btn-success w-100 py-2" onclick="confirmSubmit()">
+            <i class="bi bi-send-check me-1"></i> ส่งข้อสอบ
+          </button>
+          <div class="small text-muted mt-2 lh-sm">
+            <i class="bi bi-shield-check text-success"></i> ระบบบันทึกคำตอบในเครื่องอัตโนมัติ กรุณากด <b>"ส่งข้อสอบ"</b> เมื่อทำเสร็จ
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
 </div>
 
-<!-- หน้าผลคะแนน -->
+<!-- ==================== หน้าผลคะแนน ==================== -->
 <div id="pgResult" class="container py-4 hidden" style="max-width:860px"></div>
 
-<!-- หน้าโหลด -->
-<div id="loading" class="position-fixed top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center hidden" style="background:rgba(255,255,255,.75);z-index:2000">
-  <div class="text-center"><div class="spinner-border text-primary"></div><div id="loadingText" class="mt-2">กำลังโหลด...</div></div>
+<!-- ==================== หน้าโหลด ==================== -->
+<div id="loading" class="position-fixed top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center hidden" style="background:rgba(248,250,252,.85);backdrop-filter:blur(4px);z-index:2000">
+  <div class="text-center bg-white p-4 rounded-4 shadow-sm border">
+    <div class="spinner-border text-primary"></div>
+    <div id="loadingText" class="mt-2 fw-medium text-secondary">กำลังโหลด...</div>
+  </div>
 </div>
 
 <script>
@@ -124,6 +367,7 @@ window.addEventListener('DOMContentLoaded', async () => {
     if (st.show_logo && st.logo_url) {
       $('schoolLogo').src = st.logo_url;
       $('schoolLogo').classList.remove('hidden');
+      $('defaultStudentOrb').classList.add('hidden');
     }
   }
   if (TOKEN) {
@@ -142,14 +386,28 @@ window.addEventListener('DOMContentLoaded', async () => {
 });
 
 function setTopUser() {
-  $('topUser').innerHTML = `${esc(ME.name)}<br>${esc(ME.grade)}/${esc(ME.room)} เลขที่ ${esc(ME.classNo)}
-    <button class="btn btn-sm btn-outline-light ms-2 py-0" onclick="logout()">ออก</button>`;
+  $('topUser').innerHTML = `<span class="fw-semibold text-dark">${esc(ME.name)}</span> <span class="text-muted d-none d-sm-inline">(${esc(ME.grade)}/${esc(ME.room)} เลขที่ ${esc(ME.classNo)})</span>
+    <button class="btn btn-sm btn-outline-danger ms-2 py-1" onclick="logout()"><i class="bi bi-box-arrow-right"></i> ออก</button>`;
+  const banner = $('welcomeBanner');
+  if (banner) {
+    banner.innerHTML = `
+      <div class="d-flex align-items-center gap-3">
+        <div class="rounded-circle bg-primary bg-opacity-10 text-primary d-flex align-items-center justify-content-center fw-bold" style="width:48px;height:48px;font-size:1.25rem;">
+          <i class="bi bi-mortarboard-fill"></i>
+        </div>
+        <div>
+          <div class="fw-bold fs-5">สวัสดี, ${esc(ME.name)}</div>
+          <div class="text-muted small">รหัสนักเรียน ${esc(ME.id)} · ชั้น ${esc(ME.grade)}/${esc(ME.room)} เลขที่ ${esc(ME.classNo)}</div>
+        </div>
+      </div>
+      <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 px-3 py-2">พร้อมเข้าสอบ</span>`;
+  }
 }
 
 /* ---- Login / Home ---- */
 async function doLogin() {
   const u = $('lgUser').value.trim(), p = $('lgPass').value.trim();
-  if (!u || !p) { $('lgMsg').textContent = 'กรุณากรอก Username และ Password'; return; }
+  if (!u || !p) { $('lgMsg').textContent = 'กรุณากรอกรหัสนักเรียนและรหัสผ่าน'; return; }
   loading(true, 'กำลังเข้าสู่ระบบ...');
   const { data: res, error } = await sb.rpc('student_login', { p_user: u, p_pass: p });
   loading(false);
@@ -186,22 +444,45 @@ async function refreshHome() {
 function renderHome(d) {
   const ex = d.exams || [];
   $('examList').innerHTML = ex.length ? ex.map(e => {
-    let btn;
-    if (e.state === 'notyet') btn = `<button class="btn btn-secondary w-100" disabled>เปิดสอบ ${esc(e.startAt)}</button>`;
-    else if (e.state === 'ended') btn = '<button class="btn btn-secondary w-100" disabled>ปิดรับคำตอบแล้ว</button>';
-    else if (e.state === 'done') btn = '<button class="btn btn-outline-success w-100" disabled><i class="bi bi-check2-circle"></i> ส่งข้อสอบแล้ว</button>';
-    else btn = (e.needCode ? `<input id="code_${e.sessionId}" class="form-control mb-2" placeholder="กรอกรหัสเข้าสอบ (Access Code)">` : '') +
-      `<button class="btn btn-primary w-100 fw-bold" onclick="beginExam('${e.sessionId}')">${e.inProgress ? 'ทำข้อสอบต่อ' : 'เริ่มทำข้อสอบ'}</button>`;
-    return `<div class="col-md-6 col-lg-4"><div class="card h-100 shadow-sm"><div class="card-body">
-      <h6 class="fw-bold">${esc(e.title)}</h6>
-      <div class="small text-muted mb-3">${e.numQ} ข้อ · ${e.timeLimit ? e.timeLimit + ' นาที' : 'ไม่จำกัดเวลา'} · สอบได้ ${e.maxAttempts} ครั้ง (ทำแล้ว ${e.done})
-      ${e.endAt ? '<br>ปิดรับคำตอบ: ' + esc(e.endAt) : ''}</div>${btn}</div></div></div>`;
-  }).join('') : '<div class="col"><div class="alert alert-light border">ยังไม่มีรายการสอบที่เปิดให้ทำในขณะนี้</div></div>';
+    let btn, badge;
+    if (e.state === 'notyet') {
+      badge = '<span class="badge bg-secondary bg-opacity-10 text-secondary">ยังไม่เปิดสอบ</span>';
+      btn = `<button class="btn btn-light border w-100 text-muted" disabled>เปิดสอบ ${esc(e.startAt)}</button>`;
+    } else if (e.state === 'ended') {
+      badge = '<span class="badge bg-danger bg-opacity-10 text-danger">หมดเวลา</span>';
+      btn = '<button class="btn btn-light border w-100 text-muted" disabled>ปิดรับคำตอบแล้ว</button>';
+    } else if (e.state === 'done') {
+      badge = '<span class="badge bg-success bg-opacity-10 text-success">ส่งแล้ว</span>';
+      btn = '<button class="btn btn-outline-success w-100" disabled><i class="bi bi-check2-circle me-1"></i> ส่งข้อสอบแล้ว</button>';
+    } else {
+      badge = e.inProgress
+        ? '<span class="badge bg-warning bg-opacity-10 text-warning">กำลังทำค้างไว้</span>'
+        : '<span class="badge bg-primary bg-opacity-10 text-primary">พร้อมสอบ</span>';
+      btn = (e.needCode ? `<input id="code_${e.sessionId}" class="form-control form-control-sm mb-2" placeholder="กรอกรหัสเข้าสอบ (Access Code)">` : '') +
+        `<button class="btn btn-brand w-100" onclick="beginExam('${e.sessionId}')">${e.inProgress ? '<i class="bi bi-play-fill"></i> ทำข้อสอบต่อ' : '<i class="bi bi-pencil-square me-1"></i> เริ่มทำข้อสอบ'}</button>`;
+    }
+    return `<div class="col-md-6 col-lg-4">
+      <div class="card-modern h-100 p-3 p-md-4 d-flex flex-column justify-content-between">
+        <div>
+          <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+            <h6 class="fw-bold mb-0">${esc(e.title)}</h6>
+            ${badge}
+          </div>
+          <div class="small text-muted mb-3">
+            <div><i class="bi bi-list-ol me-1 text-primary"></i> ${e.numQ} ข้อ · <i class="bi bi-clock me-1 text-primary"></i> ${e.timeLimit ? e.timeLimit + ' นาที' : 'ไม่จำกัดเวลา'}</div>
+            <div><i class="bi bi-arrow-repeat me-1 text-primary"></i> สอบได้ ${e.maxAttempts} ครั้ง (ทำแล้ว ${e.done})</div>
+            ${e.endAt ? `<div class="text-danger mt-1"><i class="bi bi-calendar-x me-1"></i> ปิดรับ: ${esc(e.endAt)}</div>` : ''}
+          </div>
+        </div>
+        <div>${btn}</div>
+      </div>
+    </div>`;
+  }).join('') : '<div class="col"><div class="card-modern p-4 text-center text-muted">ยังไม่มีรายการสอบที่เปิดให้ทำในขณะนี้</div></div>';
 
   const h = d.history || [];
-  $('historyList').innerHTML = h.length ? `<table class="table table-sm bg-white shadow-sm"><thead class="table-light"><tr><th>รายการสอบ</th><th>ครั้งที่</th><th>ส่งเมื่อ</th><th>ผลคะแนน</th></tr></thead><tbody>` +
-    h.map(x => `<tr><td>${esc(x.title)}</td><td>${esc(x.attempt)}</td><td>${esc(x.at)}</td><td><b>${esc(x.score)}</b></td></tr>`).join('') + '</tbody></table>'
-    : '<div class="text-muted small">ยังไม่มีประวัติการส่งข้อสอบ</div>';
+  $('historyList').innerHTML = h.length ? `<div class="card-modern overflow-hidden"><div class="table-responsive"><table class="table table-hover align-middle mb-0"><thead class="table-light"><tr><th class="ps-3">รายการสอบ</th><th>ครั้งที่</th><th>ส่งเมื่อ</th><th class="pe-3">ผลคะแนน</th></tr></thead><tbody>` +
+    h.map(x => `<tr><td class="ps-3 fw-medium">${esc(x.title)}</td><td>${esc(x.attempt)}</td><td class="text-muted small">${esc(x.at)}</td><td class="pe-3"><span class="badge bg-primary bg-opacity-10 text-primary fs-6">${esc(x.score)}</span></td></tr>`).join('') + '</tbody></table></div></div>'
+    : '<div class="card-modern p-4 text-center text-muted small">ยังไม่มีประวัติการส่งข้อสอบ</div>';
   show('pgHome');
 }
 
@@ -227,14 +508,27 @@ async function beginExam(sid) {
 
 function renderExam() {
   $('exTitle').textContent = EXAM.title;
-  $('exQuestions').innerHTML = EXAM.questions.map(q => `
-    <div class="card q-card mb-3 shadow-sm" id="q_${q.no}"><div class="card-body">
-      <div class="fw-bold mb-2">ข้อที่ ${q.no}.</div>
-      <div class="mb-2">${fmt(q.text)}</div>
-      ${q.img ? `<img class="q-img mb-2" src="${esc(q.img)}">` : ''}
-      ${q.choices.map((c, i) => `<div class="choice ${ANSWERS[q.qid] === c.key ? 'selected' : ''}" data-q="${esc(q.qid)}" data-k="${c.key}" onclick="pick(this)">
-          <b>${THAI[i]}.</b><div>${fmt(c.text)}${c.img ? `<br><img src="${esc(c.img)}">` : ''}</div></div>`).join('')}
-    </div></div>`).join('');
+  $('exQuestions').innerHTML = EXAM.questions.map(q => {
+    const isAnswered = !!ANSWERS[q.qid];
+    return `
+    <div class="q-card p-3 p-md-4 ${isAnswered ? 'answered' : ''}" id="q_${q.no}">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <span class="q-num-badge">ข้อที่ ${q.no}</span>
+        <span class="small ${isAnswered ? 'text-success fw-semibold' : 'text-muted'}" id="q_stat_${q.no}">
+          ${isAnswered ? '<i class="bi bi-check-circle-fill"></i> ตอบแล้ว' : 'ยังไม่เลือกคำตอบ'}
+        </span>
+      </div>
+      <div class="q-stem mb-3">${fmt(q.text)}</div>
+      ${q.img ? `<div class="mb-3"><img class="q-img" src="${esc(q.img)}"></div>` : ''}
+      <div>
+        ${q.choices.map((c, i) => `
+          <div class="choice ${ANSWERS[q.qid] === c.key ? 'selected' : ''}" data-q="${esc(q.qid)}" data-no="${q.no}" data-k="${c.key}" onclick="pick(this)">
+            <div class="choice-marker">${THAI[i]}</div>
+            <div class="flex-1 pt-1">${fmt(c.text)}${c.img ? `<br><img src="${esc(c.img)}">` : ''}</div>
+          </div>`).join('')}
+      </div>
+    </div>`;
+  }).join('');
   renderNav();
   typeset($('exQuestions'));
 }
@@ -242,14 +536,23 @@ function renderExam() {
 function pick(el) {
   ANSWERS[el.dataset.q] = el.dataset.k;
   el.parentNode.querySelectorAll('.choice').forEach(x => x.classList.toggle('selected', x === el));
+  const card = document.getElementById('q_' + el.dataset.no);
+  if (card) card.classList.add('answered');
+  const stat = document.getElementById('q_stat_' + el.dataset.no);
+  if (stat) {
+    stat.className = 'small text-success fw-semibold';
+    stat.innerHTML = '<i class="bi bi-check-circle-fill"></i> ตอบแล้ว';
+  }
   try { localStorage.setItem(LS_KEY, JSON.stringify(ANSWERS)); } catch (e) {}
   renderNav();
 }
 
 function renderNav() {
   const n = EXAM.questions.length, done = EXAM.questions.filter(q => ANSWERS[q.qid]).length;
-  $('exProgress').textContent = `(ทำแล้ว ${done}/${n} ข้อ)`;
-  $('exNav').innerHTML = EXAM.questions.map(q => `<button class="btn btn-sm nav-q ${ANSWERS[q.qid] ? 'btn-primary' : 'btn-outline-secondary'}"
+  const pct = n ? Math.round((done / n) * 100) : 0;
+  $('exProgress').textContent = `ทำแล้ว ${done}/${n} ข้อ`;
+  if ($('exProgressBar')) $('exProgressBar').style.width = pct + '%';
+  $('exNav').innerHTML = EXAM.questions.map(q => `<button class="btn btn-sm nav-q ${ANSWERS[q.qid] ? 'btn-brand' : 'btn-light border text-secondary'}"
     onclick="document.getElementById('q_${q.no}').scrollIntoView({behavior:'smooth',block:'center'})">${q.no}</button>`).join('');
 }
 
@@ -294,27 +597,39 @@ async function submitNow(auto) {
 
 /* ---- แสดงผลคะแนน ---- */
 function renderResult(r) {
-  let h = `<div class="card shadow-sm mb-3"><div class="card-body text-center p-4">
-    <i class="bi bi-check-circle-fill text-success" style="font-size:3rem"></i>
-    <h5 class="mt-2 fw-bold">บันทึกการส่งข้อสอบเรียบร้อยแล้ว</h5><div class="text-muted mb-3">${esc(r.title)}</div>`;
+  let h = `<div class="card-modern mb-4 text-center p-4 p-md-5">
+    <div class="rounded-circle bg-success bg-opacity-10 text-success d-inline-flex align-items-center justify-content-center mb-3" style="width:72px;height:72px;font-size:2.25rem;">
+      <i class="bi bi-check-circle-fill"></i>
+    </div>
+    <h4 class="fw-bold mb-1">บันทึกการส่งข้อสอบเรียบร้อยแล้ว</h4>
+    <div class="text-muted mb-4">${esc(r.title)}</div>`;
   h += r.showScore
-    ? `<div class="display-5 fw-bold text-primary">${r.score} / ${r.max}</div><div class="fs-5">คิดเป็นร้อยละ ${r.percent}%</div>`
-    : '<div class="alert alert-info mb-0">ครูผู้สอนปิดการแสดงผลคะแนนทันทีไว้ สามารถดูผลได้เมื่อครูประกาศผล</div>';
-  h += '</div></div>';
+    ? `<div class="d-inline-block px-5 py-3 rounded-4 bg-primary bg-opacity-10 border border-primary border-opacity-25">
+         <div class="small text-primary fw-semibold mb-1">คะแนนที่ได้</div>
+         <div class="display-4 fw-bold text-primary">${r.score} <span class="fs-4 text-secondary fw-normal">/ ${r.max}</span></div>
+         <div class="fw-semibold text-dark mt-1">คิดเป็นร้อยละ ${r.percent}%</div>
+       </div>`
+    : '<div class="alert alert-info border-0 rounded-3 mb-0">ครูผู้สอนปิดการแสดงผลคะแนนทันทีไว้ สามารถดูผลได้เมื่อครูประกาศผล</div>';
+  h += '</div>';
 
   if (r.review) {
-    h += '<h6 class="mt-3 fw-bold">เฉลยและคำอธิบายรายข้อ</h6>' + r.review.map(q => {
+    h += '<h5 class="mt-4 mb-3 fw-bold"><i class="bi bi-list-check text-primary me-2"></i>เฉลยและคำอธิบายรายข้อ</h5>' + r.review.map(q => {
       const ok = q.yours && q.yours === q.correct;
-      return `<div class="card mb-2 ${ok ? 'border-success' : 'border-danger'}"><div class="card-body">
-        <div class="fw-bold">ข้อที่ ${q.no}. ${ok ? '<span class="badge bg-success">ถูกต้อง</span>' : '<span class="badge bg-danger">ผิด</span>'}</div>
-        <div class="mb-2">${fmt(q.text)}</div>
-        ${q.choices.map((c, i) => `<div class="small ${c.key === q.correct ? 'text-success fw-bold' : (c.key === q.yours ? 'text-danger' : '')}">
-          ${THAI[i]}. ${fmt(c.text)} ${c.key === q.correct ? ' (คำตอบที่ถูก)' : ''}${c.key === q.yours && c.key !== q.correct ? ' (คำตอบของคุณ)' : ''}</div>`).join('')}
-        ${q.solution ? `<div class="small text-muted mt-2"><b>คำอธิบาย:</b> ${fmt(q.solution)}</div>` : ''}
-      </div></div>`;
+      return `<div class="card-modern mb-3 p-3 p-md-4 ${ok ? 'border-success' : 'border-danger'}">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <span class="fw-bold">ข้อที่ ${q.no}</span>
+          ${ok ? '<span class="badge bg-success"><i class="bi bi-check-lg"></i> ถูกต้อง</span>' : '<span class="badge bg-danger"><i class="bi bi-x-lg"></i> ไม่ถูกต้อง</span>'}
+        </div>
+        <div class="mb-3">${fmt(q.text)}</div>
+        <div class="mb-2">
+          ${q.choices.map((c, i) => `<div class="p-2 px-3 rounded-3 mb-1 small ${c.key === q.correct ? 'bg-success bg-opacity-10 text-success fw-bold border border-success border-opacity-25' : (c.key === q.yours ? 'bg-danger bg-opacity-10 text-danger border border-danger border-opacity-25' : 'bg-light')}">
+            ${THAI[i]}. ${fmt(c.text)} ${c.key === q.correct ? ' <i class="bi bi-check-circle-fill ms-1"></i> (คำตอบที่ถูก)' : ''}${c.key === q.yours && c.key !== q.correct ? ' (คำตอบของคุณ)' : ''}</div>`).join('')}
+        </div>
+        ${q.solution ? `<div class="small text-dark bg-light p-2 px-3 rounded-3 border mt-2"><b>คำอธิบาย:</b> ${fmt(q.solution)}</div>` : ''}
+      </div>`;
     }).join('');
   }
-  h += '<div class="text-center mt-3"><button class="btn btn-outline-primary fw-bold" onclick="refreshHome()">กลับหน้าหลัก</button></div>';
+  h += '<div class="text-center mt-4"><button class="btn btn-brand px-4 py-2" onclick="refreshHome()"><i class="bi bi-house me-1"></i> กลับหน้าหลัก</button></div>';
   $('pgResult').innerHTML = h;
   show('pgResult');
   typeset($('pgResult'));

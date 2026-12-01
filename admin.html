@@ -3,14 +3,16 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>ระบบจัดการคลังข้อสอบและระบบสอบออนไลน์ - โลก ดาราศาสตร์ และอวกาศ</title>
-  <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <title>ระบบจัดการคลังข้อสอบและสอบออนไลน์ - โลก ดาราศาสตร์ และอวกาศ</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
   <script>
     window.MathJax = {
       tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$'], ['\\[', '\\]']] },
-      svg: { scale: 0.92, fontCache: 'local', mtextInheritFont: false, merrorInheritFont: false }
+      svg: { scale: 0.94, fontCache: 'local', mtextInheritFont: false, merrorInheritFont: false }
     };
   </script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -20,489 +22,1191 @@
   <script src="config.js"></script>
   <style>
     :root {
-      --navy-primary: #0F2C59;
-      --navy-secondary: #1B3C73;
-      --gold-accent: #C5A059;
-      --bg-soft: #F4F7FA;
-      --thai-font: 'TH SarabunPSK', 'TH Sarabun New', 'Sarabun', sans-serif;
+      --bg-app: #F8FAFC;
+      --bg-surface: #FFFFFF;
+      --bg-subtle: #F1F5F9;
+      --border-soft: #E2E8F0;
+      --text-main: #0F172A;
+      --text-muted: #64748B;
+      --brand-dark: #0F172A;
+      --brand-primary: #2563EB;
+      --brand-primary-soft: #EFF6FF;
+      --brand-teal: #0D9488;
+      --brand-amber: #D97706;
+      --sidebar-w: 268px;
+      --ui-font: 'IBM Plex Sans Thai', 'Sarabun', sans-serif;
     }
-    html { font-size: 14px; }
-    body { font-family: var(--thai-font); font-size: 16px; background-color: var(--bg-soft); color: #212529; line-height: 1.45; }
-    input, select, textarea, button, table, .form-control, .form-select, .btn { font-family: var(--thai-font); font-size: 15.5px; }
-    .navbar-academic { background: linear-gradient(135deg, var(--navy-primary) 0%, var(--navy-secondary) 100%); border-bottom: 3px solid var(--gold-accent); box-shadow: 0 3px 10px rgba(15,44,89,0.14); }
-    .app-main-title { font-size: 18px; font-weight: 700; color: #fff; margin: 0; }
-    .app-sub-title { font-size: 14px; color: rgba(255,255,255,0.82); }
-    .nav-pills .nav-link { color: var(--navy-primary); font-weight: 700; font-size: 15.5px; border-radius: 7px; padding: 6px 14px; }
-    .nav-pills .nav-link.active { background-color: var(--navy-primary); color: #fff; }
-    .card-official { border: none; border-radius: 9px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); background: #fff; }
-    .card-header-official { background-color: var(--navy-primary); color: #fff; font-weight: 700; font-size: 16px; border-radius: 9px 9px 0 0 !important; border-bottom: 2px solid var(--gold-accent); }
-    .stat-number { font-size: 24px; font-weight: 700; line-height: 1.2; }
-    .section-heading { font-size: 16.5px; font-weight: 700; color: var(--navy-primary); }
-    .badge-bloom { background-color: #E8EEF5; color: var(--navy-primary); border: 1px solid #C5D4E8; font-weight: 700; font-size: 13.5px; }
-    .badge-indicator { background-color: #FFF8E7; color: #8A651B; border: 1px solid #EED69F; font-weight: 700; font-size: 13.5px; }
-    .btn-navy { background-color: var(--navy-primary); color: #fff; font-weight: 700; }
-    .btn-navy:hover { background-color: var(--navy-secondary); color: #fff; }
-    .math-toolbar button { font-size: 14px; margin: 0 4px 4px 0; padding: 2px 8px; }
-    .preview-box { background-color: #F8FAFC; border: 1px dashed #CBD5E1; border-radius: 8px; padding: 10px 12px; min-height: 60px; font-size: 15.5px; }
-    .q-img-thumb { max-height: 140px; border-radius: 6px; border: 1px solid #dee2e6; margin-top: 6px; }
-    .choice-img-thumb { max-height: 90px; border-radius: 4px; border: 1px solid #dee2e6; display: block; margin-top: 4px; }
-    .blueprint-table th { background-color: #EEF2F7; color: var(--navy-primary); font-weight: 700; vertical-align: middle; font-size: 14.5px; }
-    .blueprint-table td { font-size: 14.5px; }
-    .random-panel { background: #FFF8E7; border: 1px solid #EED69F; border-radius: 8px; }
-    .logo-panel { background: #F8FAFC; border: 1px dashed #CBD5E1; border-radius: 8px; }
-    #examLogoPreview { max-height: 56px; max-width: 120px; object-fit: contain; border: 1px solid #dee2e6; border-radius: 4px; background: #fff; padding: 2px; }
+
+    * { box-sizing: border-box; }
+    body {
+      font-family: var(--ui-font);
+      font-size: 15px;
+      background-color: var(--bg-app);
+      color: var(--text-main);
+      line-height: 1.55;
+      margin: 0;
+    }
+
+    /* Login Screen */
+    .login-wrapper {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+      background: radial-gradient(circle at 15% 15%, #DBEAFE 0%, transparent 45%),
+                  radial-gradient(circle at 85% 85%, #CCFBF1 0%, transparent 45%),
+                  #F8FAFC;
+    }
+    .login-card {
+      width: 100%;
+      max-width: 420px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-soft);
+      border-radius: 20px;
+      box-shadow: 0 20px 40px -15px rgba(15, 23, 42, 0.08);
+      padding: 2.25rem;
+    }
+    .brand-orb {
+      width: 56px;
+      height: 56px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, #1E3A8A 0%, #2563EB 100%);
+      color: #fff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.65rem;
+      box-shadow: 0 8px 20px -4px rgba(37, 99, 235, 0.35);
+    }
+
+    /* App Shell Layout */
+    .app-shell {
+      display: flex;
+      min-height: 100vh;
+    }
+    .app-sidebar {
+      width: var(--sidebar-w);
+      background: var(--bg-surface);
+      border-right: 1px solid var(--border-soft);
+      display: flex;
+      flex-direction: column;
+      position: fixed;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      z-index: 1030;
+      transition: transform 0.25s ease;
+    }
+    .sidebar-brand {
+      padding: 1.25rem 1.25rem 1rem;
+      border-bottom: 1px solid var(--border-soft);
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+    .sidebar-brand-title {
+      font-weight: 700;
+      font-size: 15.5px;
+      color: var(--brand-dark);
+      line-height: 1.25;
+    }
+    .sidebar-brand-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+    .sidebar-nav {
+      padding: 1rem 0.85rem;
+      flex: 1;
+      overflow-y: auto;
+    }
+    .sidebar-section-label {
+      font-size: 11.5px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #94A3B8;
+      padding: 0.5rem 0.75rem 0.35rem;
+    }
+    .app-sidebar .nav-pills .nav-link {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      color: #475569;
+      font-weight: 500;
+      font-size: 14.5px;
+      border-radius: 10px;
+      padding: 0.62rem 0.85rem;
+      margin-bottom: 0.25rem;
+      text-align: left;
+      transition: all 0.15s ease;
+    }
+    .app-sidebar .nav-pills .nav-link i {
+      font-size: 1.1rem;
+      color: #64748B;
+      transition: color 0.15s ease;
+    }
+    .app-sidebar .nav-pills .nav-link:hover {
+      background-color: var(--bg-subtle);
+      color: var(--brand-dark);
+    }
+    .app-sidebar .nav-pills .nav-link.active {
+      background-color: var(--brand-primary-soft);
+      color: var(--brand-primary);
+      font-weight: 600;
+    }
+    .app-sidebar .nav-pills .nav-link.active i {
+      color: var(--brand-primary);
+    }
+    .app-sidebar .nav-pills .nav-link.text-danger.active {
+      background-color: #FEF2F2;
+      color: #DC2626 !important;
+    }
+    .sidebar-footer {
+      padding: 0.9rem 1rem;
+      border-top: 1px solid var(--border-soft);
+      background: #FAFAF9;
+    }
+
+    /* Main Content Area */
+    .app-main {
+      flex: 1;
+      margin-left: var(--sidebar-w);
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+    .app-topbar {
+      height: 64px;
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border-soft);
+      padding: 0 1.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 1020;
+    }
+    .page-title-main {
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--brand-dark);
+      margin: 0;
+    }
+    .page-title-sub {
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
+    .app-content {
+      padding: 1.5rem;
+      max-width: 1440px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    /* Cards & Surfaces */
+    .card-modern {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-soft);
+      border-radius: 14px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03), 0 4px 12px rgba(15, 23, 42, 0.02);
+    }
+    .card-modern-header {
+      padding: 0.95rem 1.25rem;
+      border-bottom: 1px solid var(--border-soft);
+      font-weight: 600;
+      font-size: 15.5px;
+      color: var(--brand-dark);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    /* KPI Stat Cards */
+    .kpi-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-soft);
+      border-radius: 14px;
+      padding: 1.15rem 1.25rem;
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .kpi-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 20px -10px rgba(15, 23, 42, 0.08);
+    }
+    .kpi-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.35rem;
+      flex-shrink: 0;
+    }
+    .kpi-label { font-size: 13px; color: var(--text-muted); font-weight: 500; }
+    .kpi-value { font-size: 26px; font-weight: 700; line-height: 1.15; color: var(--brand-dark); }
+
+    /* Form Controls & Buttons */
+    .form-control, .form-select {
+      border-color: #CBD5E1;
+      border-radius: 9px;
+      font-size: 14.5px;
+      padding: 0.45rem 0.75rem;
+    }
+    .form-control:focus, .form-select:focus {
+      border-color: var(--brand-primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+    .form-control-sm, .form-select-sm {
+      border-radius: 8px;
+      font-size: 14px;
+    }
+    .form-label {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: #334155;
+    }
+    .btn {
+      border-radius: 9px;
+      font-weight: 500;
+      font-size: 14px;
+      transition: all 0.15s ease;
+    }
+    .btn-navy, .btn-brand {
+      background-color: var(--brand-primary);
+      border-color: var(--brand-primary);
+      color: #fff;
+      font-weight: 600;
+    }
+    .btn-navy:hover, .btn-brand:hover {
+      background-color: #1D4ED8;
+      border-color: #1D4ED8;
+      color: #fff;
+    }
+
+    /* Badges & Question Cards */
+    .badge-bloom {
+      background-color: #EFF6FF;
+      color: #1D4ED8;
+      border: 1px solid #BFDBFE;
+      font-weight: 600;
+      font-size: 12.5px;
+      border-radius: 6px;
+    }
+    .badge-indicator {
+      background-color: #FEF3C7;
+      color: #92400E;
+      border: 1px solid #FDE68A;
+      font-weight: 600;
+      font-size: 12.5px;
+      border-radius: 6px;
+    }
+    .question-item-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-soft);
+      border-radius: 13px;
+      padding: 1.1rem 1.25rem;
+      margin-bottom: 0.85rem;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .question-item-card:hover {
+      border-color: #CBD5E1;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.04);
+    }
+    .question-item-card.in-cart {
+      border-left: 4px solid #10B981;
+      background: linear-gradient(to right, #F0FDF4 0%, #FFFFFF 12%);
+    }
+    .q-stem-box {
+      background-color: #F8FAFC;
+      border: 1px solid #E2E8F0;
+      border-radius: 10px;
+      padding: 0.75rem 1rem;
+      font-size: 15.5px;
+      color: #0F172A;
+    }
+    .choice-pill {
+      background: #FFFFFF;
+      border: 1px solid #E2E8F0;
+      border-radius: 8px;
+      padding: 0.45rem 0.75rem;
+      font-size: 14.5px;
+    }
+
+    /* Math Toolbar & Sticky Preview */
+    .math-toolbar {
+      background: #F8FAFC;
+      border: 1px solid var(--border-soft);
+      border-radius: 10px;
+      padding: 0.6rem 0.75rem;
+    }
+    .math-toolbar button {
+      font-size: 13px;
+      margin: 0 4px 4px 0;
+      padding: 3px 9px;
+      border-radius: 7px;
+      background: #fff;
+    }
+    .preview-sticky {
+      position: sticky;
+      top: 82px;
+    }
+    .preview-box {
+      background-color: #F8FAFC;
+      border: 1.5px dashed #CBD5E1;
+      border-radius: 12px;
+      padding: 1rem 1.15rem;
+      min-height: 180px;
+      font-size: 15.5px;
+    }
+
+    .q-img-thumb { max-height: 150px; border-radius: 8px; border: 1px solid #E2E8F0; margin-top: 8px; }
+    .choice-img-thumb { max-height: 90px; border-radius: 6px; border: 1px solid #E2E8F0; display: block; margin-top: 6px; }
+
+    /* Tables */
+    .table-modern thead th {
+      background-color: #F8FAFC;
+      color: #475569;
+      font-weight: 600;
+      font-size: 13.5px;
+      border-bottom: 1px solid var(--border-soft);
+      padding-top: 0.65rem;
+      padding-bottom: 0.65rem;
+    }
+    .table-modern td {
+      font-size: 14px;
+      vertical-align: middle;
+    }
+    .blueprint-table th { background-color: #F1F5F9; color: #1E293B; font-weight: 600; vertical-align: middle; font-size: 13.5px; }
+    .blueprint-table td { font-size: 13.5px; }
+
+    /* Randomizer & Logo Panels */
+    .random-panel {
+      background: linear-gradient(135deg, #EFF6FF 0%, #F0FDF4 100%);
+      border: 1px solid #BFDBFE;
+      border-radius: 12px;
+    }
+    .logo-panel {
+      background: #F8FAFC;
+      border: 1px dashed #CBD5E1;
+      border-radius: 12px;
+    }
+    #examLogoPreview { max-height: 54px; max-width: 120px; object-fit: contain; border: 1px solid #E2E8F0; border-radius: 8px; background: #fff; padding: 4px; }
+
+    .section-heading {
+      font-size: 15.5px;
+      font-weight: 700;
+      color: var(--brand-dark);
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+    }
     .hidden { display: none !important; }
+
+    /* Mobile Responsive Sidebar */
+    .sidebar-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+      z-index: 1025;
+    }
+    @media (max-width: 991.98px) {
+      .app-sidebar { transform: translateX(-100%); }
+      .app-sidebar.open { transform: translateX(0); }
+      .sidebar-backdrop.show { display: block; }
+      .app-main { margin-left: 0; }
+      .app-content { padding: 1rem; }
+    }
   </style>
 </head>
 <body>
 
-<!-- หน้าเข้าสู่ระบบสำหรับครู -->
-<div id="adminLoginScreen" class="container py-5" style="max-width: 420px;">
-  <div class="card card-official shadow">
-    <div class="card-header card-header-official text-center py-3">
-      <i class="bi bi-shield-lock-fill me-2"></i>เข้าสู่ระบบผู้ดูแลคลังข้อสอบ (ครู)
+<!-- ==================== หน้าเข้าสู่ระบบสำหรับครู ==================== -->
+<div id="adminLoginScreen" class="login-wrapper">
+  <div class="login-card">
+    <div class="text-center mb-4">
+      <div class="brand-orb mb-3"><i class="bi bi-globe-asia-australia"></i></div>
+      <h4 class="fw-bold mb-1" style="color:#0F172A;">ระบบคลังข้อสอบและสอบออนไลน์</h4>
+      <div class="text-muted small">รายวิชาโลก ดาราศาสตร์ และอวกาศ (สำหรับครูผู้สอน)</div>
     </div>
-    <div class="card-body p-4">
-      <form onsubmit="adminLogin(event)">
-        <div class="mb-3">
-          <label class="form-label fw-bold">อีเมลครูผู้สอน</label>
-          <input type="email" id="admEmail" class="form-control" required placeholder="teacher@school.ac.th">
+    <form onsubmit="adminLogin(event)">
+      <div class="mb-3">
+        <label class="form-label">อีเมลครูผู้สอน</label>
+        <div class="input-group">
+          <span class="input-group-text bg-light border-end-0 text-muted"><i class="bi bi-envelope"></i></span>
+          <input type="email" id="admEmail" class="form-control border-start-0 ps-1" required placeholder="teacher@school.ac.th">
         </div>
-        <div class="mb-3">
-          <label class="form-label fw-bold">รหัสผ่าน</label>
-          <input type="password" id="admPass" class="form-control" required placeholder="••••••••">
+      </div>
+      <div class="mb-4">
+        <label class="form-label">รหัสผ่าน</label>
+        <div class="input-group">
+          <span class="input-group-text bg-light border-end-0 text-muted"><i class="bi bi-key"></i></span>
+          <input type="password" id="admPass" class="form-control border-start-0 ps-1" required placeholder="••••••••">
         </div>
-        <button type="submit" id="btnAdmLogin" class="btn btn-navy w-100 py-2">
-          <i class="bi bi-box-arrow-in-right me-1"></i> เข้าสู่ระบบ
-        </button>
-        <div id="admLoginMsg" class="text-danger small text-center mt-2"></div>
-      </form>
-    </div>
+      </div>
+      <button type="submit" id="btnAdmLogin" class="btn btn-brand w-100 py-2 fs-6">
+        <i class="bi bi-box-arrow-in-right me-1"></i> เข้าสู่ระบบจัดการคลังข้อสอบ
+      </button>
+      <div id="admLoginMsg" class="text-danger small text-center mt-3 fw-medium"></div>
+    </form>
   </div>
 </div>
 
-<!-- หน้าจอหลักระบบคลังข้อสอบ (แสดงเมื่อ Login สำเร็จ) -->
-<div id="adminMainApp" class="hidden">
-  <nav class="navbar navbar-dark navbar-academic py-2 mb-3">
-    <div class="container-fluid px-4">
-      <div class="d-flex align-items-center">
-        <img id="appLogo" src="" alt="Logo" class="me-3 rounded-circle bg-white p-1 object-fit-cover" style="width:52px;height:52px;display:none;">
+<!-- ==================== หน้าจอหลักระบบคลังข้อสอบ ==================== -->
+<div id="adminMainApp" class="app-shell hidden">
+  <div class="sidebar-backdrop" id="sidebarBackdrop" onclick="toggleMobileSidebar(false)"></div>
+
+  <!-- Sidebar ด้านซ้าย -->
+  <aside class="app-sidebar" id="appSidebar">
+    <div class="sidebar-brand">
+      <img id="appLogo" src="" alt="Logo" class="rounded-3 bg-light p-1 object-fit-cover border" style="width:42px;height:42px;display:none;">
+      <div id="defaultBrandIcon" class="brand-orb" style="width:42px;height:42px;font-size:1.25rem;border-radius:11px;">
+        <i class="bi bi-planet"></i>
+      </div>
+      <div class="min-w-0">
+        <div class="sidebar-brand-title text-truncate">Earth & Space Exam</div>
+        <div class="sidebar-brand-sub text-truncate">หลักสูตรฯ พ.ศ. 2560</div>
+      </div>
+    </div>
+
+    <div class="sidebar-nav">
+      <div class="nav flex-column nav-pills" id="mainTab" role="tablist">
+        <div class="sidebar-section-label">ภาพรวมและคลังข้อสอบ</div>
+        <button class="nav-link active" data-bs-toggle="pill" data-bs-target="#tab-dashboard" data-title="แดชบอร์ดภาพรวมคลังข้อสอบ" type="button" onclick="onNavSelect(this)">
+          <i class="bi bi-grid-1x2"></i> <span>แดชบอร์ด</span>
+        </button>
+        <button class="nav-link" data-bs-toggle="pill" data-bs-target="#tab-bank" data-title="คลังข้อสอบ & ระบบสุ่มข้อสอบ" type="button" onclick="onNavSelect(this)">
+          <i class="bi bi-journal-bookmark"></i> <span>คลังข้อสอบ & สุ่มข้อสอบ</span>
+        </button>
+        <button class="nav-link" data-bs-toggle="pill" data-bs-target="#tab-form" data-title="เพิ่ม / แก้ไขข้อสอบ" type="button" onclick="resetForm(); onNavSelect(this);">
+          <i class="bi bi-plus-circle"></i> <span>เพิ่ม / แก้ไขข้อสอบ</span>
+        </button>
+
+        <div class="sidebar-section-label mt-2">การออกข้อสอบและประเมินผล</div>
+        <button class="nav-link justify-content-between" data-bs-toggle="pill" data-bs-target="#tab-examset" data-title="จัดชุดข้อสอบ & Test Blueprint" type="button" onclick="onNavSelect(this)">
+          <span class="d-flex align-items-center gap-2"><i class="bi bi-file-earmark-ruled"></i> <span>จัดชุด & Blueprint</span></span>
+          <span class="badge rounded-pill bg-primary" id="cartCount">0</span>
+        </button>
+        <button class="nav-link" data-bs-toggle="pill" data-bs-target="#tab-online" data-title="จัดการระบบสอบออนไลน์" type="button" onclick="oeLoad(); onNavSelect(this);">
+          <i class="bi bi-laptop"></i> <span>จัดการสอบออนไลน์</span>
+        </button>
+
+        <div class="sidebar-section-label mt-2">การบำรุงรักษา</div>
+        <button class="nav-link text-danger" data-bs-toggle="pill" data-bs-target="#tab-trash" data-title="ถังขยะและกู้คืนข้อสอบ" type="button" onclick="onNavSelect(this)">
+          <i class="bi bi-trash3 text-danger"></i> <span>ถังขยะ / กู้คืน</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="sidebar-footer">
+      <div class="d-flex align-items-center gap-2 mb-2">
+        <div class="rounded-circle bg-primary bg-opacity-10 text-primary d-flex align-items-center justify-content-center fw-bold" style="width:34px;height:34px;flex-shrink:0;">
+          <i class="bi bi-person-check"></i>
+        </div>
+        <div class="min-w-0 flex-1">
+          <div class="small fw-semibold text-dark text-truncate" id="admUserEmail">teacher@school.ac.th</div>
+          <div class="text-success" style="font-size:11.5px;"><i class="bi bi-circle-fill" style="font-size:7px;"></i> เชื่อมต่อ Supabase แล้ว</div>
+        </div>
+      </div>
+      <div class="d-flex gap-2">
+        <button class="btn btn-outline-secondary btn-sm flex-fill" onclick="loadData()" title="รีเฟรชข้อมูล">
+          <i class="bi bi-arrow-clockwise"></i> รีเฟรช
+        </button>
+        <button class="btn btn-outline-danger btn-sm flex-fill" onclick="adminLogout()">
+          <i class="bi bi-box-arrow-right"></i> ออก
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- พื้นที่ทำงานหลักด้านขวา -->
+  <div class="app-main">
+    <header class="app-topbar">
+      <div class="d-flex align-items-center gap-2">
+        <button class="btn btn-light border d-lg-none" type="button" onclick="toggleMobileSidebar(true)">
+          <i class="bi bi-list fs-5"></i>
+        </button>
         <div>
-          <div class="app-main-title">ระบบคลังข้อสอบและระบบสอบออนไลน์ (Supabase Edition)</div>
-          <div class="app-sub-title">กลุ่มสาระการเรียนรู้วิทยาศาสตร์และเทคโนโลยี (ฉบับปรับปรุง พ.ศ. 2560)</div>
-          <div class="app-sub-title">รายวิชา โลก ดาราศาสตร์ และอวกาศ</div>
+          <h1 class="page-title-main" id="topbarPageTitle">แดชบอร์ดภาพรวมคลังข้อสอบ</h1>
+          <div class="page-title-sub d-none d-sm-block">กลุ่มสาระการเรียนรู้วิทยาศาสตร์และเทคโนโลยี · รายวิชาโลก ดาราศาสตร์ และอวกาศ</div>
         </div>
       </div>
       <div class="d-flex align-items-center gap-2">
-        <span id="admUserEmail" class="text-white small me-2"></span>
-        <button class="btn btn-outline-light btn-sm fw-bold" onclick="loadData()">
-          <i class="bi bi-arrow-clockwise"></i> รีเฟรชข้อมูล
+        <button class="btn btn-outline-primary btn-sm d-none d-md-inline-flex align-items-center gap-1" onclick="bootstrap.Tab.getOrCreateInstance(document.querySelector('[data-bs-target=\'#tab-examset\']')).show()">
+          <i class="bi bi-bag-check"></i> ชุดข้อสอบ (<span id="topCartBadge">0</span>)
         </button>
-        <button class="btn btn-warning btn-sm fw-bold text-dark" onclick="adminLogout()">
-          <i class="bi bi-box-arrow-right"></i> ออกจากระบบ
+        <button class="btn btn-brand btn-sm d-inline-flex align-items-center gap-1" onclick="resetForm(); bootstrap.Tab.getOrCreateInstance(document.querySelector('[data-bs-target=\'#tab-form\']')).show();">
+          <i class="bi bi-plus-lg"></i> สร้างข้อสอบใหม่
         </button>
       </div>
-    </div>
-  </nav>
+    </header>
 
-  <div class="container-fluid px-4">
-    <ul class="nav nav-pills mb-3 bg-white p-2 rounded shadow-sm" id="mainTab" role="tablist">
-      <li class="nav-item"><button class="nav-link active" data-bs-toggle="pill" data-bs-target="#tab-dashboard" type="button"><i class="bi bi-bar-chart-line me-1"></i> แดชบอร์ด</button></li>
-      <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#tab-bank" type="button"><i class="bi bi-journal-check me-1"></i> คลังข้อสอบ & สุ่มข้อสอบ</button></li>
-      <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#tab-form" type="button" onclick="resetForm()"><i class="bi bi-plus-circle me-1"></i> เพิ่ม / แก้ไขข้อสอบ</button></li>
-      <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#tab-examset" type="button"><i class="bi bi-file-earmark-text me-1"></i> จัดชุดข้อสอบ & Test Blueprint (<span id="cartCount">0</span>)</button></li>
-      <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#tab-online" type="button" onclick="oeLoad()"><i class="bi bi-laptop me-1"></i> จัดการสอบออนไลน์</button></li>
-      <li class="nav-item ms-auto"><button class="nav-link text-danger" data-bs-toggle="pill" data-bs-target="#tab-trash" type="button"><i class="bi bi-trash3 me-1"></i> ถังขยะ / กู้คืน</button></li>
-    </ul>
-
-    <div id="loadingAlert" class="alert alert-info py-2 shadow-sm">
-      <span class="spinner-border spinner-border-sm me-2"></span> กำลังโหลดข้อมูลจากฐานข้อมูล Supabase...
-    </div>
-
-    <div class="tab-content">
-      <!-- 1. แดชบอร์ด -->
-      <div class="tab-pane fade show active" id="tab-dashboard">
-        <div class="row g-3 mb-3">
-          <div class="col-md-3"><div class="card card-official p-3 border-start border-4 border-primary"><div class="text-muted">ข้อสอบทั้งหมดในคลัง</div><div class="stat-number text-primary" id="statTotal">0</div></div></div>
-          <div class="col-md-3"><div class="card card-official p-3 border-start border-4 border-success"><div class="text-muted">รายวิชาเพิ่มเติม (ม.4 - ม.6)</div><div class="stat-number text-success" id="statAdd">0</div></div></div>
-          <div class="col-md-3"><div class="card card-official p-3 border-start border-4 border-info"><div class="text-muted">รายวิชาพื้นฐาน (ว 3.1 / ว 3.2)</div><div class="stat-number text-info" id="statBasic">0</div></div></div>
-          <div class="col-md-3"><div class="card card-official p-3 border-start border-4 border-warning"><div class="text-muted">การคิดขั้นสูง (วิเคราะห์-สร้างสรรค์)</div><div class="stat-number text-warning" id="statHOTS">0</div></div></div>
-        </div>
-        <div class="card card-official mb-4">
-          <div class="card-header card-header-official py-2"><i class="bi bi-grid-3x3-gap me-2"></i> ตารางวิเคราะห์จำนวนข้อสอบจำแนกตามระดับชั้นและพฤติกรรม Bloom's Taxonomy</div>
-          <div class="card-body p-3">
-            <div class="table-responsive">
-              <table class="table table-bordered table-sm align-middle text-center mb-0">
-                <thead class="table-light">
-                  <tr><th class="text-start">รายวิชา / ระดับชั้น</th><th>1. จำ (Remember)</th><th>2. เข้าใจ (Understand)</th><th>3. ประยุกต์ (Apply)</th><th>4. วิเคราะห์ (Analyze)</th><th>5. ประเมินค่า (Evaluate)</th><th>6. สร้างสรรค์ (Create)</th><th>รวม (ข้อ)</th></tr>
-                </thead>
-                <tbody id="bloomMatrixBody"></tbody>
-              </table>
-            </div>
-          </div>
-        </div>
+    <main class="app-content">
+      <div id="loadingAlert" class="alert alert-info border-0 shadow-sm rounded-3 py-2 px-3 d-flex align-items-center">
+        <span class="spinner-border spinner-border-sm me-2"></span> กำลังโหลดข้อมูลจากฐานข้อมูล Supabase...
       </div>
 
-      <!-- 2. คลังข้อสอบ & สุ่มข้อสอบ -->
-      <div class="tab-pane fade" id="tab-bank">
-        <div class="card card-official mb-3">
-          <div class="card-body py-3">
-            <div class="row g-2 align-items-end">
-              <div class="col-md-2"><label class="form-label fw-bold mb-1">ประเภทวิชา</label><select class="form-select form-select-sm" id="filterCourse" onchange="updateFilterIndicators(); renderBank();"><option value="">ทั้งหมด</option><option value="พื้นฐาน">พื้นฐาน</option><option value="เพิ่มเติม">เพิ่มเติม</option></select></div>
-              <div class="col-md-2"><label class="form-label fw-bold mb-1">ระดับชั้น</label><select class="form-select form-select-sm" id="filterGrade" onchange="updateFilterIndicators(); renderBank();"><option value="">ทั้งหมด</option><option value="ม.4">ม.4</option><option value="ม.5">ม.5</option><option value="ม.6">ม.6</option></select></div>
-              <div class="col-md-4">
-                <div id="filterCodeChips" class="mt-2"></div>
-                <label class="form-label fw-bold mb-1">ตัวชี้วัด / ผลการเรียนรู้</label>
-                <div class="dropdown w-100" id="filterCodeDropdown">
-                  <button class="form-select form-select-sm text-start text-truncate" type="button" id="filterCodeBtn"
-                          data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false">ทั้งหมด</button>
-                  <div class="dropdown-menu p-2 shadow" style="min-width:420px; max-width:640px;">
-                    <input type="text" class="form-control form-control-sm mb-2" id="filterCodeSearch"
-                           placeholder="ค้นหารหัสตัวชี้วัดหรือคำอธิบาย..." oninput="filterCodeListSearch()">
-                    <div class="d-flex gap-2 mb-2">
-                      <button type="button" class="btn btn-sm btn-outline-primary" onclick="selectAllFilterCodes(true)">
-                        <i class="bi bi-check2-all"></i> เลือกทั้งหมด (ที่แสดง)</button>
-                      <button type="button" class="btn btn-sm btn-outline-secondary" onclick="clearFilterCodes()">
-                        <i class="bi bi-x-lg"></i> ล้างตัวเลือก</button>
-                    </div>
-                    <div id="filterCodeList" style="max-height:320px; overflow-y:auto;"></div>
-                  </div>
-                </div>
-              </div>
-              <div class="col-md-2"><label class="form-label fw-bold mb-1">พฤติกรรม (Bloom)</label><select class="form-select form-select-sm" id="filterBloom" onchange="renderBank()"><option value="">ทั้งหมด</option><option value="1. จำ (Remembering)">1. จำ</option><option value="2. เข้าใจ (Understanding)">2. เข้าใจ</option><option value="3. ประยุกต์ใช้ (Applying)">3. ประยุกต์ใช้</option><option value="4. วิเคราะห์ (Analyzing)">4. วิเคราะห์</option><option value="5. ประเมินค่า (Evaluating)">5. ประเมินค่า</option><option value="6. สร้างสรรค์ (Creating)">6. สร้างสรรค์</option></select></div>
-              <div class="col-md-2"><label class="form-label fw-bold mb-1">คำค้นหา</label><input type="text" class="form-control form-control-sm" id="filterKeyword" placeholder="ค้นหาโจทย์..." oninput="renderBank()"></div>
-            </div>
-
-            <div class="row g-2 align-items-end mt-1">
-              <div class="col-md-3"><label class="form-label fw-bold mb-1">ระดับความยาก</label>
-                <select class="form-select form-select-sm" id="filterDifficulty" onchange="renderBank()">
-                  <option value="">ทั้งหมด</option>
-                  <option value="ง่าย">ง่าย</option>
-                  <option value="ปานกลาง">ปานกลาง</option>
-                  <option value="ยาก">ยาก</option>
-                  <option value="ท้าทาย (โอลิมปิก/แข่งขัน)">ท้าทาย (โอลิมปิก/แข่งขัน)</option>
-                </select></div>
-              <div class="col-md-3"><label class="form-label fw-bold mb-1">รูปแบบข้อสอบ</label>
-                <select class="form-select form-select-sm" id="filterQType" onchange="renderBank()">
-                  <option value="">ทั้งหมด</option>
-                  <option value="ปรนัย">ปรนัย (เลือกตอบ)</option>
-                  <option value="อัตนัย">อัตนัย / เติมคำ</option>
-                </select></div>
-              <div class="col-md-6 text-end">
-                <button type="button" class="btn btn-outline-secondary btn-sm fw-bold" onclick="resetBankFilters()"><i class="bi bi-x-circle"></i> ล้างตัวกรองทั้งหมด</button>
-              </div>
-            </div>
-
-            <div class="random-panel p-3 mt-3">
-              <div class="d-flex flex-wrap align-items-end gap-3">
+      <div class="tab-content">
+        <!-- ==================== 1. แดชบอร์ด ==================== -->
+        <div class="tab-pane fade show active" id="tab-dashboard">
+          <div class="row g-3 mb-4">
+            <div class="col-sm-6 col-xl-3">
+              <div class="kpi-card">
+                <div class="kpi-icon" style="background:#EFF6FF;color:#2563EB;"><i class="bi bi-collection"></i></div>
                 <div>
-                  <div class="fw-bold" style="color:var(--navy-primary);"><i class="bi bi-shuffle me-1"></i> สุ่มข้อสอบเข้าชุดข้อสอบอัตโนมัติ</div>
-                  <div class="text-muted">พบข้อสอบตรงเงื่อนไข <span id="filterMatchCount" class="fw-bold text-primary">0</span> ข้อ</div>
-                </div>
-                <div style="width:120px;">
-                  <label class="form-label fw-bold mb-1">จำนวน (ข้อ)</label>
-                  <input type="number" class="form-control form-control-sm" id="randCount" min="1" value="10">
-                </div>
-                <div style="width:230px;">
-                  <label class="form-label fw-bold mb-1">โหมดการสุ่ม</label>
-                  <select class="form-select form-select-sm" id="randMode">
-                    <option value="replace">แทนที่ชุดข้อสอบเดิม</option>
-                    <option value="add">เพิ่มต่อท้าย (ไม่ซ้ำข้อเดิม)</option>
-                  </select>
-                </div>
-                <div class="form-check mb-1">
-                  <input class="form-check-input" type="checkbox" id="randBalance" checked>
-                  <label class="form-check-label fw-bold" for="randBalance">สุ่มกระจายตามตัวชี้วัดอย่างสมดุล</label>
-                </div>
-                <div class="d-flex gap-2">
-                  <button type="button" class="btn btn-navy btn-sm px-3" onclick="randomPickToCart()"><i class="bi bi-shuffle me-1"></i> สุ่มเข้าชุดข้อสอบ</button>
-                  <button type="button" class="btn btn-outline-danger btn-sm fw-bold" onclick="clearCart()"><i class="bi bi-x-lg me-1"></i> ล้างตะกร้า</button>
+                  <div class="kpi-label">ข้อสอบทั้งหมดในคลัง</div>
+                  <div class="kpi-value" id="statTotal">0</div>
                 </div>
               </div>
-              <div id="randResult" class="mt-2"></div>
+            </div>
+            <div class="col-sm-6 col-xl-3">
+              <div class="kpi-card">
+                <div class="kpi-icon" style="background:#ECFDF5;color:#059669;"><i class="bi bi-stars"></i></div>
+                <div>
+                  <div class="kpi-label">รายวิชาเพิ่มเติม (ม.4 - ม.6)</div>
+                  <div class="kpi-value" id="statAdd">0</div>
+                </div>
+              </div>
+            </div>
+            <div class="col-sm-6 col-xl-3">
+              <div class="kpi-card">
+                <div class="kpi-icon" style="background:#F0F9FF;color:#0284C7;"><i class="bi bi-book"></i></div>
+                <div>
+                  <div class="kpi-label">รายวิชาพื้นฐาน (ว 3.1 / ว 3.2)</div>
+                  <div class="kpi-value" id="statBasic">0</div>
+                </div>
+              </div>
+            </div>
+            <div class="col-sm-6 col-xl-3">
+              <div class="kpi-card">
+                <div class="kpi-icon" style="background:#FFFBEB;color:#D97706;"><i class="bi bi-lightbulb"></i></div>
+                <div>
+                  <div class="kpi-label">การคิดขั้นสูง (HOTS)</div>
+                  <div class="kpi-value" id="statHOTS">0</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card-modern mb-4">
+            <div class="card-modern-header">
+              <span><i class="bi bi-grid-3x3-gap text-primary me-2"></i>ตารางวิเคราะห์จำนวนข้อสอบจำแนกตามระดับชั้นและพฤติกรรม Bloom's Taxonomy</span>
+              <span class="badge bg-light text-secondary border fw-normal">ข้อมูลล่าสุดจากคลัง</span>
+            </div>
+            <div class="p-3">
+              <div class="table-responsive">
+                <table class="table table-bordered table-modern align-middle text-center mb-0">
+                  <thead>
+                    <tr>
+                      <th class="text-start">รายวิชา / ระดับชั้น</th>
+                      <th>1. จำ<br><small class="text-muted fw-normal">Remember</small></th>
+                      <th>2. เข้าใจ<br><small class="text-muted fw-normal">Understand</small></th>
+                      <th>3. ประยุกต์<br><small class="text-muted fw-normal">Apply</small></th>
+                      <th>4. วิเคราะห์<br><small class="text-muted fw-normal">Analyze</small></th>
+                      <th>5. ประเมินค่า<br><small class="text-muted fw-normal">Evaluate</small></th>
+                      <th>6. สร้างสรรค์<br><small class="text-muted fw-normal">Create</small></th>
+                      <th>รวม (ข้อ)</th>
+                    </tr>
+                  </thead>
+                  <tbody id="bloomMatrixBody"></tbody>
+                </table>
+              </div>
             </div>
           </div>
         </div>
-        <div id="bankListContainer"></div>
-      </div>
 
-      <!-- 3. เพิ่ม / แก้ไขข้อสอบ -->
-      <div class="tab-pane fade" id="tab-form">
-        <div class="card card-official mb-5">
-          <div class="card-header card-header-official py-2 d-flex justify-content-between align-items-center">
-            <span id="formTitle"><i class="bi bi-pencil-square me-2"></i> เพิ่มข้อสอบใหม่</span>
-            <button type="button" class="btn btn-sm btn-outline-light fw-bold" onclick="resetForm()">ล้างฟอร์ม</button>
-          </div>
-          <div class="card-body p-3 px-4">
-            <form id="questionForm" onsubmit="handleSaveQuestion(event)">
-              <input type="hidden" id="qId">
-              <div class="section-heading border-bottom pb-1 mb-3">1. ข้อมูลมาตรฐานและตัวชี้วัด</div>
-              <div class="row g-2 mb-3">
-                <div class="col-md-3"><label class="form-label fw-bold mb-1">ประเภทวิชา <span class="text-danger">*</span></label><select class="form-select form-select-sm" id="fCourseType" required onchange="populateFormIndicators()"><option value="พื้นฐาน">พื้นฐาน (โลก ดาราศาสตร์ และอวกาศ)</option><option value="เพิ่มเติม">เพิ่มเติม (สาระโลก ดาราศาสตร์ฯ)</option></select></div>
-                <div class="col-md-2"><label class="form-label fw-bold mb-1">ระดับชั้น <span class="text-danger">*</span></label><select class="form-select form-select-sm" id="fGrade" required onchange="populateFormIndicators()"><option value="ม.4">ม.4</option><option value="ม.5">ม.5</option><option value="ม.6">ม.6</option></select></div>
-                <div class="col-md-7"><label class="form-label fw-bold mb-1">ตัวชี้วัด / ผลการเรียนรู้ <span class="text-danger">*</span></label><select class="form-select form-select-sm" id="fIndicator" required></select></div>
-                <div class="col-md-4"><label class="form-label fw-bold mb-1">ระดับพฤติกรรม Bloom <span class="text-danger">*</span></label><select class="form-select form-select-sm" id="fBloom" required><option value="1. จำ (Remembering)">1. จำ (Remembering)</option><option value="2. เข้าใจ (Understanding)">2. เข้าใจ (Understanding)</option><option value="3. ประยุกต์ใช้ (Applying)">3. ประยุกต์ใช้ (Applying)</option><option value="4. วิเคราะห์ (Analyzing)">4. วิเคราะห์ (Analyzing)</option><option value="5. ประเมินค่า (Evaluating)">5. ประเมินค่า (Evaluating)</option><option value="6. สร้างสรรค์ (Creating)">6. สร้างสรรค์ (Creating)</option></select></div>
-                <div class="col-md-3"><label class="form-label fw-bold mb-1">รูปแบบข้อสอบ</label><select class="form-select form-select-sm" id="fQType" onchange="toggleChoicesSection()"><option value="ปรนัย 4 ตัวเลือก">ปรนัย 4 ตัวเลือก (1-4)</option><option value="ปรนัย 5 ตัวเลือก">ปรนัย 5 ตัวเลือก (1-5)</option><option value="อัตนัย/เติมคำ">อัตนัย / เติมคำ</option></select></div>
-                <div class="col-md-3"><label class="form-label fw-bold mb-1">ระดับความยาก</label><select class="form-select form-select-sm" id="fDifficulty"><option value="ง่าย">ง่าย</option><option value="ปานกลาง" selected>ปานกลาง</option><option value="ยาก">ยาก</option><option value="ท้าทาย (โอลิมปิก/แข่งขัน)">ท้าทาย (โอลิมปิก/แข่งขัน)</option></select></div>
-                <div class="col-md-1"><label class="form-label fw-bold mb-1">ค่า p</label><input type="text" class="form-control form-control-sm" id="fPVal" placeholder="0.55"></div>
-                <div class="col-md-1"><label class="form-label fw-bold mb-1">ค่า r</label><input type="text" class="form-control form-control-sm" id="fRVal" placeholder="0.42"></div>
+        <!-- ==================== 2. คลังข้อสอบ & สุ่มข้อสอบ ==================== -->
+        <div class="tab-pane fade" id="tab-bank">
+          <div class="card-modern mb-3">
+            <div class="p-3 p-md-4">
+              <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+                <div class="section-heading"><i class="bi bi-funnel text-primary"></i> ค้นหาและคัดกรองข้อสอบ</div>
+                <button type="button" class="btn btn-outline-secondary btn-sm" onclick="resetBankFilters()">
+                  <i class="bi bi-arrow-counterclockwise"></i> ล้างตัวกรองทั้งหมด
+                </button>
               </div>
 
-              <div class="section-heading border-bottom pb-1 mb-2">2. คำถามและสมการคณิตศาสตร์ / ดาราศาสตร์</div>
-              <div class="mb-2 math-toolbar bg-light p-2 rounded border">
-                <span class="fw-bold text-secondary me-2"><i class="bi bi-calculator"></i> แทรกสูตร (LaTeX):</span>
-                <button type="button" class="btn btn-outline-secondary btn-sm" onclick="insertLatex('$\\frac{a}{b}$')">เศษส่วน $\frac{a}{b}$</button>
-                <button type="button" class="btn btn-outline-secondary btn-sm" onclick="insertLatex('$x^{n}$')">ยกกำลัง $x^n$</button>
-                <button type="button" class="btn btn-outline-secondary btn-sm" onclick="insertLatex('$\\sqrt{x}$')">ราก $\sqrt{x}$</button>
-                <button type="button" class="btn btn-outline-secondary btn-sm" onclick="insertLatex('$m - M = 5\\log d - 5$')">โมดูลัสระยะทาง</button>
-                <button type="button" class="btn btn-outline-secondary btn-sm" onclick="insertLatex('$\\frac{T^2}{a^3} = \\frac{4\\pi^2}{GM}$')">กฎเคปเลอร์</button>
-                <button type="button" class="btn btn-outline-secondary btn-sm" onclick="insertLatex('$d = \\frac{1}{p}$')">แพรัลแลกซ์</button>
-                <button type="button" class="btn btn-outline-secondary btn-sm" onclick="insertLatex('$v = H_0 D$')">กฎฮับเบิล</button>
-                <button type="button" class="btn btn-outline-secondary btn-sm" onclick="insertLatex('$^{\\circ}\\text{C}$')">องศาเซลเซียส</button>
-                <button type="button" class="btn btn-outline-secondary btn-sm" onclick="insertLatex('$(\\alpha, \\delta)$')">พิกัดศูนย์สูตร</button>
-              </div>
-
-              <div class="row g-3 mb-3">
-                <div class="col-md-7">
-                  <label class="form-label fw-bold mb-1">โจทย์คำถาม (ครอบสูตรด้วย $...$) <span class="text-danger">*</span></label>
-                  <textarea class="form-control" id="fQText" rows="4" required oninput="renderLivePreview()" placeholder="เช่น: ดาวฤกษ์ดวงหนึ่งมีโชติมาตรปรากฏ $m = 6.5$ และมุมแพรัลแลกซ์ $p = 0.01$ พิลิปดา จงหาโชติมาตรสัมบูรณ์ $M$"></textarea>
-                  <div class="mt-2">
-                    <label class="form-label text-muted mb-1"><i class="bi bi-image"></i> รูปภาพประกอบโจทย์ (อัปโหลดตรงเข้า Supabase Storage หรือวาง URL)</label>
-                    <div class="input-group input-group-sm">
-                      <input type="file" class="form-control" accept="image/*" onchange="handleFileSelect(event, 'fQImgData')">
-                      <input type="text" class="form-control" id="fQImgData" placeholder="URL รูปภาพ..." oninput="renderLivePreview()">
+              <div class="row g-2 align-items-end">
+                <div class="col-md-2">
+                  <label class="form-label mb-1">ประเภทวิชา</label>
+                  <select class="form-select form-select-sm" id="filterCourse" onchange="updateFilterIndicators(); renderBank();">
+                    <option value="">ทั้งหมด</option>
+                    <option value="พื้นฐาน">พื้นฐาน</option>
+                    <option value="เพิ่มเติม">เพิ่มเติม</option>
+                  </select>
+                </div>
+                <div class="col-md-2">
+                  <label class="form-label mb-1">ระดับชั้น</label>
+                  <select class="form-select form-select-sm" id="filterGrade" onchange="updateFilterIndicators(); renderBank();">
+                    <option value="">ทั้งหมด</option>
+                    <option value="ม.4">ม.4</option>
+                    <option value="ม.5">ม.5</option>
+                    <option value="ม.6">ม.6</option>
+                  </select>
+                </div>
+                <div class="col-md-4">
+                  <label class="form-label mb-1">ตัวชี้วัด / ผลการเรียนรู้</label>
+                  <div class="dropdown w-100" id="filterCodeDropdown">
+                    <button class="form-select form-select-sm text-start text-truncate" type="button" id="filterCodeBtn"
+                            data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false">ทั้งหมด</button>
+                    <div class="dropdown-menu p-3 shadow-lg border-0 rounded-3" style="min-width:min(420px, 90vw); max-width:640px;">
+                      <input type="text" class="form-control form-control-sm mb-2" id="filterCodeSearch"
+                             placeholder="ค้นหารหัสตัวชี้วัดหรือคำอธิบาย..." oninput="filterCodeListSearch()">
+                      <div class="d-flex gap-2 mb-2">
+                        <button type="button" class="btn btn-sm btn-outline-primary" onclick="selectAllFilterCodes(true)">
+                          <i class="bi bi-check2-all"></i> เลือกทั้งหมด (ที่แสดง)
+                        </button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" onclick="clearFilterCodes()">
+                          <i class="bi bi-x-lg"></i> ล้างตัวเลือก
+                        </button>
+                      </div>
+                      <div id="filterCodeList" style="max-height:300px; overflow-y:auto;"></div>
                     </div>
                   </div>
                 </div>
-                <div class="col-md-5">
-                  <label class="form-label fw-bold text-success mb-1"><i class="bi bi-eye"></i> ตัวอย่างการแสดงผลจริง (Live Preview)</label>
-                  <div class="preview-box" id="livePreviewBox">พิมพ์โจทย์เพื่อดูตัวอย่าง...</div>
-                </div>
-              </div>
-
-              <div id="choicesSection">
-                <div class="section-heading border-bottom pb-1 mb-2">3. ตัวเลือก (1 - 4 หรือ 1 - 5)</div>
-                <div class="row g-2 mb-3">
-                  <div class="col-md-6"><label class="form-label fw-bold mb-1">ตัวเลือก 1</label><input type="text" class="form-control form-control-sm mb-1" id="fCA" placeholder="ข้อความหรือสมการ $...$" oninput="renderLivePreview()"><div class="input-group input-group-sm"><span class="input-group-text"><i class="bi bi-image"></i></span><input type="file" class="form-control" accept="image/*" onchange="handleFileSelect(event, 'fCAImg')"><input type="text" class="form-control" id="fCAImg" placeholder="URL รูปตัวเลือก 1"></div></div>
-                  <div class="col-md-6"><label class="form-label fw-bold mb-1">ตัวเลือก 2</label><input type="text" class="form-control form-control-sm mb-1" id="fCB" placeholder="ข้อความหรือสมการ $...$" oninput="renderLivePreview()"><div class="input-group input-group-sm"><span class="input-group-text"><i class="bi bi-image"></i></span><input type="file" class="form-control" accept="image/*" onchange="handleFileSelect(event, 'fCBImg')"><input type="text" class="form-control" id="fCBImg" placeholder="URL รูปตัวเลือก 2"></div></div>
-                  <div class="col-md-6"><label class="form-label fw-bold mb-1">ตัวเลือก 3</label><input type="text" class="form-control form-control-sm mb-1" id="fCC" placeholder="ข้อความหรือสมการ $...$" oninput="renderLivePreview()"><div class="input-group input-group-sm"><span class="input-group-text"><i class="bi bi-image"></i></span><input type="file" class="form-control" accept="image/*" onchange="handleFileSelect(event, 'fCCImg')"><input type="text" class="form-control" id="fCCImg" placeholder="URL รูปตัวเลือก 3"></div></div>
-                  <div class="col-md-6"><label class="form-label fw-bold mb-1">ตัวเลือก 4</label><input type="text" class="form-control form-control-sm mb-1" id="fCD" placeholder="ข้อความหรือสมการ $...$" oninput="renderLivePreview()"><div class="input-group input-group-sm"><span class="input-group-text"><i class="bi bi-image"></i></span><input type="file" class="form-control" accept="image/*" onchange="handleFileSelect(event, 'fCDImg')"><input type="text" class="form-control" id="fCDImg" placeholder="URL รูปตัวเลือก 4"></div></div>
-                  <div class="col-md-6" id="choiceEBlock" style="display:none;"><label class="form-label fw-bold mb-1">ตัวเลือก 5</label><input type="text" class="form-control form-control-sm mb-1" id="fCE" placeholder="ข้อความหรือสมการ $...$" oninput="renderLivePreview()"><div class="input-group input-group-sm"><span class="input-group-text"><i class="bi bi-image"></i></span><input type="file" class="form-control" accept="image/*" onchange="handleFileSelect(event, 'fCEImg')"><input type="text" class="form-control" id="fCEImg" placeholder="URL รูปตัวเลือก 5"></div></div>
-                </div>
-              </div>
-
-              <div class="section-heading border-bottom pb-1 mb-2">4. เฉลยและคำอธิบาย (Scoring Rubric)</div>
-              <div class="row g-2 mb-3">
-                <div class="col-md-3">
-                  <label class="form-label fw-bold mb-1">คำตอบที่ถูกต้อง <span class="text-danger">*</span></label>
-                  <input type="text" class="form-control form-control-sm mb-1" id="fAnswer" required oninput="renderLivePreview()" placeholder="ระบุ 1, 2, 3, 4 หรือแนวคำตอบ">
-                  <div class="btn-group btn-group-sm w-100" id="quickAnsGroup">
-                    <button type="button" class="btn btn-outline-secondary" onclick="setQuickAnswer('1')">1</button>
-                    <button type="button" class="btn btn-outline-secondary" onclick="setQuickAnswer('2')">2</button>
-                    <button type="button" class="btn btn-outline-secondary" onclick="setQuickAnswer('3')">3</button>
-                    <button type="button" class="btn btn-outline-secondary" onclick="setQuickAnswer('4')">4</button>
-                    <button type="button" class="btn btn-outline-secondary" onclick="setQuickAnswer('5')">5</button>
-                  </div>
-                </div>
-                <div class="col-md-9">
-                  <label class="form-label fw-bold mb-1">วิธีคิด / คำอธิบายเฉลย (รองรับ LaTeX $...$)</label>
-                  <textarea class="form-control" id="fSolution" rows="3" oninput="renderLivePreview()" placeholder="อธิบายเหตุผลหรือวิธีคำนวณ..."></textarea>
-                </div>
-              </div>
-
-              <div class="text-end">
-                <button type="submit" class="btn btn-navy px-4 py-1" id="btnSave">
-                  <i class="bi bi-cloud-arrow-up me-2"></i> บันทึกข้อสอบลงฐานข้อมูล
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      </div>
-
-      <!-- 4. จัดชุดข้อสอบ & Test Blueprint -->
-      <div class="tab-pane fade" id="tab-examset">
-        <div class="card card-official mb-4">
-          <div class="card-header card-header-official py-2 d-flex flex-wrap justify-content-between align-items-center gap-2">
-            <span><i class="bi bi-printer me-2"></i> ออกแบบชุดข้อสอบและผังข้อสอบ (Test Blueprint - A4)</span>
-            <div class="d-flex flex-wrap gap-2">
-              <button class="btn btn-info btn-sm fw-bold text-dark" onclick="printTestBlueprint()">
-                <i class="bi bi-table"></i> พิมพ์ Test Blueprint (A4)
-              </button>
-              <button class="btn btn-warning btn-sm fw-bold text-dark" onclick="printExamPaper(false)">
-                <i class="bi bi-printer-fill"></i> พิมพ์ตัวข้อสอบ (นักเรียน)
-              </button>
-              <button class="btn btn-light btn-sm fw-bold" onclick="printExamPaper(true)">
-                <i class="bi bi-key-fill text-success"></i> พิมพ์เฉลยละเอียด (ครู)
-              </button>
-              <div class="btn-group">
-                <button type="button" class="btn btn-success btn-sm fw-bold dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
-                  <i class="bi bi-file-earmark-word"></i> ส่งออก Word (.docx)
-                </button>
-                <ul class="dropdown-menu dropdown-menu-end shadow">
-                  <li><a class="dropdown-item" href="#" onclick="exportDocument('blueprint');return false;">ผังข้อสอบ Test Blueprint (.docx)</a></li>
-                  <li><a class="dropdown-item" href="#" onclick="exportDocument('exam');return false;">ตัวข้อสอบนักเรียน (.docx)</a></li>
-                  <li><a class="dropdown-item" href="#" onclick="exportDocument('key');return false;">เฉลยละเอียดสำหรับครู (.docx)</a></li>
-                  <li><hr class="dropdown-divider"></li>
-                  <li><a class="dropdown-item fw-bold" href="#" onclick="exportAllDocs();return false;">ดาวน์โหลดครบทั้ง 3 ไฟล์ (.docx)</a></li>
-                </ul>
-              </div>
-            </div>
-          </div>
-          <div class="card-body p-3">
-            <div class="row g-2 mb-3">
-              <div class="col-md-5">
-                <label class="form-label fw-bold mb-1">ชื่อการสอบ / รหัสวิชา</label>
-                <input type="text" class="form-control form-control-sm" id="examHeaderTitle" value="แบบทดสอบปลายภาค รายวิชาโลก ดาราศาสตร์ และอวกาศ">
-              </div>
-              <div class="col-md-4">
-                <label class="form-label fw-bold mb-1">ชื่อโรงเรียน / หน่วยงาน</label>
-                <input type="text" class="form-control form-control-sm" id="examSchoolName" placeholder="ระบุชื่อโรงเรียน...">
-              </div>
-              <div class="col-md-3">
-                <label class="form-label fw-bold mb-1">ระดับชั้น / ภาคเรียน / เวลา</label>
-                <input type="text" class="form-control form-control-sm" id="examMetaInfo" value="ชั้นมัธยมศึกษาปีที่ 5 ภาคเรียนที่ 2 เวลา 60 นาที">
-              </div>
-            </div>
-
-            <div class="logo-panel p-3 mb-3">
-              <div class="fw-bold mb-2" style="color:var(--navy-primary);"><i class="bi bi-image me-1"></i> ตั้งค่าโลโก้หัวกระดาษข้อสอบ / Test Blueprint</div>
-              <div class="row g-2 align-items-end">
-                <div class="col-md-5">
-                  <label class="form-label mb-1">อัปโหลดโลโก้ (PNG/JPG) หรือวาง URL</label>
-                  <div class="input-group input-group-sm">
-                    <input type="file" class="form-control" id="examLogoFile" accept="image/*" onchange="handleLogoFile(event)">
-                    <input type="text" class="form-control" id="examLogoData" placeholder="URL โลโก้..." oninput="updateLogoPreview()">
-                  </div>
-                </div>
                 <div class="col-md-2">
-                  <label class="form-label mb-1">ความสูงโลโก้ (มม.)</label>
-                  <input type="number" class="form-control form-control-sm" id="examLogoHeight" min="8" max="50" value="22">
-                </div>
-                <div class="col-md-2">
-                  <label class="form-label mb-1">ตำแหน่ง</label>
-                  <select class="form-select form-select-sm" id="examLogoPos">
-                    <option value="left">ชิดซ้าย (ข้างชื่อเรื่อง)</option>
-                    <option value="center">กึ่งกลาง (เหนือชื่อเรื่อง)</option>
+                  <label class="form-label mb-1">พฤติกรรม (Bloom)</label>
+                  <select class="form-select form-select-sm" id="filterBloom" onchange="renderBank()">
+                    <option value="">ทั้งหมด</option>
+                    <option value="1. จำ (Remembering)">1. จำ</option>
+                    <option value="2. เข้าใจ (Understanding)">2. เข้าใจ</option>
+                    <option value="3. ประยุกต์ใช้ (Applying)">3. ประยุกต์ใช้</option>
+                    <option value="4. วิเคราะห์ (Analyzing)">4. วิเคราะห์</option>
+                    <option value="5. ประเมินค่า (Evaluating)">5. ประเมินค่า</option>
+                    <option value="6. สร้างสรรค์ (Creating)">6. สร้างสรรค์</option>
                   </select>
                 </div>
-                <div class="col-md-1 text-center">
-                  <img id="examLogoPreview" alt="โลโก้" style="display:none;">
-                </div>
                 <div class="col-md-2">
-                  <div class="form-check mb-1">
-                    <input class="form-check-input" type="checkbox" id="chkShowLogo" checked>
-                    <label class="form-check-label fw-bold" for="chkShowLogo">แสดงโลโก้</label>
+                  <label class="form-label mb-1">คำค้นหา</label>
+                  <input type="text" class="form-control form-control-sm" id="filterKeyword" placeholder="พิมพ์คำในโจทย์..." oninput="renderBank()">
+                </div>
+              </div>
+
+              <div class="row g-2 align-items-end mt-1">
+                <div class="col-md-3">
+                  <label class="form-label mb-1">ระดับความยาก</label>
+                  <select class="form-select form-select-sm" id="filterDifficulty" onchange="renderBank()">
+                    <option value="">ทั้งหมด</option>
+                    <option value="ง่าย">ง่าย</option>
+                    <option value="ปานกลาง">ปานกลาง</option>
+                    <option value="ยาก">ยาก</option>
+                    <option value="ท้าทาย (โอลิมปิก/แข่งขัน)">ท้าทาย (โอลิมปิก/แข่งขัน)</option>
+                  </select>
+                </div>
+                <div class="col-md-3">
+                  <label class="form-label mb-1">รูปแบบข้อสอบ</label>
+                  <select class="form-select form-select-sm" id="filterQType" onchange="renderBank()">
+                    <option value="">ทั้งหมด</option>
+                    <option value="ปรนัย">ปรนัย (เลือกตอบ)</option>
+                    <option value="อัตนัย">อัตนัย / เติมคำ</option>
+                  </select>
+                </div>
+                <div class="col-md-6">
+                  <div id="filterCodeChips"></div>
+                </div>
+              </div>
+
+              <!-- แผงสุ่มข้อสอบอัตโนมัติ -->
+              <div class="random-panel p-3 mt-3">
+                <div class="d-flex flex-wrap align-items-end justify-content-between gap-3">
+                  <div>
+                    <div class="fw-bold text-dark d-flex align-items-center gap-1">
+                      <i class="bi bi-shuffle text-primary"></i> สุ่มข้อสอบเข้าชุดข้อสอบอัตโนมัติ
+                    </div>
+                    <div class="text-muted small">พบข้อสอบที่ตรงตามเงื่อนไขด้านบน <span id="filterMatchCount" class="fw-bold text-primary fs-6">0</span> ข้อ</div>
+                  </div>
+                  <div class="d-flex flex-wrap align-items-end gap-2">
+                    <div style="width:110px;">
+                      <label class="form-label mb-1">จำนวน (ข้อ)</label>
+                      <input type="number" class="form-control form-control-sm" id="randCount" min="1" value="10">
+                    </div>
+                    <div style="width:220px;">
+                      <label class="form-label mb-1">โหมดการสุ่ม</label>
+                      <select class="form-select form-select-sm" id="randMode">
+                        <option value="replace">แทนที่ชุดข้อสอบเดิม</option>
+                        <option value="add">เพิ่มต่อท้าย (ไม่ซ้ำข้อเดิม)</option>
+                      </select>
+                    </div>
+                    <div class="form-check mb-1 mx-1">
+                      <input class="form-check-input" type="checkbox" id="randBalance" checked>
+                      <label class="form-check-label small fw-semibold" for="randBalance">กระจายตัวชี้วัดสมดุล</label>
+                    </div>
+                    <button type="button" class="btn btn-brand btn-sm px-3" onclick="randomPickToCart()">
+                      <i class="bi bi-shuffle me-1"></i> สุ่มเข้าชุดข้อสอบ
+                    </button>
+                    <button type="button" class="btn btn-outline-danger btn-sm" onclick="clearCart()">
+                      <i class="bi bi-trash"></i> ล้างตะกร้า
+                    </button>
+                  </div>
+                </div>
+                <div id="randResult" class="mt-2"></div>
+              </div>
+            </div>
+          </div>
+
+          <div id="bankListContainer"></div>
+        </div>
+
+        <!-- ==================== 3. เพิ่ม / แก้ไขข้อสอบ (Split Studio) ==================== -->
+        <div class="tab-pane fade" id="tab-form">
+          <div class="row g-4 align-items-start">
+            <!-- คอลัมน์ซ้าย: ฟอร์มกรอกข้อมูล -->
+            <div class="col-lg-7">
+              <div class="card-modern">
+                <div class="card-modern-header">
+                  <span id="formTitle"><i class="bi bi-plus-circle text-primary me-2"></i>เพิ่มข้อสอบใหม่</span>
+                  <button type="button" class="btn btn-sm btn-outline-secondary" onclick="resetForm()">
+                    <i class="bi bi-eraser"></i> ล้างฟอร์ม
+                  </button>
+                </div>
+                <div class="p-3 p-md-4">
+                  <form id="questionForm" onsubmit="handleSaveQuestion(event)">
+                    <input type="hidden" id="qId">
+
+                    <div class="section-heading border-bottom pb-2 mb-3">
+                      <span class="badge rounded-pill bg-primary">1</span> ข้อมูลมาตรฐานและตัวชี้วัด
+                    </div>
+                    <div class="row g-2 mb-4">
+                      <div class="col-md-5">
+                        <label class="form-label mb-1">ประเภทวิชา <span class="text-danger">*</span></label>
+                        <select class="form-select form-select-sm" id="fCourseType" required onchange="populateFormIndicators()">
+                          <option value="พื้นฐาน">พื้นฐาน (โลก ดาราศาสตร์ และอวกาศ)</option>
+                          <option value="เพิ่มเติม">เพิ่มเติม (สาระโลก ดาราศาสตร์ฯ)</option>
+                        </select>
+                      </div>
+                      <div class="col-md-2">
+                        <label class="form-label mb-1">ระดับชั้น <span class="text-danger">*</span></label>
+                        <select class="form-select form-select-sm" id="fGrade" required onchange="populateFormIndicators()">
+                          <option value="ม.4">ม.4</option>
+                          <option value="ม.5">ม.5</option>
+                          <option value="ม.6">ม.6</option>
+                        </select>
+                      </div>
+                      <div class="col-md-5">
+                        <label class="form-label mb-1">ระดับพฤติกรรม Bloom <span class="text-danger">*</span></label>
+                        <select class="form-select form-select-sm" id="fBloom" required>
+                          <option value="1. จำ (Remembering)">1. จำ (Remembering)</option>
+                          <option value="2. เข้าใจ (Understanding)">2. เข้าใจ (Understanding)</option>
+                          <option value="3. ประยุกต์ใช้ (Applying)">3. ประยุกต์ใช้ (Applying)</option>
+                          <option value="4. วิเคราะห์ (Analyzing)">4. วิเคราะห์ (Analyzing)</option>
+                          <option value="5. ประเมินค่า (Evaluating)">5. ประเมินค่า (Evaluating)</option>
+                          <option value="6. สร้างสรรค์ (Creating)">6. สร้างสรรค์ (Creating)</option>
+                        </select>
+                      </div>
+                      <div class="col-12">
+                        <label class="form-label mb-1">ตัวชี้วัด / ผลการเรียนรู้ <span class="text-danger">*</span></label>
+                        <select class="form-select form-select-sm" id="fIndicator" required></select>
+                      </div>
+                      <div class="col-md-4">
+                        <label class="form-label mb-1">รูปแบบข้อสอบ</label>
+                        <select class="form-select form-select-sm" id="fQType" onchange="toggleChoicesSection()">
+                          <option value="ปรนัย 4 ตัวเลือก">ปรนัย 4 ตัวเลือก (1-4)</option>
+                          <option value="ปรนัย 5 ตัวเลือก">ปรนัย 5 ตัวเลือก (1-5)</option>
+                          <option value="อัตนัย/เติมคำ">อัตนัย / เติมคำ</option>
+                        </select>
+                      </div>
+                      <div class="col-md-4">
+                        <label class="form-label mb-1">ระดับความยาก</label>
+                        <select class="form-select form-select-sm" id="fDifficulty">
+                          <option value="ง่าย">ง่าย</option>
+                          <option value="ปานกลาง" selected>ปานกลาง</option>
+                          <option value="ยาก">ยาก</option>
+                          <option value="ท้าทาย (โอลิมปิก/แข่งขัน)">ท้าทาย (โอลิมปิก/แข่งขัน)</option>
+                        </select>
+                      </div>
+                      <div class="col-md-2">
+                        <label class="form-label mb-1">ค่า p</label>
+                        <input type="text" class="form-control form-control-sm" id="fPVal" placeholder="0.55">
+                      </div>
+                      <div class="col-md-2">
+                        <label class="form-label mb-1">ค่า r</label>
+                        <input type="text" class="form-control form-control-sm" id="fRVal" placeholder="0.42">
+                      </div>
+                    </div>
+
+                    <div class="section-heading border-bottom pb-2 mb-3">
+                      <span class="badge rounded-pill bg-primary">2</span> คำถามและสมการคณิตศาสตร์ / ดาราศาสตร์
+                    </div>
+                    <div class="mb-2 math-toolbar">
+                      <span class="small fw-semibold text-muted me-2"><i class="bi bi-calculator"></i> แทรกสูตร (LaTeX):</span>
+                      <button type="button" class="btn btn-outline-secondary btn-sm" onclick="insertLatex('$\\frac{a}{b}$')">เศษส่วน $\frac{a}{b}$</button>
+                      <button type="button" class="btn btn-outline-secondary btn-sm" onclick="insertLatex('$x^{n}$')">ยกกำลัง $x^n$</button>
+                      <button type="button" class="btn btn-outline-secondary btn-sm" onclick="insertLatex('$\\sqrt{x}$')">ราก $\sqrt{x}$</button>
+                      <button type="button" class="btn btn-outline-secondary btn-sm" onclick="insertLatex('$m - M = 5\\log d - 5$')">โมดูลัสระยะทาง</button>
+                      <button type="button" class="btn btn-outline-secondary btn-sm" onclick="insertLatex('$\\frac{T^2}{a^3} = \\frac{4\\pi^2}{GM}$')">กฎเคปเลอร์</button>
+                      <button type="button" class="btn btn-outline-secondary btn-sm" onclick="insertLatex('$d = \\frac{1}{p}$')">แพรัลแลกซ์</button>
+                      <button type="button" class="btn btn-outline-secondary btn-sm" onclick="insertLatex('$v = H_0 D$')">กฎฮับเบิล</button>
+                      <button type="button" class="btn btn-outline-secondary btn-sm" onclick="insertLatex('$^{\\circ}\\text{C}$')">องศาเซลเซียส</button>
+                      <button type="button" class="btn btn-outline-secondary btn-sm" onclick="insertLatex('$(\\alpha, \\delta)$')">พิกัดศูนย์สูตร</button>
+                    </div>
+
+                    <div class="mb-4">
+                      <label class="form-label mb-1">โจทย์คำถาม (ครอบสูตรด้วย $...$) <span class="text-danger">*</span></label>
+                      <textarea class="form-control" id="fQText" rows="4" required oninput="renderLivePreview()" placeholder="เช่น: ดาวฤกษ์ดวงหนึ่งมีโชติมาตรปรากฏ $m = 6.5$ และมุมแพรัลแลกซ์ $p = 0.01$ พิลิปดา จงหาโชติมาตรสัมบูรณ์ $M$"></textarea>
+                      <div class="mt-2">
+                        <label class="form-label text-muted small mb-1"><i class="bi bi-image"></i> รูปภาพประกอบโจทย์ (อัปโหลดตรงเข้า Supabase Storage หรือวาง URL)</label>
+                        <div class="input-group input-group-sm">
+                          <input type="file" class="form-control" accept="image/*" onchange="handleFileSelect(event, 'fQImgData')">
+                          <input type="text" class="form-control" id="fQImgData" placeholder="URL รูปภาพ..." oninput="renderLivePreview()">
+                        </div>
+                      </div>
+                    </div>
+
+                    <div id="choicesSection" class="mb-4">
+                      <div class="section-heading border-bottom pb-2 mb-3">
+                        <span class="badge rounded-pill bg-primary">3</span> ตัวเลือกคำตอบ
+                      </div>
+                      <div class="row g-2">
+                        <div class="col-md-6">
+                          <div class="p-2 border rounded-3 bg-light bg-opacity-50">
+                            <label class="form-label mb-1">ตัวเลือก 1</label>
+                            <input type="text" class="form-control form-control-sm mb-1" id="fCA" placeholder="ข้อความหรือสมการ $...$" oninput="renderLivePreview()">
+                            <div class="input-group input-group-sm">
+                              <input type="file" class="form-control" accept="image/*" onchange="handleFileSelect(event, 'fCAImg')">
+                              <input type="text" class="form-control" id="fCAImg" placeholder="URL รูป">
+                            </div>
+                          </div>
+                        </div>
+                        <div class="col-md-6">
+                          <div class="p-2 border rounded-3 bg-light bg-opacity-50">
+                            <label class="form-label mb-1">ตัวเลือก 2</label>
+                            <input type="text" class="form-control form-control-sm mb-1" id="fCB" placeholder="ข้อความหรือสมการ $...$" oninput="renderLivePreview()">
+                            <div class="input-group input-group-sm">
+                              <input type="file" class="form-control" accept="image/*" onchange="handleFileSelect(event, 'fCBImg')">
+                              <input type="text" class="form-control" id="fCBImg" placeholder="URL รูป">
+                            </div>
+                          </div>
+                        </div>
+                        <div class="col-md-6">
+                          <div class="p-2 border rounded-3 bg-light bg-opacity-50">
+                            <label class="form-label mb-1">ตัวเลือก 3</label>
+                            <input type="text" class="form-control form-control-sm mb-1" id="fCC" placeholder="ข้อความหรือสมการ $...$" oninput="renderLivePreview()">
+                            <div class="input-group input-group-sm">
+                              <input type="file" class="form-control" accept="image/*" onchange="handleFileSelect(event, 'fCCImg')">
+                              <input type="text" class="form-control" id="fCCImg" placeholder="URL รูป">
+                            </div>
+                          </div>
+                        </div>
+                        <div class="col-md-6">
+                          <div class="p-2 border rounded-3 bg-light bg-opacity-50">
+                            <label class="form-label mb-1">ตัวเลือก 4</label>
+                            <input type="text" class="form-control form-control-sm mb-1" id="fCD" placeholder="ข้อความหรือสมการ $...$" oninput="renderLivePreview()">
+                            <div class="input-group input-group-sm">
+                              <input type="file" class="form-control" accept="image/*" onchange="handleFileSelect(event, 'fCDImg')">
+                              <input type="text" class="form-control" id="fCDImg" placeholder="URL รูป">
+                            </div>
+                          </div>
+                        </div>
+                        <div class="col-md-6" id="choiceEBlock" style="display:none;">
+                          <div class="p-2 border rounded-3 bg-light bg-opacity-50">
+                            <label class="form-label mb-1">ตัวเลือก 5</label>
+                            <input type="text" class="form-control form-control-sm mb-1" id="fCE" placeholder="ข้อความหรือสมการ $...$" oninput="renderLivePreview()">
+                            <div class="input-group input-group-sm">
+                              <input type="file" class="form-control" accept="image/*" onchange="handleFileSelect(event, 'fCEImg')">
+                              <input type="text" class="form-control" id="fCEImg" placeholder="URL รูป">
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="section-heading border-bottom pb-2 mb-3">
+                      <span class="badge rounded-pill bg-primary">4</span> เฉลยและคำอธิบาย (Scoring Rubric)
+                    </div>
+                    <div class="row g-2 mb-4">
+                      <div class="col-md-4">
+                        <label class="form-label mb-1">คำตอบที่ถูกต้อง <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control form-control-sm mb-2" id="fAnswer" required oninput="renderLivePreview()" placeholder="ระบุ 1-4 หรือแนวคำตอบ">
+                        <div class="btn-group btn-group-sm w-100" id="quickAnsGroup">
+                          <button type="button" class="btn btn-outline-primary" onclick="setQuickAnswer('1')">1</button>
+                          <button type="button" class="btn btn-outline-primary" onclick="setQuickAnswer('2')">2</button>
+                          <button type="button" class="btn btn-outline-primary" onclick="setQuickAnswer('3')">3</button>
+                          <button type="button" class="btn btn-outline-primary" onclick="setQuickAnswer('4')">4</button>
+                          <button type="button" class="btn btn-outline-primary" onclick="setQuickAnswer('5')">5</button>
+                        </div>
+                      </div>
+                      <div class="col-md-8">
+                        <label class="form-label mb-1">วิธีคิด / คำอธิบายเฉลย (รองรับ LaTeX $...$)</label>
+                        <textarea class="form-control" id="fSolution" rows="3" oninput="renderLivePreview()" placeholder="อธิบายเหตุผลหรือวิธีคำนวณ..."></textarea>
+                      </div>
+                    </div>
+
+                    <div class="d-flex justify-content-end gap-2 pt-2 border-top">
+                      <button type="button" class="btn btn-light border px-3" onclick="resetForm()">ล้างค่า</button>
+                      <button type="submit" class="btn btn-brand px-4" id="btnSave">
+                        <i class="bi bi-cloud-arrow-up me-1"></i> บันทึกข้อสอบลงฐานข้อมูล
+                      </button>
+                    </div>
+                  </form>
+                </div>
+              </div>
+            </div>
+
+            <!-- คอลัมน์ขวา: Live Preview แบบ Sticky -->
+            <div class="col-lg-5 preview-sticky">
+              <div class="card-modern">
+                <div class="card-modern-header">
+                  <span class="text-success"><i class="bi bi-eye-fill me-2"></i>ตัวอย่างการแสดงผลจริง (Live Preview)</span>
+                  <span class="badge bg-success bg-opacity-10 text-success">Real-time</span>
+                </div>
+                <div class="p-3 p-md-4">
+                  <div class="preview-box" id="livePreviewBox">พิมพ์โจทย์เพื่อดูตัวอย่าง...</div>
+                  <div class="small text-muted mt-2">
+                    <i class="bi bi-info-circle me-1"></i> สมการที่ครอบด้วย <code>$...$</code> จะถูกเรนเดอร์เป็นสัญลักษณ์ทางคณิตศาสตร์อัตโนมัติทั้งในหน้าเว็บและไฟล์พิมพ์ A4
                   </div>
                 </div>
               </div>
-              <div class="d-flex flex-wrap align-items-center gap-2 mt-2">
-                <button type="button" class="btn btn-navy btn-sm" id="btnSaveLogo" onclick="saveLogoSettings()"><i class="bi bi-cloud-arrow-up me-1"></i> บันทึกการตั้งค่าลงระบบ</button>
-                <button type="button" class="btn btn-outline-danger btn-sm fw-bold" onclick="clearLogo()"><i class="bi bi-trash3 me-1"></i> ล้างโลโก้</button>
-                <span id="logoMsg" class="small fw-bold"></span>
-              </div>
             </div>
-
-            <div class="d-flex flex-wrap justify-content-between align-items-center bg-light p-2 rounded border mb-3">
-              <div class="text-muted"><i class="bi bi-check2-circle text-success me-1"></i> จัดหน้ากระดาษมาตรฐาน A4 แนวตั้งพร้อมตารางวิเคราะห์ข้อสอบ</div>
-              <div class="form-check mb-0">
-                <input class="form-check-input" type="checkbox" id="chkShowSignBlock" checked>
-                <label class="form-check-label fw-bold" for="chkShowSignBlock">แสดงช่องลงนามท้ายกระดาษ Test Blueprint</label>
-              </div>
-            </div>
-
-            <div id="blueprintSummary" class="mb-3"></div>
-            <div id="selectedExamList"></div>
           </div>
         </div>
-      </div>
 
-      <!-- 5. ถังขยะ -->
-      <div class="tab-pane fade" id="tab-trash">
-        <div class="card card-official">
-          <div class="card-header bg-danger text-white fw-bold py-2">
-            <i class="bi bi-trash3 me-2"></i> ถังขยะ / กู้คืนข้อสอบที่ลบชั่วคราว
-          </div>
-          <div class="card-body p-3" id="trashListContainer"></div>
-        </div>
-      </div>
-
-      <!-- 6. จัดการสอบออนไลน์ -->
-      <div class="tab-pane fade" id="tab-online">
-        <div class="row g-3">
-          <div class="col-lg-5">
-            <div class="card card-official mb-3"><div class="card-body">
-              <h6 class="fw-bold"><i class="bi bi-people"></i> 1) นำเข้ารายชื่อนักเรียน (Excel / CSV)</h6>
-              <input type="file" id="oeFile" class="form-control form-control-sm mb-2" accept=".xlsx,.xls,.csv" onchange="oeHandleFile(event)">
-              <div class="small text-muted mb-2">คอลัมน์ที่รองรับ: รหัสนักเรียน, คำนำหน้า, ชื่อ, นามสกุล (หรือ ชื่อ-สกุล), ชั้น, ห้อง, เลขที่, รหัสผ่าน</div>
-              <div id="oePreview" class="small mb-2"></div>
-              <div class="d-flex gap-2">
-                <select id="oeImportMode" class="form-select form-select-sm w-auto">
-                  <option value="upsert">เพิ่มใหม่ / อัปเดตข้อมูลเดิม</option>
-                  <option value="replace">ล้างรายชื่อเดิมทั้งหมดแล้วนำเข้าใหม่</option>
-                </select>
-                <button class="btn btn-sm btn-primary" id="oeBtnImport" onclick="oeImport()" disabled>นำเข้าฐานข้อมูล</button>
-              </div>
-              <hr><div id="oeRoomSummary" class="small"></div>
-            </div></div>
-
-            <div class="card card-official mb-3"><div class="card-body">
-              <h6 class="fw-bold"><i class="bi bi-link-45deg"></i> ลิงก์ระบบสอบสำหรับนักเรียน</h6>
-              <div class="input-group input-group-sm">
-                <input id="oeAppUrl" class="form-control" placeholder="วาง URL หน้า student.html ของคุณ...">
-                <button class="btn btn-outline-primary" onclick="oeSaveUrl()">บันทึก</button>
-              </div>
-            </div></div>
-          </div>
-
-          <div class="col-lg-7">
-            <div class="card card-official mb-3"><div class="card-body">
-              <h6 class="fw-bold"><i class="bi bi-calendar-plus"></i> 2) เปิดรอบการสอบออนไลน์ใหม่</h6>
-              <div id="oeCartInfo" class="alert alert-light border small py-2"></div>
-              <div class="row g-2">
-                <div class="col-12"><label class="form-label small mb-0">ชื่อรอบการสอบ</label>
-                  <input id="oeTitle" class="form-control form-control-sm" placeholder="เช่น สอบเก็บคะแนนบทที่ 1 เอกภพ ม.4"></div>
-                <div class="col-md-4"><label class="form-label small mb-0">ระดับชั้นเป้าหมาย</label>
-                  <select id="oeGrade" class="form-select form-select-sm" onchange="oeRenderRooms()"></select></div>
-                <div class="col-md-8"><label class="form-label small mb-0">ห้องเรียนที่อนุญาตให้สอบ</label><div id="oeRooms"></div></div>
-                <div class="col-md-4"><label class="form-label small mb-0">เวลาสอบ (นาที, 0 = ไม่จำกัด)</label>
-                  <input id="oeTime" type="number" min="0" value="60" class="form-control form-control-sm"></div>
-                <div class="col-md-4"><label class="form-label small mb-0">เวลาเปิดสอบ (ถ้ามี)</label>
-                  <input id="oeStart" type="datetime-local" class="form-control form-control-sm"></div>
-                <div class="col-md-4"><label class="form-label small mb-0">เวลาปิดสอบ (ถ้ามี)</label>
-                  <input id="oeEnd" type="datetime-local" class="form-control form-control-sm"></div>
-                <div class="col-md-4"><label class="form-label small mb-0">รหัสเข้าสอบ (ถ้าต้องการ)</label>
-                  <input id="oeCode" class="form-control form-control-sm" placeholder="เช่น 4821"></div>
-                <div class="col-md-4"><label class="form-label small mb-0">จำนวนครั้งที่สอบได้</label>
-                  <input id="oeAttempts" type="number" min="1" value="1" class="form-control form-control-sm"></div>
-                <div class="col-12 small">
-                  <label class="form-check form-check-inline"><input class="form-check-input" type="checkbox" id="oeShufQ" checked> สลับลำดับข้อ</label>
-                  <label class="form-check form-check-inline"><input class="form-check-input" type="checkbox" id="oeShufC" checked> สลับลำดับตัวเลือก</label>
-                  <label class="form-check form-check-inline"><input class="form-check-input" type="checkbox" id="oeShowScore" checked> แสดงคะแนนทันทีหลังส่ง</label>
-                  <label class="form-check form-check-inline"><input class="form-check-input" type="checkbox" id="oeShowAns"> แสดงเฉลยละเอียดหลังส่ง</label>
+        <!-- ==================== 4. จัดชุดข้อสอบ & Test Blueprint ==================== -->
+        <div class="tab-pane fade" id="tab-examset">
+          <div class="card-modern mb-4">
+            <div class="card-modern-header">
+              <span><i class="bi bi-printer text-primary me-2"></i>ออกแบบชุดข้อสอบและผังข้อสอบ (Test Blueprint - A4)</span>
+              <div class="d-flex flex-wrap gap-2">
+                <button class="btn btn-outline-primary btn-sm" onclick="printTestBlueprint()">
+                  <i class="bi bi-table"></i> พิมพ์ Test Blueprint (A4)
+                </button>
+                <button class="btn btn-warning btn-sm fw-semibold text-dark" onclick="printExamPaper(false)">
+                  <i class="bi bi-printer-fill"></i> พิมพ์ตัวข้อสอบ (นักเรียน)
+                </button>
+                <button class="btn btn-outline-success btn-sm fw-semibold" onclick="printExamPaper(true)">
+                  <i class="bi bi-key-fill"></i> พิมพ์เฉลยละเอียด (ครู)
+                </button>
+                <div class="btn-group">
+                  <button type="button" class="btn btn-success btn-sm dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
+                    <i class="bi bi-file-earmark-word"></i> ส่งออก Word (.docx)
+                  </button>
+                  <ul class="dropdown-menu dropdown-menu-end shadow border-0 rounded-3">
+                    <li><a class="dropdown-item" href="#" onclick="exportDocument('blueprint');return false;">ผังข้อสอบ Test Blueprint (.docx)</a></li>
+                    <li><a class="dropdown-item" href="#" onclick="exportDocument('exam');return false;">ตัวข้อสอบนักเรียน (.docx)</a></li>
+                    <li><a class="dropdown-item" href="#" onclick="exportDocument('key');return false;">เฉลยละเอียดสำหรับครู (.docx)</a></li>
+                    <li><hr class="dropdown-divider"></li>
+                    <li><a class="dropdown-item fw-bold text-primary" href="#" onclick="exportAllDocs();return false;">ดาวน์โหลดครบทั้ง 3 ไฟล์ (.docx)</a></li>
+                  </ul>
                 </div>
               </div>
-              <button class="btn btn-success btn-sm mt-2" onclick="oeCreateSession()"><i class="bi bi-plus-circle"></i> สร้างรอบการสอบออนไลน์</button>
-            </div></div>
-          </div>
+            </div>
 
-          <div class="col-12">
-            <div class="card card-official"><div class="card-body">
-              <div class="d-flex justify-content-between align-items-center mb-2">
-                <h6 class="fw-bold mb-0"><i class="bi bi-list-check"></i> 3) รายการรอบสอบทั้งหมดและติดตามผล</h6>
-                <button class="btn btn-sm btn-outline-secondary" onclick="oeLoad()"><i class="bi bi-arrow-clockwise"></i> รีเฟรช</button>
+            <div class="p-3 p-md-4">
+              <div class="row g-3 mb-3">
+                <div class="col-md-5">
+                  <label class="form-label mb-1">ชื่อการสอบ / รหัสวิชา</label>
+                  <input type="text" class="form-control form-control-sm" id="examHeaderTitle" value="แบบทดสอบปลายภาค รายวิชาโลก ดาราศาสตร์ และอวกาศ">
+                </div>
+                <div class="col-md-4">
+                  <label class="form-label mb-1">ชื่อโรงเรียน / หน่วยงาน</label>
+                  <input type="text" class="form-control form-control-sm" id="examSchoolName" placeholder="ระบุชื่อโรงเรียน...">
+                </div>
+                <div class="col-md-3">
+                  <label class="form-label mb-1">ระดับชั้น / ภาคเรียน / เวลา</label>
+                  <input type="text" class="form-control form-control-sm" id="examMetaInfo" value="ชั้นมัธยมศึกษาปีที่ 5 ภาคเรียนที่ 2 เวลา 60 นาที">
+                </div>
               </div>
-              <div id="oeSessions" class="table-responsive"></div>
-            </div></div>
+
+              <div class="logo-panel p-3 mb-3">
+                <div class="fw-semibold mb-2 text-dark"><i class="bi bi-image text-primary me-1"></i> ตั้งค่าโลโก้หัวกระดาษข้อสอบ / Test Blueprint</div>
+                <div class="row g-2 align-items-end">
+                  <div class="col-md-5">
+                    <label class="form-label mb-1">อัปโหลดโลโก้ (PNG/JPG) หรือวาง URL</label>
+                    <div class="input-group input-group-sm">
+                      <input type="file" class="form-control" id="examLogoFile" accept="image/*" onchange="handleLogoFile(event)">
+                      <input type="text" class="form-control" id="examLogoData" placeholder="URL โลโก้..." oninput="updateLogoPreview()">
+                    </div>
+                  </div>
+                  <div class="col-md-2">
+                    <label class="form-label mb-1">ความสูงโลโก้ (มม.)</label>
+                    <input type="number" class="form-control form-control-sm" id="examLogoHeight" min="8" max="50" value="22">
+                  </div>
+                  <div class="col-md-2">
+                    <label class="form-label mb-1">ตำแหน่ง</label>
+                    <select class="form-select form-select-sm" id="examLogoPos">
+                      <option value="left">ชิดซ้าย (ข้างชื่อเรื่อง)</option>
+                      <option value="center">กึ่งกลาง (เหนือชื่อเรื่อง)</option>
+                    </select>
+                  </div>
+                  <div class="col-md-1 text-center">
+                    <img id="examLogoPreview" alt="โลโก้" style="display:none;">
+                  </div>
+                  <div class="col-md-2">
+                    <div class="form-check form-switch mb-1">
+                      <input class="form-check-input" type="checkbox" id="chkShowLogo" checked>
+                      <label class="form-check-label small fw-semibold" for="chkShowLogo">แสดงโลโก้</label>
+                    </div>
+                  </div>
+                </div>
+                <div class="d-flex flex-wrap align-items-center gap-2 mt-2">
+                  <button type="button" class="btn btn-brand btn-sm" id="btnSaveLogo" onclick="saveLogoSettings()">
+                    <i class="bi bi-cloud-arrow-up me-1"></i> บันทึกการตั้งค่าลงระบบ
+                  </button>
+                  <button type="button" class="btn btn-outline-danger btn-sm" onclick="clearLogo()">
+                    <i class="bi bi-trash3 me-1"></i> ล้างโลโก้
+                  </button>
+                  <span id="logoMsg" class="small fw-semibold"></span>
+                </div>
+              </div>
+
+              <div class="d-flex flex-wrap justify-content-between align-items-center bg-light p-2 px-3 rounded-3 border mb-3">
+                <div class="text-muted small"><i class="bi bi-check2-circle text-success me-1"></i> จัดหน้ากระดาษมาตรฐาน A4 แนวตั้งพร้อมตารางวิเคราะห์ข้อสอบ</div>
+                <div class="form-check form-switch mb-0">
+                  <input class="form-check-input" type="checkbox" id="chkShowSignBlock" checked>
+                  <label class="form-check-label small fw-semibold" for="chkShowSignBlock">แสดงช่องลงนามท้ายกระดาษ Test Blueprint</label>
+                </div>
+              </div>
+
+              <div id="blueprintSummary" class="mb-4"></div>
+              <div id="selectedExamList"></div>
+            </div>
           </div>
         </div>
 
-        <div class="modal fade" id="oeModal" tabindex="-1"><div class="modal-dialog modal-xl modal-dialog-scrollable"><div class="modal-content">
-          <div class="modal-header"><h6 class="modal-title" id="oeModalTitle"></h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
-          <div class="modal-body" id="oeModalBody"></div>
-        </div></div></div>
+        <!-- ==================== 5. ถังขยะ ==================== -->
+        <div class="tab-pane fade" id="tab-trash">
+          <div class="card-modern">
+            <div class="card-modern-header">
+              <span class="text-danger"><i class="bi bi-trash3 me-2"></i>ถังขยะ / กู้คืนข้อสอบที่ลบชั่วคราว</span>
+            </div>
+            <div class="p-3 p-md-4" id="trashListContainer"></div>
+          </div>
+        </div>
+
+        <!-- ==================== 6. จัดการสอบออนไลน์ ==================== -->
+        <div class="tab-pane fade" id="tab-online">
+          <div class="row g-3 mb-3">
+            <div class="col-lg-5">
+              <div class="card-modern mb-3">
+                <div class="card-modern-header">
+                  <span><i class="bi bi-people text-primary me-2"></i>1) นำเข้ารายชื่อนักเรียน (Excel / CSV)</span>
+                </div>
+                <div class="p-3">
+                  <input type="file" id="oeFile" class="form-control form-control-sm mb-2" accept=".xlsx,.xls,.csv" onchange="oeHandleFile(event)">
+                  <div class="small text-muted mb-2">คอลัมน์ที่รองรับ: รหัสนักเรียน, คำนำหน้า, ชื่อ, นามสกุล (หรือ ชื่อ-สกุล), ชั้น, ห้อง, เลขที่, รหัสผ่าน</div>
+                  <div id="oePreview" class="small mb-2"></div>
+                  <div class="d-flex gap-2">
+                    <select id="oeImportMode" class="form-select form-select-sm w-auto">
+                      <option value="upsert">เพิ่มใหม่ / อัปเดตข้อมูลเดิม</option>
+                      <option value="replace">ล้างรายชื่อเดิมทั้งหมดแล้วนำเข้าใหม่</option>
+                    </select>
+                    <button class="btn btn-sm btn-brand" id="oeBtnImport" onclick="oeImport()" disabled>นำเข้าฐานข้อมูล</button>
+                  </div>
+                  <hr class="my-3">
+                  <div id="oeRoomSummary" class="small"></div>
+                </div>
+              </div>
+
+              <div class="card-modern">
+                <div class="card-modern-header">
+                  <span><i class="bi bi-link-45deg text-primary me-2"></i>ลิงก์ระบบสอบสำหรับนักเรียน</span>
+                </div>
+                <div class="p-3">
+                  <div class="input-group input-group-sm">
+                    <input id="oeAppUrl" class="form-control" placeholder="วาง URL หน้า student.html ของคุณ...">
+                    <button class="btn btn-outline-secondary" type="button" onclick="copyStudentUrl()" title="คัดลอกลิงก์"><i class="bi bi-clipboard"></i></button>
+                    <button class="btn btn-brand" type="button" onclick="oeSaveUrl()">บันทึก</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="col-lg-7">
+              <div class="card-modern h-100">
+                <div class="card-modern-header">
+                  <span><i class="bi bi-calendar-plus text-primary me-2"></i>2) เปิดรอบการสอบออนไลน์ใหม่</span>
+                </div>
+                <div class="p-3">
+                  <div id="oeCartInfo" class="alert alert-light border rounded-3 small py-2 mb-3"></div>
+                  <div class="row g-2">
+                    <div class="col-12">
+                      <label class="form-label mb-1">ชื่อรอบการสอบ</label>
+                      <input id="oeTitle" class="form-control form-control-sm" placeholder="เช่น สอบเก็บคะแนนบทที่ 1 เอกภพ ม.4">
+                    </div>
+                    <div class="col-md-4">
+                      <label class="form-label mb-1">ระดับชั้นเป้าหมาย</label>
+                      <select id="oeGrade" class="form-select form-select-sm" onchange="oeRenderRooms()"></select>
+                    </div>
+                    <div class="col-md-8">
+                      <label class="form-label mb-1">ห้องเรียนที่อนุญาตให้สอบ</label>
+                      <div id="oeRooms" class="pt-1"></div>
+                    </div>
+                    <div class="col-md-4">
+                      <label class="form-label mb-1">เวลาสอบ (นาที, 0 = ไม่จำกัด)</label>
+                      <input id="oeTime" type="number" min="0" value="60" class="form-control form-control-sm">
+                    </div>
+                    <div class="col-md-4">
+                      <label class="form-label mb-1">เวลาเปิดสอบ (ถ้ามี)</label>
+                      <input id="oeStart" type="datetime-local" class="form-control form-control-sm">
+                    </div>
+                    <div class="col-md-4">
+                      <label class="form-label mb-1">เวลาปิดสอบ (ถ้ามี)</label>
+                      <input id="oeEnd" type="datetime-local" class="form-control form-control-sm">
+                    </div>
+                    <div class="col-md-6">
+                      <label class="form-label mb-1">รหัสเข้าสอบ (Access Code ถ้าต้องการ)</label>
+                      <input id="oeCode" class="form-control form-control-sm" placeholder="เช่น 4821">
+                    </div>
+                    <div class="col-md-6">
+                      <label class="form-label mb-1">จำนวนครั้งที่สอบได้</label>
+                      <input id="oeAttempts" type="number" min="1" value="1" class="form-control form-control-sm">
+                    </div>
+                    <div class="col-12 pt-2">
+                      <div class="d-flex flex-wrap gap-3 bg-light p-2 px-3 rounded-3 border">
+                        <div class="form-check form-switch mb-0">
+                          <input class="form-check-input" type="checkbox" id="oeShufQ" checked>
+                          <label class="form-check-label small" for="oeShufQ">สลับลำดับข้อ</label>
+                        </div>
+                        <div class="form-check form-switch mb-0">
+                          <input class="form-check-input" type="checkbox" id="oeShufC" checked>
+                          <label class="form-check-label small" for="oeShufC">สลับตัวเลือก</label>
+                        </div>
+                        <div class="form-check form-switch mb-0">
+                          <input class="form-check-input" type="checkbox" id="oeShowScore" checked>
+                          <label class="form-check-label small" for="oeShowScore">แสดงคะแนนทันทีหลังส่ง</label>
+                        </div>
+                        <div class="form-check form-switch mb-0">
+                          <input class="form-check-input" type="checkbox" id="oeShowAns">
+                          <label class="form-check-label small" for="oeShowAns">แสดงเฉลยละเอียดหลังส่ง</label>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="mt-3 text-end">
+                    <button class="btn btn-success px-4" onclick="oeCreateSession()">
+                      <i class="bi bi-plus-circle me-1"></i> สร้างรอบการสอบออนไลน์
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card-modern">
+            <div class="card-modern-header">
+              <span><i class="bi bi-list-check text-primary me-2"></i>3) รายการรอบสอบทั้งหมดและติดตามผล</span>
+              <button class="btn btn-sm btn-outline-secondary" onclick="oeLoad()"><i class="bi bi-arrow-clockwise"></i> รีเฟรช</button>
+            </div>
+            <div class="p-3">
+              <div id="oeSessions" class="table-responsive"></div>
+            </div>
+          </div>
+
+          <div class="modal fade" id="oeModal" tabindex="-1"><div class="modal-dialog modal-xl modal-dialog-scrollable"><div class="modal-content border-0 rounded-4 shadow">
+            <div class="modal-header border-bottom"><h6 class="modal-title fw-bold" id="oeModalTitle"></h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body" id="oeModalBody"></div>
+          </div></div></div>
+        </div>
       </div>
-    </div>
+    </main>
   </div>
 </div>
 
@@ -514,6 +1218,63 @@
   let LAST_MATH_INPUT_ID = 'fQText';
   let SETTINGS = {};
   let SETTINGS_APPLIED = false;
+
+  /* ==================== ตัวช่วยปรับรูปแบบประเภทวิชาและระดับชั้น ==================== */
+  function normCourse(v) {
+    const s = String(v || '').trim();
+    if (s.includes('พื้นฐาน')) return 'พื้นฐาน';
+    if (s.includes('เพิ่มเติม')) return 'เพิ่มเติม';
+    return s;
+  }
+
+  function normGrade(v) {
+    let s = String(v || '').trim().split('/')[0].replace(/\s+/g, '');
+    if (/^(ม\.?4-6|ม\.?4-ม\.?6|4-6)$/i.test(s)) return 'ม.4-6';
+    s = s.replace(/^ม\.?/, 'ม.');
+    if (/^\d+$/.test(s)) s = 'ม.' + s;
+    return s;
+  }
+
+  function gradeMatches(itemGrade, selectedGrade) {
+    if (!selectedGrade) return true;
+    if (!itemGrade) return true;
+    if (itemGrade === selectedGrade) return true;
+    if (itemGrade === 'ม.4-6' && ['ม.4', 'ม.5', 'ม.6'].includes(selectedGrade)) return true;
+    if (selectedGrade === 'ม.4-6' && ['ม.4', 'ม.5', 'ม.6'].includes(itemGrade)) return true;
+    return false;
+  }
+
+  /* ==================== การควบคุม Navigation & Sidebar ==================== */
+  function toggleMobileSidebar(show) {
+    document.getElementById('appSidebar').classList.toggle('open', show);
+    document.getElementById('sidebarBackdrop').classList.toggle('show', show);
+  }
+
+  function onNavSelect(btn) {
+    if (btn && btn.dataset.title) {
+      document.getElementById('topbarPageTitle').textContent = btn.dataset.title;
+    }
+    toggleMobileSidebar(false);
+  }
+
+  document.addEventListener('shown.bs.tab', function (e) {
+    if (e.target && e.target.dataset && e.target.dataset.title) {
+      document.getElementById('topbarPageTitle').textContent = e.target.dataset.title;
+    }
+  });
+
+  function syncCartBadges() {
+    document.getElementById('cartCount').textContent = EXAM_CART.length;
+    const topBadge = document.getElementById('topCartBadge');
+    if (topBadge) topBadge.textContent = EXAM_CART.length;
+  }
+
+  function copyStudentUrl() {
+    const inp = document.getElementById('oeAppUrl');
+    if (!inp.value.trim()) return alert('ยังไม่มีลิงก์สำหรับคัดลอก');
+    navigator.clipboard.writeText(inp.value.trim());
+    alert('คัดลอกลิงก์หน้าสอบนักเรียนเรียบร้อยแล้ว');
+  }
 
   /* ==================== ระบบยืนยันตัวตนครู (Supabase Auth) ==================== */
   window.addEventListener('DOMContentLoaded', async () => {
@@ -560,12 +1321,12 @@
   /* ==================== โหลดข้อมูลหลักจาก Supabase ==================== */
   async function loadData() {
     const alertBox = document.getElementById('loadingAlert');
-    alertBox.className = 'alert alert-info py-2 shadow-sm';
+    alertBox.className = 'alert alert-info border-0 shadow-sm rounded-3 py-2 px-3 d-flex align-items-center';
     alertBox.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span> กำลังโหลดข้อมูลจาก Supabase...';
 
     try {
       const [cRes, qRes, sRes] = await Promise.all([
-        sb.from('curriculum').select('*').order('sort_order', { ascending: true }),
+        sb.from('curriculum').select('*'),
         sb.from('questions').select('*').neq('status', 'Deleted').order('created_at', { ascending: false }),
         sb.from('app_settings').select('*').eq('id', 1).single()
       ]);
@@ -573,24 +1334,45 @@
       if (cRes.error) throw cRes.error;
       if (qRes.error) throw qRes.error;
 
-      CURRICULUM = (cRes.data || []).map(r => ({
-        courseType: r.course_type, grade: r.grade_level, group: r.standard_group, code: r.code, desc: r.description
-      }));
+      CURRICULUM = (cRes.data || []).map((r, idx) => ({
+        courseType: normCourse(r.course_type ?? r.courseType),
+        grade: normGrade(r.grade_level ?? r.grade),
+        group: String(r.standard_group ?? r.standardGroup ?? '').trim(),
+        code: String(r.code ?? r.standard_code ?? '').trim(),
+        desc: String(r.description ?? r.indicator_text ?? r.desc ?? '').trim(),
+        sortOrder: r.sort_order != null && r.sort_order !== '' ? Number(r.sort_order) : idx
+      })).filter(c => c.code || c.desc)
+        .sort((a, b) => (a.sortOrder - b.sortOrder) || a.code.localeCompare(b.code, 'th', { numeric: true }));
 
-      QUESTIONS = (qRes.data || []).map(r => ({
-        id: r.question_id, courseType: r.course_type, grade: r.grade_level, code: r.standard_code,
-        indicatorText: r.indicator_text || '', bloom: r.bloom_level, qType: r.question_type,
-        difficulty: r.difficulty_level, qText: r.question_text, qImg: r.question_img || '',
-        cA: r.choice_a || '', cAImg: r.choice_a_img || '',
-        cB: r.choice_b || '', cBImg: r.choice_b_img || '',
-        cC: r.choice_c || '', cCImg: r.choice_c_img || '',
-        cD: r.choice_d || '', cDImg: r.choice_d_img || '',
-        cE: r.choice_e || '', cEImg: r.choice_e_img || '',
-        answer: r.correct_answer, solution: r.solution_text || '',
-        pVal: r.p_value != null ? String(r.p_value) : '',
-        rVal: r.r_value != null ? String(r.r_value) : '',
-        status: r.status
-      }));
+      const currDescMap = new Map(CURRICULUM.map(c => [c.courseType + '||' + c.code, c.desc]));
+
+      QUESTIONS = (qRes.data || []).map(r => {
+        const cType = normCourse(r.course_type);
+        const code = String(r.standard_code || '').trim();
+        const indText = String(r.indicator_text || '').trim() || currDescMap.get(cType + '||' + code) || '';
+        return {
+          id: r.question_id,
+          courseType: cType,
+          grade: normGrade(r.grade_level),
+          code,
+          indicatorText: indText,
+          bloom: r.bloom_level,
+          qType: r.question_type,
+          difficulty: r.difficulty_level,
+          qText: r.question_text,
+          qImg: r.question_img || '',
+          cA: r.choice_a || '', cAImg: r.choice_a_img || '',
+          cB: r.choice_b || '', cBImg: r.choice_b_img || '',
+          cC: r.choice_c || '', cCImg: r.choice_c_img || '',
+          cD: r.choice_d || '', cDImg: r.choice_d_img || '',
+          cE: r.choice_e || '', cEImg: r.choice_e_img || '',
+          answer: r.correct_answer,
+          solution: r.solution_text || '',
+          pVal: r.p_value != null ? String(r.p_value) : '',
+          rVal: r.r_value != null ? String(r.r_value) : '',
+          status: r.status
+        };
+      });
 
       const st = sRes.data || {};
       SETTINGS = {
@@ -604,9 +1386,11 @@
 
       applySettingsOnce();
       const logoEl = document.getElementById('appLogo');
+      const defIcon = document.getElementById('defaultBrandIcon');
       if (logoEl && SETTINGS.logoUrl) {
         logoEl.src = SETTINGS.logoUrl;
         logoEl.style.display = 'block';
+        if (defIcon) defIcon.style.display = 'none';
       }
 
       alertBox.classList.add('d-none');
@@ -617,7 +1401,7 @@
       renderTrash();
       renderExamSet();
     } catch (err) {
-      alertBox.className = 'alert alert-danger py-2 shadow-sm';
+      alertBox.className = 'alert alert-danger border-0 shadow-sm rounded-3 py-2 px-3';
       alertBox.innerHTML = '<strong>เกิดข้อผิดพลาด:</strong> ' + (err.message || err);
     }
   }
@@ -683,11 +1467,24 @@
 
   function populateFormIndicators() {
     const cType = document.getElementById('fCourseType').value;
-    const gradeSelect = document.getElementById('fGrade');
-    if (cType === 'เพิ่มเติม') gradeSelect.value = 'ม.6';
+    const gradeVal = document.getElementById('fGrade').value;
     const sel = document.getElementById('fIndicator');
     sel.innerHTML = '';
-    CURRICULUM.filter(c => c.courseType === cType && c.grade === gradeSelect.value).forEach(item => {
+
+    const matched = CURRICULUM.filter(c =>
+      (!cType || c.courseType === cType) && gradeMatches(c.grade, gradeVal)
+    );
+
+    if (matched.length === 0) {
+      const opt = document.createElement('option');
+      opt.value = '';
+      opt.dataset.desc = '';
+      opt.textContent = `-- ไม่พบตัวชี้วัด/ผลการเรียนรู้ (${cType} ${gradeVal}) --`;
+      sel.appendChild(opt);
+      return;
+    }
+
+    matched.forEach(item => {
       const opt = document.createElement('option');
       opt.value = item.code;
       opt.dataset.desc = item.desc;
@@ -699,6 +1496,12 @@
   /* ==================== ตัวกรองหลายตัวชี้วัด ==================== */
   let FILTER_CODE_KEYS = new Set();
   function mfKey_(o) { return [o.courseType || '', o.grade || '', o.code || ''].join('||'); }
+  function mfMatchQuestion_(key, q) {
+    const [kCourse, kGrade, kCode] = key.split('||');
+    return (!kCourse || kCourse === q.courseType) &&
+           gradeMatches(kGrade, q.grade) &&
+           kCode === q.code;
+  }
   function mfEsc_(s) {
     return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;')
       .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -708,30 +1511,32 @@
     const cType = document.getElementById('filterCourse').value;
     const grade = document.getElementById('filterGrade').value;
     const listEl = document.getElementById('filterCodeList');
-    const items = CURRICULUM.filter(c => (!cType || c.courseType === cType) && (!grade || c.grade === grade));
+    const items = CURRICULUM.filter(c =>
+      (!cType || c.courseType === cType) && gradeMatches(c.grade, grade)
+    );
 
     const valid = new Set(items.map(mfKey_));
     Array.from(FILTER_CODE_KEYS).forEach(k => { if (!valid.has(k)) FILTER_CODE_KEYS.delete(k); });
 
-    const counts = {};
-    QUESTIONS.forEach(q => { if (q.status === 'Active') { const k = mfKey_(q); counts[k] = (counts[k] || 0) + 1; } });
+    const activeQs = QUESTIONS.filter(q => q.status === 'Active');
 
     if (!items.length) {
-      listEl.innerHTML = '<div class="text-muted small p-2">ไม่พบตัวชี้วัด</div>';
+      listEl.innerHTML = '<div class="text-muted small p-2">ไม่พบตัวชี้วัด / ผลการเรียนรู้ในหมวดที่เลือก</div>';
     } else {
       listEl.innerHTML = items.map(item => {
         const k = mfKey_(item);
+        const cnt = activeQs.filter(q => mfMatchQuestion_(k, q)).length;
         const short = item.courseType === 'พื้นฐาน' ? 'พื้นฐาน' : 'เพิ่มเติม';
         return `
           <label class="d-flex gap-2 align-items-start py-1 px-2 rounded mf-item"
-                 data-search="${mfEsc_((item.code + ' ' + item.desc + ' ' + item.grade).toLowerCase())}"
+                 data-search="${mfEsc_((item.code + ' ' + item.desc + ' ' + item.grade + ' ' + item.courseType).toLowerCase())}"
                  style="cursor:pointer;">
             <input class="form-check-input mt-1 flex-shrink-0" type="checkbox" value="${mfEsc_(k)}"
                    ${FILTER_CODE_KEYS.has(k) ? 'checked' : ''} onchange="onFilterCodeToggle(this)">
             <span class="small lh-sm">
               <span class="badge bg-secondary me-1">${mfEsc_(short)} ${mfEsc_(item.grade)}</span>
               <strong>${mfEsc_(item.code)}</strong> ${mfEsc_(item.desc)}
-              <span class="text-primary">(${counts[k] || 0} ข้อ)</span>
+              <span class="text-primary">(${cnt} ข้อ)</span>
             </span>
           </label>`;
       }).join('');
@@ -817,18 +1622,18 @@
     const qImg = document.getElementById('fQImgData').value || '';
     const choices = ['fCA', 'fCB', 'fCC', 'fCD', 'fCE'].map((id, i) => {
       const val = document.getElementById(id).value || '';
-      return val ? `<strong>${i + 1}.</strong> ${formatMathText(val)}` : '';
+      return val ? `<div class="choice-pill mb-1"><strong>${i + 1}.</strong> ${formatMathText(val)}</div>` : '';
     }).filter(Boolean);
     const ans = document.getElementById('fAnswer').value || '';
     const sol = document.getElementById('fSolution').value || '';
 
-    let html = '<div class="fw-bold mb-1">' + (formatMathText(qText) || '<span class="text-muted fw-normal">พิมพ์โจทย์เพื่อดูตัวอย่าง...</span>') + '</div>';
+    let html = '<div class="fw-semibold mb-2 text-dark">' + (formatMathText(qText) || '<span class="text-muted fw-normal">พิมพ์โจทย์ทางด้านซ้ายเพื่อดูตัวอย่างการแสดงผล...</span>') + '</div>';
     if (qImg && /^https?:|^data:/.test(qImg)) html += `<img src="${qImg}" class="q-img-thumb mb-2">`;
-    if (choices.length > 0) html += '<div class="text-secondary mt-1">' + choices.join(' &nbsp;|&nbsp; ') + '</div>';
+    if (choices.length > 0) html += '<div class="mt-2">' + choices.join('') + '</div>';
     if (ans || sol) {
-      html += '<div class="mt-2 p-2 bg-success bg-opacity-10 rounded border border-success border-opacity-25">' +
-              '<strong>เฉลย:</strong> ' + formatMathText(ans) +
-              (sol ? '<br><strong>คำอธิบาย:</strong> ' + formatMathText(sol) : '') + '</div>';
+      html += '<div class="mt-3 p-2 px-3 bg-success bg-opacity-10 rounded-3 border border-success border-opacity-25">' +
+              '<div class="text-success fw-bold">เฉลย: ' + formatMathText(ans) + '</div>' +
+              (sol ? '<div class="small mt-1 text-dark"><strong>คำอธิบาย:</strong> ' + formatMathText(sol) + '</div>' : '') + '</div>';
     }
     const previewBox = document.getElementById('livePreviewBox');
     previewBox.innerHTML = html;
@@ -838,22 +1643,27 @@
   function resetForm() {
     document.getElementById('questionForm').reset();
     document.getElementById('qId').value = '';
-    document.getElementById('formTitle').innerHTML = '<i class="bi bi-plus-circle me-2"></i> เพิ่มข้อสอบใหม่';
+    document.getElementById('formTitle').innerHTML = '<i class="bi bi-plus-circle text-primary me-2"></i>เพิ่มข้อสอบใหม่';
     populateFormIndicators();
     toggleChoicesSection();
-    document.getElementById('livePreviewBox').innerHTML = 'พิมพ์โจทย์เพื่อดูตัวอย่าง...';
+    document.getElementById('livePreviewBox').innerHTML = 'พิมพ์โจทย์ทางด้านซ้ายเพื่อดูตัวอย่างการแสดงผล...';
   }
 
   /* ==================== บันทึก / แก้ไข / ลบข้อสอบลง Supabase ==================== */
   async function handleSaveQuestion(e) {
     e.preventDefault();
+    const indSel = document.getElementById('fIndicator');
+    if (!indSel.value) {
+      alert('กรุณาเลือกตัวชี้วัด / ผลการเรียนรู้ก่อนบันทึกข้อสอบ');
+      return;
+    }
+
     const btn = document.getElementById('btnSave');
     btn.disabled = true;
     btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span> กำลังบันทึก...';
 
     try {
-      const indSel = document.getElementById('fIndicator');
-      const descText = indSel.options[indSel.selectedIndex] ? indSel.options[indSel.selectedIndex].dataset.desc : '';
+      const descText = indSel.options[indSel.selectedIndex] ? (indSel.options[indSel.selectedIndex].dataset.desc || '') : '';
       let qId = document.getElementById('qId').value;
       if (!qId) {
         const d = new Date();
@@ -903,7 +1713,7 @@
       alert('บันทึกข้อสอบไม่สำเร็จ: ' + err.message);
     } finally {
       btn.disabled = false;
-      btn.innerHTML = '<i class="bi bi-cloud-arrow-up me-2"></i> บันทึกข้อสอบลงฐานข้อมูล';
+      btn.innerHTML = '<i class="bi bi-cloud-arrow-up me-1"></i> บันทึกข้อสอบลงฐานข้อมูล';
     }
   }
 
@@ -928,16 +1738,18 @@
       { label: 'พื้นฐาน ม.4 (โลกและเอกภพ)', c: 'พื้นฐาน', g: 'ม.4' },
       { label: 'พื้นฐาน ม.5 (ธรณีพิบัติภัยและบรรยากาศ)', c: 'พื้นฐาน', g: 'ม.5' },
       { label: 'พื้นฐาน ม.6 (ภูมิอากาศและทบทวน)', c: 'พื้นฐาน', g: 'ม.6' },
-      { label: 'เพิ่มเติม ม.6 (ว 3.1 และ ว 3.2)', c: 'เพิ่มเติม', g: 'ม.6' }
+      { label: 'เพิ่มเติม ม.4 (สาระโลก ดาราศาสตร์ฯ)', c: 'เพิ่มเติม', g: 'ม.4' },
+      { label: 'เพิ่มเติม ม.5 (สาระโลก ดาราศาสตร์ฯ)', c: 'เพิ่มเติม', g: 'ม.5' },
+      { label: 'เพิ่มเติม ม.6 (สาระโลก ดาราศาสตร์ฯ)', c: 'เพิ่มเติม', g: 'ม.6' }
     ];
     const blooms = ['1.', '2.', '3.', '4.', '5.', '6.'];
     document.getElementById('bloomMatrixBody').innerHTML = groups.map(grp => {
       const gQs = activeQs.filter(q => q.courseType === grp.c && q.grade === grp.g);
       const cols = blooms.map(b => {
         const cnt = gQs.filter(q => q.bloom.startsWith(b)).length;
-        return `<td>${cnt > 0 ? `<span class="badge bg-primary">${cnt}</span>` : '<span class="text-muted">-</span>'}</td>`;
+        return `<td>${cnt > 0 ? `<span class="badge rounded-pill bg-primary bg-opacity-10 text-primary px-2">${cnt}</span>` : '<span class="text-muted">-</span>'}</td>`;
       }).join('');
-      return `<tr><td class="text-start fw-bold">${grp.label}</td>${cols}<td class="fw-bold">${gQs.length}</td></tr>`;
+      return `<tr><td class="text-start fw-semibold text-dark">${grp.label}</td>${cols}<td class="fw-bold text-primary">${gQs.length}</td></tr>`;
     }).join('');
   }
 
@@ -948,15 +1760,17 @@
     const diff = (document.getElementById('filterDifficulty') || {}).value || '';
     const qt = (document.getElementById('filterQType') || {}).value || '';
     const kw = document.getElementById('filterKeyword').value.trim().toLowerCase();
+    const selectedKeys = Array.from(FILTER_CODE_KEYS);
+
     return QUESTIONS.filter(q =>
       q.status === 'Active' &&
       (!cType || q.courseType === cType) &&
-      (!grade || q.grade === grade) &&
-      (FILTER_CODE_KEYS.size === 0 || FILTER_CODE_KEYS.has(mfKey_(q))) &&
+      gradeMatches(grade, q.grade) &&
+      (selectedKeys.length === 0 || selectedKeys.some(k => mfMatchQuestion_(k, q))) &&
       (!bloom || q.bloom === bloom) &&
       (!diff || q.difficulty === diff) &&
       (!qt || (q.qType || '').includes(qt)) &&
-      (!kw || q.qText.toLowerCase().includes(kw) || q.indicatorText.toLowerCase().includes(kw))
+      (!kw || q.qText.toLowerCase().includes(kw) || q.indicatorText.toLowerCase().includes(kw) || q.code.toLowerCase().includes(kw))
     );
   }
 
@@ -974,7 +1788,10 @@
 
     const container = document.getElementById('bankListContainer');
     if (list.length === 0) {
-      container.innerHTML = '<div class="alert alert-secondary text-center">ไม่พบข้อสอบที่ตรงกับเงื่อนไข</div>';
+      container.innerHTML = `<div class="card-modern p-5 text-center text-muted">
+        <i class="bi bi-inbox fs-1 d-block mb-2 opacity-50"></i>
+        ไม่พบข้อสอบที่ตรงกับเงื่อนไขการค้นหา
+      </div>`;
       return;
     }
 
@@ -982,41 +1799,39 @@
       const inCart = EXAM_CART.includes(q.id);
       const dispAns = normalizeChoiceAnswer(q.answer, q.qType);
       return `
-      <div class="card card-official mb-2">
-        <div class="card-body py-2 px-3">
-          <div class="d-flex justify-content-between align-items-start mb-1 flex-wrap gap-2">
-            <div>
-              <span class="badge bg-dark me-1">${q.id}</span>
-              <span class="badge badge-indicator me-1">${q.courseType} ${q.grade} | ${q.code}</span>
-              <span class="badge badge-bloom me-1">${q.bloom}</span>
-              <span class="badge bg-light text-dark border">${q.difficulty} ${q.pVal ? `(p=${q.pVal}, r=${q.rVal})` : ''}</span>
-            </div>
-            <div class="btn-group btn-group-sm">
-              <button class="btn ${inCart ? 'btn-success' : 'btn-outline-primary'} fw-bold" onclick="toggleCart('${q.id}')">
-                <i class="bi ${inCart ? 'bi-check2-square' : 'bi-plus-square'}"></i> ${inCart ? 'เลือกแล้ว' : 'เลือกออกสอบ'}
-              </button>
-              <button class="btn btn-outline-secondary fw-bold" onclick="editQuestion('${q.id}')"><i class="bi bi-pencil"></i> แก้ไข</button>
-              <button class="btn btn-outline-danger fw-bold" onclick="moveToTrash('${q.id}')"><i class="bi bi-trash"></i> ลบ</button>
-            </div>
+      <div class="question-item-card ${inCart ? 'in-cart' : ''}">
+        <div class="d-flex justify-content-between align-items-start mb-2 flex-wrap gap-2">
+          <div class="d-flex flex-wrap align-items-center gap-1">
+            <span class="badge bg-dark">${q.id}</span>
+            <span class="badge badge-indicator">${q.courseType} ${q.grade} · ${q.code}</span>
+            <span class="badge badge-bloom">${q.bloom}</span>
+            <span class="badge bg-light text-secondary border">${q.difficulty} ${q.pVal ? `(p=${q.pVal}, r=${q.rVal})` : ''}</span>
           </div>
-          <div class="text-muted mb-1"><i class="bi bi-bookmark-check"></i> ${formatMathText(q.indicatorText)}</div>
-          <div class="p-2 bg-light rounded mb-1">
-            <div class="fw-bold">${formatMathText(q.qText)}</div>
-            ${q.qImg ? `<img src="${q.qImg}" class="q-img-thumb">` : ''}
+          <div class="d-flex gap-1">
+            <button class="btn btn-sm ${inCart ? 'btn-success' : 'btn-outline-primary'} fw-semibold" onclick="toggleCart('${q.id}')">
+              <i class="bi ${inCart ? 'bi-check2-circle' : 'bi-plus-circle'}"></i> ${inCart ? 'เลือกออกสอบแล้ว' : 'เลือกออกสอบ'}
+            </button>
+            <button class="btn btn-sm btn-light border" onclick="editQuestion('${q.id}')" title="แก้ไข"><i class="bi bi-pencil"></i></button>
+            <button class="btn btn-sm btn-light border text-danger" onclick="moveToTrash('${q.id}')" title="ย้ายไปถังขยะ"><i class="bi bi-trash"></i></button>
           </div>
-          ${q.qType && q.qType.includes('ปรนัย') ? `
-          <div class="row g-1 ps-2 mb-1">
-            <div class="col-md-6"><strong>1.</strong> ${formatMathText(q.cA)} ${q.cAImg ? `<img src="${q.cAImg}" class="choice-img-thumb">` : ''}</div>
-            <div class="col-md-6"><strong>2.</strong> ${formatMathText(q.cB)} ${q.cBImg ? `<img src="${q.cBImg}" class="choice-img-thumb">` : ''}</div>
-            <div class="col-md-6"><strong>3.</strong> ${formatMathText(q.cC)} ${q.cCImg ? `<img src="${q.cCImg}" class="choice-img-thumb">` : ''}</div>
-            <div class="col-md-6"><strong>4.</strong> ${formatMathText(q.cD)} ${q.cDImg ? `<img src="${q.cDImg}" class="choice-img-thumb">` : ''}</div>
-            ${(q.qType === 'ปรนัย 5 ตัวเลือก' || q.cE || q.cEImg) ? `<div class="col-md-6"><strong>5.</strong> ${formatMathText(q.cE)} ${q.cEImg ? `<img src="${q.cEImg}" class="choice-img-thumb">` : ''}</div>` : ''}
-          </div>` : ''}
-          <details class="text-success">
-            <summary class="fw-bold" style="cursor:pointer;">ดูเฉลยและคำอธิบาย (คำตอบ: ${formatMathText(dispAns)})</summary>
-            <div class="p-2 mt-1 bg-success bg-opacity-10 rounded text-dark">${formatMathText(q.solution || '-')}</div>
-          </details>
         </div>
+        <div class="text-muted small mb-2"><i class="bi bi-bookmark-check text-primary me-1"></i>${formatMathText(q.indicatorText)}</div>
+        <div class="q-stem-box mb-2">
+          <div class="fw-semibold">${formatMathText(q.qText)}</div>
+          ${q.qImg ? `<img src="${q.qImg}" class="q-img-thumb">` : ''}
+        </div>
+        ${q.qType && q.qType.includes('ปรนัย') ? `
+        <div class="row g-2 mb-2">
+          <div class="col-md-6"><div class="choice-pill"><strong>1.</strong> ${formatMathText(q.cA)} ${q.cAImg ? `<img src="${q.cAImg}" class="choice-img-thumb">` : ''}</div></div>
+          <div class="col-md-6"><div class="choice-pill"><strong>2.</strong> ${formatMathText(q.cB)} ${q.cBImg ? `<img src="${q.cBImg}" class="choice-img-thumb">` : ''}</div></div>
+          <div class="col-md-6"><div class="choice-pill"><strong>3.</strong> ${formatMathText(q.cC)} ${q.cCImg ? `<img src="${q.cCImg}" class="choice-img-thumb">` : ''}</div></div>
+          <div class="col-md-6"><div class="choice-pill"><strong>4.</strong> ${formatMathText(q.cD)} ${q.cDImg ? `<img src="${q.cDImg}" class="choice-img-thumb">` : ''}</div></div>
+          ${(q.qType === 'ปรนัย 5 ตัวเลือก' || q.cE || q.cEImg) ? `<div class="col-md-6"><div class="choice-pill"><strong>5.</strong> ${formatMathText(q.cE)} ${q.cEImg ? `<img src="${q.cEImg}" class="choice-img-thumb">` : ''}</div></div>` : ''}
+        </div>` : ''}
+        <details class="small">
+          <summary class="fw-semibold text-success" style="cursor:pointer;">ดูเฉลยและคำอธิบาย (คำตอบ: ${formatMathText(dispAns)})</summary>
+          <div class="p-2 px-3 mt-2 bg-success bg-opacity-10 rounded-3 border border-success border-opacity-25 text-dark">${formatMathText(q.solution || '-')}</div>
+        </details>
       </div>`;
     }).join('');
     typesetMath([container]);
@@ -1029,7 +1844,15 @@
     document.getElementById('fCourseType').value = q.courseType;
     document.getElementById('fGrade').value = q.grade;
     populateFormIndicators();
-    document.getElementById('fIndicator').value = q.code;
+    const indSel = document.getElementById('fIndicator');
+    if (q.code && !Array.from(indSel.options).some(o => o.value === q.code)) {
+      const opt = document.createElement('option');
+      opt.value = q.code;
+      opt.dataset.desc = q.indicatorText || '';
+      opt.textContent = `[${q.code}] ${q.indicatorText || ''}`;
+      indSel.appendChild(opt);
+    }
+    indSel.value = q.code;
     document.getElementById('fBloom').value = q.bloom;
     document.getElementById('fQType').value = q.qType;
     toggleChoicesSection();
@@ -1045,7 +1868,7 @@
     document.getElementById('fCE').value = q.cE; document.getElementById('fCEImg').value = q.cEImg;
     document.getElementById('fAnswer').value = normalizeChoiceAnswer(q.answer, q.qType);
     document.getElementById('fSolution').value = q.solution;
-    document.getElementById('formTitle').innerHTML = `<i class="bi bi-pencil-square me-2"></i> แก้ไขข้อสอบ ${q.id}`;
+    document.getElementById('formTitle').innerHTML = `<i class="bi bi-pencil-square text-primary me-2"></i>แก้ไขข้อสอบ ${q.id}`;
     renderLivePreview();
     bootstrap.Tab.getOrCreateInstance(document.querySelector('[data-bs-target="#tab-form"]')).show();
   }
@@ -1064,18 +1887,18 @@
     const trashed = QUESTIONS.filter(q => q.status === 'Trash');
     const container = document.getElementById('trashListContainer');
     if (trashed.length === 0) {
-      container.innerHTML = '<div class="text-muted text-center py-3">ไม่มีข้อสอบในถังขยะ</div>';
+      container.innerHTML = '<div class="text-muted text-center py-4">ไม่มีข้อสอบในถังขยะ</div>';
       return;
     }
     container.innerHTML = trashed.map(q => `
-      <div class="d-flex justify-content-between align-items-center border-bottom py-2">
+      <div class="d-flex justify-content-between align-items-center border-bottom py-2 gap-2">
         <div>
           <span class="badge bg-secondary me-2">${q.id}</span>
           <strong>[${q.code}]</strong> ${formatMathText(q.qText.substring(0, 90))}...
         </div>
-        <div>
-          <button class="btn btn-sm btn-outline-success fw-bold me-1" onclick="restoreQuestion('${q.id}')">กู้คืน</button>
-          <button class="btn btn-sm btn-danger fw-bold" onclick="permanentDelete('${q.id}')">ลบถาวร</button>
+        <div class="text-nowrap">
+          <button class="btn btn-sm btn-outline-success me-1" onclick="restoreQuestion('${q.id}')">กู้คืน</button>
+          <button class="btn btn-sm btn-danger" onclick="permanentDelete('${q.id}')">ลบถาวร</button>
         </div>
       </div>`).join('');
   }
@@ -1085,7 +1908,7 @@
     const idx = EXAM_CART.indexOf(qId);
     if (idx === -1) EXAM_CART.push(qId);
     else EXAM_CART.splice(idx, 1);
-    document.getElementById('cartCount').textContent = EXAM_CART.length;
+    syncCartBadges();
     renderBank();
     renderExamSet();
   }
@@ -1134,13 +1957,13 @@
     const balance = document.getElementById('randBalance').checked;
     const resEl = document.getElementById('randResult');
 
-    if (!want || want < 1) { resEl.innerHTML = '<div class="alert alert-warning py-2 mb-0">กรุณาระบุจำนวนข้ออย่างน้อย 1 ข้อ</div>'; return; }
+    if (!want || want < 1) { resEl.innerHTML = '<div class="alert alert-warning py-2 mb-0 small">กรุณาระบุจำนวนข้ออย่างน้อย 1 ข้อ</div>'; return; }
     let pool = getFilteredQuestions();
-    if (!pool.length) { resEl.innerHTML = '<div class="alert alert-warning py-2 mb-0">ไม่พบข้อสอบที่ตรงเงื่อนไข</div>'; return; }
+    if (!pool.length) { resEl.innerHTML = '<div class="alert alert-warning py-2 mb-0 small">ไม่พบข้อสอบที่ตรงเงื่อนไข</div>'; return; }
 
     if (mode === 'add') {
       pool = pool.filter(q => !EXAM_CART.includes(q.id));
-      if (!pool.length) { resEl.innerHTML = '<div class="alert alert-warning py-2 mb-0">ข้อสอบที่ตรงเงื่อนไขอยู่ในชุดข้อสอบครบแล้ว</div>'; return; }
+      if (!pool.length) { resEl.innerHTML = '<div class="alert alert-warning py-2 mb-0 small">ข้อสอบที่ตรงเงื่อนไขอยู่ในชุดข้อสอบครบแล้ว</div>'; return; }
     } else if (EXAM_CART.length > 0 && !confirm('แทนที่ข้อสอบเดิม ' + EXAM_CART.length + ' ข้อ ในตะกร้าใช่หรือไม่?')) {
       return;
     }
@@ -1149,20 +1972,20 @@
     const picked = balance ? pickBalanced(pool, n) : shuffleArray(pool).slice(0, n);
     const ids = picked.map(q => q.id);
     EXAM_CART = (mode === 'add') ? EXAM_CART.concat(ids) : ids;
-    document.getElementById('cartCount').textContent = EXAM_CART.length;
+    syncCartBadges();
     renderBank();
     renderExamSet();
 
-    resEl.innerHTML = `<div class="alert alert-success py-2 mb-0">
-      <i class="bi bi-check-circle-fill me-1"></i> สุ่มเข้าชุดข้อสอบแล้ว <strong>${picked.length}</strong> ข้อ (รวมทั้งหมด ${EXAM_CART.length} ข้อ)
-      <button type="button" class="btn btn-sm btn-navy ms-2" onclick="bootstrap.Tab.getOrCreateInstance(document.querySelector('[data-bs-target=\\'#tab-examset\\']')).show()">ไปที่ชุดข้อสอบ <i class="bi bi-arrow-right"></i></button>
+    resEl.innerHTML = `<div class="alert alert-success border-0 rounded-3 py-2 mb-0 small d-flex align-items-center justify-content-between flex-wrap gap-2">
+      <span><i class="bi bi-check-circle-fill me-1"></i> สุ่มเข้าชุดข้อสอบแล้ว <strong>${picked.length}</strong> ข้อ (รวมทั้งหมด ${EXAM_CART.length} ข้อ)</span>
+      <button type="button" class="btn btn-sm btn-brand" onclick="bootstrap.Tab.getOrCreateInstance(document.querySelector('[data-bs-target=\\'#tab-examset\\']')).show()">ไปที่ชุดข้อสอบ <i class="bi bi-arrow-right"></i></button>
     </div>`;
   }
 
   function clearCart() {
     if (!EXAM_CART.length || !confirm('ล้างข้อสอบทั้งหมดในตะกร้า?')) return;
     EXAM_CART = [];
-    document.getElementById('cartCount').textContent = 0;
+    syncCartBadges();
     document.getElementById('randResult').innerHTML = '';
     renderBank();
     renderExamSet();
@@ -1216,7 +2039,7 @@
 
     if (selectedQs.length === 0) {
       bpDiv.innerHTML = '';
-      listDiv.innerHTML = '<div class="alert alert-warning text-center">ยังไม่มีข้อสอบในชุด กรุณาไปที่แท็บ "คลังข้อสอบ" แล้วกดเลือกข้อสอบ</div>';
+      listDiv.innerHTML = '<div class="alert alert-warning border-0 rounded-3 text-center">ยังไม่มีข้อสอบในชุด กรุณาไปที่แท็บ "คลังข้อสอบ" แล้วกดเลือกข้อสอบ</div>';
       return;
     }
 
@@ -1231,12 +2054,12 @@
       </tr>`).join('');
 
     bpDiv.innerHTML = `
-      <div class="border rounded p-3 bg-white shadow-sm">
-        <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
-          <div class="section-heading mb-0"><i class="bi bi-clipboard-data me-1"></i> ตารางวิเคราะห์ข้อสอบ (Test Blueprint)</div>
-          <div>
-            <span class="badge bg-primary me-1">รวม ${bp.grandTotal} ข้อ (ปรนัย ${bp.mcqCount} | อัตนัย ${bp.essayCount})</span>
-            <span class="badge bg-secondary me-1">LOTS (จำ-ประยุกต์): ${bp.lotsCount} ข้อ</span>
+      <div class="border rounded-3 p-3 bg-white">
+        <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+          <div class="section-heading mb-0"><i class="bi bi-clipboard-data text-primary"></i> ตารางวิเคราะห์ข้อสอบ (Test Blueprint)</div>
+          <div class="d-flex flex-wrap gap-1">
+            <span class="badge bg-primary">รวม ${bp.grandTotal} ข้อ (ปรนัย ${bp.mcqCount} | อัตนัย ${bp.essayCount})</span>
+            <span class="badge bg-secondary">LOTS (จำ-ประยุกต์): ${bp.lotsCount} ข้อ</span>
             <span class="badge bg-warning text-dark">HOTS (วิเคราะห์-สร้างสรรค์): ${bp.hotsCount} ข้อ</span>
           </div>
         </div>
@@ -1268,22 +2091,22 @@
     listDiv.innerHTML = `<div class="d-flex flex-wrap justify-content-between align-items-center mb-2 gap-2">
       <div class="section-heading mb-0">ลำดับข้อสอบในชุด (จัดเรียงขึ้น-ลงได้)</div>
       <div class="btn-group btn-group-sm">
-        <button class="btn btn-outline-primary fw-bold" onclick="shuffleCartOrder()"><i class="bi bi-shuffle"></i> สลับลำดับข้อ</button>
-        <button class="btn btn-outline-danger fw-bold" onclick="clearCart()"><i class="bi bi-x-lg"></i> ล้างทั้งหมด</button>
+        <button class="btn btn-outline-primary" onclick="shuffleCartOrder()"><i class="bi bi-shuffle"></i> สลับลำดับข้อ</button>
+        <button class="btn btn-outline-danger" onclick="clearCart()"><i class="bi bi-x-lg"></i> ล้างทั้งหมด</button>
       </div>
     </div>` + selectedQs.map((q, i) => `
-      <div class="border rounded p-2 px-3 mb-2 bg-light d-flex justify-content-between align-items-start gap-2">
+      <div class="border rounded-3 p-2 px-3 mb-2 bg-light bg-opacity-50 d-flex justify-content-between align-items-start gap-2">
         <div>
-          <strong>ข้อที่ ${i + 1}.</strong>
+          <span class="badge bg-primary me-1">ข้อที่ ${i + 1}</span>
           <span class="badge badge-indicator">${q.code}</span>
           <span class="badge badge-bloom">${q.bloom}</span>
           <span class="badge bg-white text-dark border">เฉลย: ${formatMathText(normalizeChoiceAnswer(q.answer, q.qType))}</span>
           <div class="mt-1">${formatMathText(q.qText)}</div>
         </div>
         <div class="btn-group btn-group-sm flex-shrink-0">
-          <button class="btn btn-outline-secondary" onclick="moveCartItem(${i}, -1)" ${i === 0 ? 'disabled' : ''}><i class="bi bi-arrow-up"></i></button>
-          <button class="btn btn-outline-secondary" onclick="moveCartItem(${i}, 1)" ${i === selectedQs.length - 1 ? 'disabled' : ''}><i class="bi bi-arrow-down"></i></button>
-          <button class="btn btn-outline-danger fw-bold" onclick="toggleCart('${q.id}')">นำออก</button>
+          <button class="btn btn-light border" onclick="moveCartItem(${i}, -1)" ${i === 0 ? 'disabled' : ''}><i class="bi bi-arrow-up"></i></button>
+          <button class="btn btn-light border" onclick="moveCartItem(${i}, 1)" ${i === selectedQs.length - 1 ? 'disabled' : ''}><i class="bi bi-arrow-down"></i></button>
+          <button class="btn btn-outline-danger" onclick="toggleCart('${q.id}')">นำออก</button>
         </div>
       </div>`).join('');
     typesetMath([bpDiv, listDiv]);
@@ -1409,8 +2232,8 @@
       <style>
         @page { size: A4 portrait; margin: 14mm; }
         body { font-family: "TH SarabunPSK", "Sarabun", sans-serif; font-size: 14pt; line-height: 1.32; color: #000; background: #e2e8f0; margin: 0; }
-        .toolbar { position: sticky; top: 0; background: #0F2C59; color: #fff; padding: 8px 20px; display: flex; justify-content: space-between; align-items: center; }
-        .toolbar button { border: none; border-radius: 6px; padding: 5px 14px; font-weight: bold; cursor: pointer; margin-left: 8px; }
+        .toolbar { position: sticky; top: 0; background: #0F172A; color: #fff; padding: 10px 20px; display: flex; justify-content: space-between; align-items: center; }
+        .toolbar button { border: none; border-radius: 8px; padding: 6px 16px; font-weight: bold; cursor: pointer; margin-left: 8px; }
         .paper { max-width: 210mm; margin: 16px auto; background: #fff; padding: 14mm; box-shadow: 0 4px 16px rgba(0,0,0,0.12); box-sizing: border-box; }
         .hdr-row { display: flex; align-items: center; gap: 10px; } .hdr-text { flex: 1; text-align: center; }
         .hdr-logo { width: auto; max-width: 45mm; object-fit: contain; } .hdr-ghost { visibility: hidden; } .hdr-center { text-align: center; margin-bottom: 4px; }
@@ -1424,7 +2247,7 @@
       </style>
       <script>window.MathJax={tex:{inlineMath:[['$','$']]},startup:{pageReady:()=>MathJax.startup.defaultPageReady().then(()=>setTimeout(()=>window.print(),350))}};<\/script>
       <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"><\/script></head><body>
-      <div class="toolbar no-print"><div>ผังการสร้างข้อสอบ (Test Blueprint)</div><div><button style="background:#C5A059" onclick="window.print()">พิมพ์ / บันทึก PDF</button><button onclick="window.close()">ปิด</button></div></div>
+      <div class="toolbar no-print"><div>ผังการสร้างข้อสอบ (Test Blueprint)</div><div><button style="background:#2563EB;color:#fff" onclick="window.print()">พิมพ์ / บันทึก PDF</button><button onclick="window.close()">ปิด</button></div></div>
       <div class="paper"><div class="bp-header">${buildPaperHeader(bpHdrInner, logo)}</div>
       <table class="bp-table"><thead><tr><th rowspan="2">ที่</th><th rowspan="2">ตัวชี้วัด / ผลการเรียนรู้</th><th colspan="6">ระดับพฤติกรรม Bloom</th><th rowspan="2">รวม</th><th rowspan="2">ข้อที่</th></tr>
       <tr><th>จำ</th><th>เข้าใจ</th><th>ประยุกต์</th><th>วิเคราะห์</th><th>ประเมิน</th><th>สร้างสรรค์</th></tr></thead>
@@ -1477,8 +2300,8 @@
       <style>
         @page { size: A4 portrait; margin: 15mm; }
         body { font-family: "TH SarabunPSK", "Sarabun", sans-serif; font-size: 14pt; line-height: 1.35; color: #000; background: #e2e8f0; margin: 0; }
-        .toolbar { position: sticky; top: 0; background: #0F2C59; color: #fff; padding: 8px 20px; display: flex; justify-content: space-between; align-items: center; }
-        .toolbar button { border: none; border-radius: 6px; padding: 5px 14px; font-weight: bold; cursor: pointer; margin-left: 8px; }
+        .toolbar { position: sticky; top: 0; background: #0F172A; color: #fff; padding: 10px 20px; display: flex; justify-content: space-between; align-items: center; }
+        .toolbar button { border: none; border-radius: 8px; padding: 6px 16px; font-weight: bold; cursor: pointer; margin-left: 8px; }
         .paper { max-width: 210mm; margin: 16px auto; background: #fff; padding: 15mm; box-shadow: 0 4px 16px rgba(0,0,0,0.12); box-sizing: border-box; }
         .hdr-row { display: flex; align-items: center; gap: 10px; } .hdr-text { flex: 1; text-align: center; }
         .hdr-logo { width: auto; max-width: 45mm; object-fit: contain; } .hdr-ghost { visibility: hidden; } .hdr-center { text-align: center; margin-bottom: 4px; }
@@ -1493,12 +2316,12 @@
       </style>
       <script>window.MathJax={tex:{inlineMath:[['$','$']]},startup:{pageReady:()=>MathJax.startup.defaultPageReady().then(()=>setTimeout(()=>window.print(),350))}};<\/script>
       <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"><\/script></head><body>
-      <div class="toolbar no-print"><div>เอกสารชุดข้อสอบ A4</div><div><button style="background:#C5A059" onclick="window.print()">พิมพ์ / บันทึก PDF</button><button onclick="window.close()">ปิด</button></div></div>
+      <div class="toolbar no-print"><div>เอกสารชุดข้อสอบ A4</div><div><button style="background:#2563EB;color:#fff" onclick="window.print()">พิมพ์ / บันทึก PDF</button><button onclick="window.close()">ปิด</button></div></div>
       <div class="paper"><div class="exam-header">${buildPaperHeader(examHdrInner, logo)}</div>${questionsHtml}</div></body></html>`);
     printWin.document.close();
   }
 
-  /* ==================== ส่งออกไฟล์ Word (.docx) ฝั่ง Client 100% ==================== */
+  /* ==================== ส่งออกไฟล์ Word (.docx) ==================== */
   async function exportAllDocs() {
     for (const k of ['blueprint', 'exam', 'key']) await exportDocument(k);
   }
@@ -1566,7 +2389,7 @@
     a.click();
   }
 
-  /* ==================== ระบบสอบออนไลน์ (Online Exam Management บน Supabase) ==================== */
+  /* ==================== ระบบสอบออนไลน์ (Online Exam Management) ==================== */
   let OE = null, OE_IMPORT = [];
   const OE_COLS = {
     studentId: ['รหัสนักเรียน','รหัสประจำตัว','เลขประจำตัว','รหัส','studentid','id'],
@@ -1616,7 +2439,7 @@
           const o = {}; Object.keys(map).forEach(k => o[k] = String(r[map[k]] || '').trim()); return o;
         }).filter(o => o.studentId);
         document.getElementById('oePreview').innerHTML =
-          `<div class="text-success mb-1">อ่านข้อมูลสำเร็จ <b>${OE_IMPORT.length}</b> คน</div>
+          `<div class="text-success fw-semibold mb-1">อ่านข้อมูลสำเร็จ <b>${OE_IMPORT.length}</b> คน</div>
            <table class="table table-sm table-bordered mb-0"><tr class="table-light"><th>รหัส</th><th>ชื่อ-สกุล</th><th>ชั้น</th><th>ห้อง</th><th>เลขที่</th></tr>` +
           OE_IMPORT.slice(0, 5).map(o => `<tr><td>${oeEsc(o.studentId)}</td><td>${oeEsc(o.fullName || ((o.prefix||'') + (o.firstName||'') + ' ' + (o.lastName||'')))}</td><td>${oeEsc(o.grade)}</td><td>${oeEsc(o.room)}</td><td>${oeEsc(o.classNo)}</td></tr>`).join('') + '</table>';
         document.getElementById('oeBtnImport').disabled = !OE_IMPORT.length;
@@ -1718,7 +2541,7 @@
 
   function oeRender() {
     document.getElementById('oeAppUrl').value = SETTINGS.studentAppUrl || '';
-    document.getElementById('oeRoomSummary').innerHTML = `<b>นักเรียนในระบบทั้งหมด ${OE.students} คน</b><br>` +
+    document.getElementById('oeRoomSummary').innerHTML = `<div class="fw-semibold mb-1">นักเรียนในระบบทั้งหมด ${OE.students} คน</div>` +
       OE.roomSummary.map(r => `<span class="badge text-bg-light border me-1 mb-1">${oeEsc(r.grade)}/${oeEsc(r.room)} : ${r.count} คน</span>`).join('');
     const gSel = document.getElementById('oeGrade'), cur = gSel.value;
     const grades = [...new Set(OE.roomSummary.map(r => r.grade))];
@@ -1741,7 +2564,7 @@
   function oeRenderCartInfo() {
     const all = EXAM_CART.length, ok = oeCartQuestions().length;
     document.getElementById('oeCartInfo').innerHTML =
-      `ข้อสอบในตะกร้า <b>${all}</b> ข้อ (เป็นปรนัยตรวจอัตโนมัติ <b>${ok}</b> ข้อ)` +
+      `<i class="bi bi-info-circle text-primary me-1"></i> ข้อสอบในตะกร้า <b>${all}</b> ข้อ (เป็นปรนัยตรวจอัตโนมัติ <b>${ok}</b> ข้อ)` +
       (all > ok ? ' <span class="text-danger">(ข้อสอบอัตนัยจะไม่ถูกนำเข้าสอบออนไลน์)</span>' : '') +
       (!all ? '<br><span class="text-muted">กรุณาเลือกข้อสอบจากแท็บ "คลังข้อสอบ" ก่อนสร้างรอบสอบ</span>' : '');
   }
@@ -1784,24 +2607,31 @@
 
   function oeRenderSessions() {
     const el = document.getElementById('oeSessions');
-    if (!OE.sessions.length) { el.innerHTML = '<div class="text-muted small">ยังไม่มีรอบการสอบออนไลน์</div>'; return; }
-    el.innerHTML = `<table class="table table-sm table-hover align-middle small"><thead class="table-light"><tr>
+    if (!OE.sessions.length) { el.innerHTML = '<div class="text-muted small text-center py-3">ยังไม่มีรอบการสอบออนไลน์</div>'; return; }
+    el.innerHTML = `<table class="table table-hover table-modern align-middle mb-0"><thead><tr>
       <th>ชื่อรอบสอบ</th><th>ชั้น/ห้อง</th><th class="text-center">จำนวนข้อ</th><th class="text-center">เวลา (นาที)</th>
       <th>เปิด – ปิด</th><th class="text-center">ส่งแล้ว/เป้าหมาย</th><th>สถานะ</th><th>จัดการ</th></tr></thead><tbody>` +
-      OE.sessions.map(s => `<tr>
-        <td><b>${oeEsc(s.title)}</b><div class="text-muted">${s.id}${s.accessCode ? ' · รหัส: <b>' + oeEsc(s.accessCode) + '</b>' : ''}</div></td>
+      OE.sessions.map(s => {
+        const pct = s.target ? Math.min(100, Math.round((s.submitted / s.target) * 100)) : 0;
+        return `<tr>
+        <td><b>${oeEsc(s.title)}</b><div class="text-muted small">${s.id}${s.accessCode ? ' · รหัส: <b>' + oeEsc(s.accessCode) + '</b>' : ''}</div></td>
         <td>${oeEsc(s.grade || 'ทุกชั้น')} / ${oeEsc(s.rooms)}</td>
         <td class="text-center">${s.numQ}</td><td class="text-center">${Number(s.timeLimit) || '-'}</td>
-        <td>${oeEsc(s.startAt)}<br>${oeEsc(s.endAt)}</td>
-        <td class="text-center">${s.submitted}/${s.target}${s.inProgress ? `<div class="text-warning">กำลังสอบ ${s.inProgress}</div>` : ''}</td>
-        <td>${s.status === 'Open' ? '<span class="badge bg-success">เปิดสอบ</span>' : '<span class="badge bg-secondary">ปิดสอบ</span>'}</td>
+        <td class="small">${oeEsc(s.startAt)}<br>${oeEsc(s.endAt)}</td>
+        <td class="text-center" style="min-width:110px;">
+          <div class="fw-semibold">${s.submitted}/${s.target}</div>
+          <div class="progress mt-1" style="height:5px;"><div class="progress-bar bg-success" style="width:${pct}%"></div></div>
+          ${s.inProgress ? `<div class="text-warning small">กำลังสอบ ${s.inProgress}</div>` : ''}
+        </td>
+        <td>${s.status === 'Open' ? '<span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25">เปิดสอบ</span>' : '<span class="badge bg-secondary bg-opacity-10 text-secondary border">ปิดสอบ</span>'}</td>
         <td class="text-nowrap">
           <button class="btn btn-sm btn-outline-${s.status === 'Open' ? 'secondary' : 'success'}" onclick="oeSetStatus('${s.id}','${s.status === 'Open' ? 'Closed' : 'Open'}')">${s.status === 'Open' ? 'ปิดสอบ' : 'เปิดสอบ'}</button>
           <button class="btn btn-sm btn-outline-primary" onclick="oeResults('${s.id}')">ผลสอบ</button>
           <button class="btn btn-sm btn-outline-info" onclick="oeAnalysis('${s.id}')">p / r</button>
           <button class="btn btn-sm btn-outline-dark" onclick="oeExport('${s.id}')">Excel</button>
           <button class="btn btn-sm btn-outline-danger" title="เก็บเข้าคลัง" onclick="oeSetStatus('${s.id}','Archived')"><i class="bi bi-archive"></i></button>
-        </td></tr>`).join('') + '</tbody></table>';
+        </td></tr>`;
+      }).join('') + '</tbody></table>';
   }
 
   async function oeSetStatus(id, st) {
@@ -1864,8 +2694,8 @@
     try {
       const d = await fetchSessionResultData(id);
       const s = d.stats, color = { Submitted: 'success', SubmittedLate: 'warning', InProgress: 'primary', NotStarted: 'secondary' };
-      const html = `<div class="mb-2">เข้าสอบแล้ว <b>${s.n}</b>/${d.rows.length} คน | เฉลี่ย <b>${s.mean}</b> | สูงสุด ${s.max} | ต่ำสุด ${s.min} | S.D. ${s.sd} (เต็ม ${d.session.numQ})</div>
-        <table class="table table-sm table-striped small align-middle"><thead class="table-light"><tr>
+      const html = `<div class="alert alert-light border rounded-3 mb-3">เข้าสอบแล้ว <b>${s.n}</b>/${d.rows.length} คน | เฉลี่ย <b>${s.mean}</b> | สูงสุด <b>${s.max}</b> | ต่ำสุด <b>${s.min}</b> | S.D. <b>${s.sd}</b> (เต็ม ${d.session.numQ})</div>
+        <table class="table table-sm table-striped table-modern align-middle"><thead><tr>
         <th>ชั้น/ห้อง</th><th>เลขที่</th><th>รหัส</th><th>ชื่อ-สกุล</th><th class="text-center">คะแนน</th><th class="text-center">%</th>
         <th class="text-center">เวลา (นาที)</th><th>ส่งเมื่อ</th><th>สถานะ</th><th>รีเซ็ต</th></tr></thead><tbody>` +
         d.rows.map(r => `<tr><td>${oeEsc(r.grade)}/${oeEsc(r.room)}</td><td>${oeEsc(r.classNo)}</td><td>${oeEsc(r.studentId)}</td><td>${oeEsc(r.name)}</td>
@@ -1904,11 +2734,11 @@
   async function oeAnalysis(id) {
     const { data: d, error } = await sb.rpc('compute_item_analysis', { p_session_id: id, p_write_back: false });
     if (error) return alert(error.message);
-    const html = `<div class="mb-2">วิเคราะห์จากผู้เข้าสอบ <b>${d.n}</b> คน (ครั้งที่ 1) · กลุ่มสูง/ต่ำกลุ่มละ <b>${d.group}</b> คน (27%)
-      ${d.n < 20 ? '<div class="text-danger small">* จำนวนผู้สอบน้อยกว่า 20 คน ค่า p และ r อาจคลาดเคลื่อน</div>' : ''}</div>
-      <table class="table table-sm small"><thead class="table-light"><tr><th>ข้อ</th><th>รหัสข้อสอบ</th><th>ค่าความยาก (p)</th><th>แปลผล p</th><th>อำนาจจำแนก (r)</th><th>แปลผล r</th></tr></thead><tbody>` +
+    const html = `<div class="alert alert-light border rounded-3 mb-3">วิเคราะห์จากผู้เข้าสอบ <b>${d.n}</b> คน (ครั้งที่ 1) · กลุ่มสูง/ต่ำกลุ่มละ <b>${d.group}</b> คน (27%)
+      ${d.n < 20 ? '<div class="text-danger small mt-1">* จำนวนผู้สอบน้อยกว่า 20 คน ค่า p และ r อาจคลาดเคลื่อน</div>' : ''}</div>
+      <table class="table table-sm table-modern"><thead><tr><th>ข้อ</th><th>รหัสข้อสอบ</th><th>ค่าความยาก (p)</th><th>แปลผล p</th><th>อำนาจจำแนก (r)</th><th>แปลผล r</th></tr></thead><tbody>` +
       d.items.map(i => `<tr class="${i.r < 0.2 || i.p < 0.2 || i.p > 0.8 ? 'table-warning' : ''}"><td>${i.no}</td><td>${oeEsc(i.qid)}</td><td>${i.p}</td><td>${i.pText}</td><td>${i.r}</td><td>${i.rText}</td></tr>`).join('') +
-      `</tbody></table><button class="btn btn-sm btn-primary" onclick="oeSaveAnalysis('${id}')">บันทึกค่า p, r กลับเข้าคลังข้อสอบ</button>`;
+      `</tbody></table><button class="btn btn-sm btn-brand" onclick="oeSaveAnalysis('${id}')">บันทึกค่า p, r กลับเข้าคลังข้อสอบ</button>`;
     oeShowModal('การวิเคราะห์คุณภาพข้อสอบรายข้อ (Item Analysis)', html);
   }
 
