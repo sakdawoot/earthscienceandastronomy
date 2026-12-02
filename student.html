@@ -41,6 +41,27 @@
     }
     .hidden { display: none !important; }
 
+    /* ป้องกันการพิมพ์หน้าข้อสอบออกเป็น PDF หรือกระดาษ */
+    @media print {
+      body * { display: none !important; }
+      body::after {
+        content: "ไม่อนุญาตให้พิมพ์หรือบันทึกหน้าข้อสอบนี้";
+        display: block !important;
+        font-size: 24px;
+        text-align: center;
+        padding: 50px;
+      }
+    }
+
+    /* ป้องกันการคลุมดำคัดลอกระหว่างสอบ */
+    body.exam-locked-mode {
+      -webkit-user-select: none;
+      -moz-user-select: none;
+      -ms-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+    }
+
     /* Login Wrapper */
     .login-wrapper {
       min-height: 100vh;
@@ -76,7 +97,7 @@
 
     /* Top Navigation */
     .exam-topbar {
-      background: rgba(255, 255, 255, 0.94);
+      background: rgba(255, 255, 255, 0.96);
       backdrop-filter: blur(10px);
       border-bottom: 1px solid var(--border-soft);
       position: sticky;
@@ -114,6 +135,8 @@
       border-radius: 18px;
       padding: 1.5rem 1.75rem;
       box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
+      position: relative;
+      overflow: hidden;
     }
     @media (max-width: 576px) {
       .question-stage { padding: 1.15rem; }
@@ -232,12 +255,12 @@
       border: 1.5px solid #fff;
     }
 
-    /* Timer Pill */
+    /* Timer Pill & Proctoring Status Badge */
     .timer-pill {
       font-family: var(--mono-font);
       font-weight: 600;
-      font-size: 1rem;
-      padding: 0.38rem 0.85rem;
+      font-size: 0.95rem;
+      padding: 0.35rem 0.8rem;
       border-radius: 10px;
       background: #F1F5F9;
       border: 1px solid #CBD5E1;
@@ -257,6 +280,76 @@
     @keyframes pulseTimer {
       0%, 100% { opacity: 1; }
       50% { opacity: 0.72; }
+    }
+
+    .proctor-pill {
+      font-size: 0.82rem;
+      font-weight: 600;
+      padding: 0.35rem 0.75rem;
+      border-radius: 10px;
+      background: #ECFDF5;
+      border: 1px solid #A7F3D0;
+      color: #065F46;
+    }
+    .proctor-pill.warn {
+      background: #FEF3C7;
+      border-color: #F59E0B;
+      color: #92400E;
+    }
+    .proctor-pill.crit {
+      background: #FEE2E2;
+      border-color: #EF4444;
+      color: #991B1B;
+    }
+
+    /* Dynamic Anti-Leak Watermark */
+    .exam-watermark {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 1015;
+      overflow: hidden;
+      opacity: 0.055;
+      display: flex;
+      flex-wrap: wrap;
+      align-content: space-around;
+      justify-content: space-around;
+      transform: rotate(-22deg) scale(1.25);
+      font-family: var(--mono-font);
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: #0F172A;
+      gap: 3rem;
+    }
+
+    /* Fullscreen Lock Curtain */
+    .fullscreen-curtain {
+      position: fixed;
+      inset: 0;
+      z-index: 1090;
+      background: rgba(15, 23, 42, 0.96);
+      backdrop-filter: blur(12px);
+      color: #FFFFFF;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+      text-align: center;
+    }
+
+    /* Screen Privacy Blur on PrintScreen */
+    .privacy-shield {
+      position: fixed;
+      inset: 0;
+      z-index: 1095;
+      background: #020617;
+      color: #F87171;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      text-align: center;
+      padding: 2rem;
     }
 
     /* ==================== Floating Scientific Calculator ==================== */
@@ -367,6 +460,30 @@
 </head>
 <body>
 
+<!-- ลายน้ำป้องกันการถ่ายภาพหน้าจอระหว่างสอบ -->
+<div id="examWatermark" class="exam-watermark hidden"></div>
+
+<!-- ม่านล็อกหน้าจอหากนักเรียนออกจากโหมด Fullscreen -->
+<div id="fullscreenCurtain" class="fullscreen-curtain hidden">
+  <div style="max-width:460px;">
+    <div class="text-warning mb-3" style="font-size:3.2rem;"><i class="bi bi-arrows-fullscreen"></i></div>
+    <h4 class="fw-bold mb-2">ตรวจพบการออกจากโหมดเต็มหน้าจอ!</h4>
+    <p class="text-light opacity-75 small mb-4">
+      ระบบได้บันทึกพฤติกรรมนี้ลงในประวัติการสอบของคุณแล้ว กรุณากดปุ่มด้านล่างเพื่อกลับเข้าสู่โหมดเต็มหน้าจอและทำข้อสอบต่อ
+    </p>
+    <button type="button" class="btn btn-warning btn-lg fw-bold px-4" onclick="resumeExamFullscreen()">
+      <i class="bi bi-fullscreen me-2"></i>กลับเข้าสู่โหมดเต็มหน้าจอทันที
+    </button>
+  </div>
+</div>
+
+<!-- ม่านบังหน้าจอชั่วคราวเมื่อตรวจพบการกดปุ่มจับภาพหน้าจอ -->
+<div id="privacyShield" class="privacy-shield hidden">
+  <i class="bi bi-shield-exclamation display-3 mb-3"></i>
+  <h4 class="fw-bold">ไม่อนุญาตให้จับภาพหน้าจอข้อสอบ</h4>
+  <p class="small text-light">พฤติกรรมนี้ถูกบันทึกและส่งแจ้งเตือนไปยังครูผู้สอนแล้ว</p>
+</div>
+
 <!-- ==================== 1. หน้าเข้าสู่ระบบสำหรับนักเรียน ==================== -->
 <div id="studentLoginView" class="login-wrapper">
   <div class="login-card">
@@ -454,6 +571,10 @@
       </div>
 
       <div class="d-flex align-items-center gap-2 flex-wrap">
+        <div id="proctorStatusPill" class="proctor-pill" title="ระบบตรวจสอบพฤติกรรมการสอบกำลังทำงาน">
+          <i class="bi bi-shield-check me-1"></i>ผิดกฎ: <span id="cheatCountText">0/5</span>
+        </div>
+
         <div id="examTimerBox" class="timer-pill">
           <i class="bi bi-clock me-1"></i><span id="examTimerText">--:--</span>
         </div>
@@ -462,7 +583,7 @@
           <i class="bi bi-calculator"></i> <span>เครื่องคิดเลข</span>
         </button>
 
-        <button type="button" class="btn btn-success btn-sm fw-semibold px-3" onclick="confirmSubmitExam()">
+        <button type="button" class="btn btn-success btn-sm fw-semibold px-3" onclick="openSubmitConfirmModal()">
           <i class="bi bi-send-check me-1"></i> ส่งข้อสอบ
         </button>
       </div>
@@ -493,7 +614,7 @@
               <i class="bi bi-arrow-left me-1"></i> ข้อก่อนหน้า
             </button>
             <div class="small text-muted d-none d-md-block">
-              <i class="bi bi-keyboard me-1"></i> ใช้ปุ่มลูกศร <strong>← / →</strong> เพื่อเปลี่ยนข้อได้
+              <i class="bi bi-shield-lock text-success me-1"></i> ระบบป้องกันการทุจริตกำลังบันทึกข้อมูลตลอดการสอบ
             </div>
             <button type="button" id="btnNextQ" class="btn btn-primary px-4 fw-semibold" onclick="goQuestion(1)">
               ข้อถัดไป <i class="bi bi-arrow-right ms-1"></i>
@@ -522,7 +643,7 @@
             <span><span class="badge bg-warning">&nbsp;</span> ปักธง</span>
           </div>
 
-          <button type="button" class="btn btn-success w-100 mt-3 fw-semibold" onclick="confirmSubmitExam()">
+          <button type="button" class="btn btn-success w-100 mt-3 fw-semibold" onclick="openSubmitConfirmModal()">
             <i class="bi bi-check2-circle me-1"></i> ตรวจสอบและส่งกระดาษคำตอบ
           </button>
         </div>
@@ -572,7 +693,6 @@
       <button type="button" id="btnShift2nd" class="btn btn-outline-warning btn-sm py-0 px-2 fw-bold" onclick="toggleCalcShift()">2nd</button>
     </div>
 
-    <!-- เมนูลัดค่าคงตัวทางดาราศาสตร์และโลกศาสตร์ -->
     <div class="dropdown">
       <button class="btn btn-outline-light btn-sm py-0 px-2 dropdown-toggle" type="button" data-bs-toggle="dropdown" style="font-size:0.75rem;">
         ค่าคงตัวดาราศาสตร์
@@ -640,7 +760,80 @@
   </div>
 </div>
 
-<!-- Modal ขยายรูปภาพโจทย์ -->
+<!-- Modal 1: ยืนยันกฎระเบียบการสอบก่อนเข้าโหมดเต็มหน้าจอ -->
+<div class="modal fade" id="examRulesModal" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content rounded-4 border-0 shadow-lg">
+      <div class="modal-header bg-dark text-white rounded-top-4">
+        <h5 class="modal-title fw-bold"><i class="bi bi-shield-lock-fill text-warning me-2"></i>ข้อตกลงและระบบตรวจสอบการทุจริต</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body p-4">
+        <div class="alert alert-warning border-warning small mb-3">
+          <strong>โปรดอ่านก่อนเริ่มสอบ:</strong> ระบบนี้เปิดใช้งานระบบตรวจจับพฤติกรรมการสอบแบบเรียลไทม์ และบันทึกหลักฐานส่งให้ครูผู้สอนอัตโนมัติ
+        </div>
+        <ul class="small text-dark ps-3 mb-3" style="line-height:1.75;">
+          <li>ระบบจะเปิด<strong>โหมดเต็มหน้าจอ (Fullscreen)</strong> ห้ามกด ESC หรือย่อหน้าต่างสอบ</li>
+          <li><strong>ห้ามสลับแท็บ (Tab Switch)</strong> เปลี่ยนไปแอปอื่น หรือแบ่งครึ่งหน้าจอเพื่อค้นหาคำตอบ</li>
+          <li><strong>ห้ามคัดลอกข้อความ คลิกขวา จับภาพหน้าจอ หรือเปิดเครื่องมือผู้พัฒนา (DevTools)</strong> (หากต้องการคำนวณให้ใช้ปุ่ม <em>"เครื่องคิดเลข"</em> มุมขวาบน)</li>
+          <li>หน้าจอจะแสดง<strong>ลายน้ำรหัสและชื่อของคุณ</strong>ตลอดเวลาเพื่อป้องกันการถ่ายภาพส่งต่อ</li>
+          <li class="text-danger fw-semibold">หากตรวจพบพฤติกรรมผิดกฎครบ 5 ครั้ง ระบบจะล็อกและส่งข้อสอบอัตโนมัติทันที</li>
+        </ul>
+      </div>
+      <div class="modal-footer bg-light rounded-bottom-4">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">ยกเลิก</button>
+        <button type="button" class="btn btn-primary fw-bold px-4" onclick="confirmAcceptRulesAndStart()">
+          <i class="bi bi-fullscreen me-1"></i> รับทราบกฎระเบียบและเริ่มสอบ
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal 2: แจ้งเตือนเมื่อตรวจพบพฤติกรรมผิดกฎ (Strike Warning) -->
+<div class="modal fade" id="cheatWarningModal" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-danger border-2 rounded-4 shadow-lg">
+      <div class="modal-header bg-danger text-white rounded-top-4">
+        <h5 class="modal-title fw-bold"><i class="bi bi-exclamation-triangle-fill me-2"></i>แจ้งเตือนพฤติกรรมผิดกฎการสอบ!</h5>
+      </div>
+      <div class="modal-body p-4 text-center">
+        <div class="badge bg-danger fs-6 px-3 py-2 mb-3" id="cheatModalStrikeBadge">ครั้งที่ 1 / 5</div>
+        <h6 class="fw-bold text-danger mb-2" id="cheatModalReasonText">ตรวจพบการออกจากหน้าจอสอบ</h6>
+        <p class="small text-muted mb-0">
+          ระบบได้บันทึกวัน-เวลา และรายละเอียดพฤติกรรมนี้ส่งไปยังฐานข้อมูลของครูผู้สอนแล้ว<br>
+          <strong>หากครบ 5 ครั้ง ระบบจะยุติการสอบและส่งกระดาษคำตอบทันที</strong>
+        </p>
+      </div>
+      <div class="modal-footer justify-content-center bg-light rounded-bottom-4">
+        <button type="button" class="btn btn-danger fw-bold px-4" onclick="acknowledgeCheatWarning()">
+          รับทราบและกลับเข้าสู่การสอบ
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal 3: ยืนยันการส่งกระดาษคำตอบ (ใช้แทน window.confirm เพื่อไม่ให้เกิด window.blur) -->
+<div class="modal fade" id="submitConfirmModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content rounded-4 border-0 shadow-lg">
+      <div class="modal-header">
+        <h5 class="modal-title fw-bold"><i class="bi bi-send-check text-success me-2"></i>ยืนยันการส่งกระดาษคำตอบ</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body p-4" id="submitConfirmBody"></div>
+      <div class="modal-footer bg-light rounded-bottom-4">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">กลับไปทำต่อ</button>
+        <button type="button" class="btn btn-success fw-bold px-4" onclick="proceedSubmitFromModal()">
+          <i class="bi bi-check2-circle me-1"></i> ยืนยันส่งข้อสอบ
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal 4: ขยายรูปภาพโจทย์ -->
 <div class="modal fade" id="imgZoomModal" tabindex="-1">
   <div class="modal-dialog modal-lg modal-dialog-centered">
     <div class="modal-content bg-transparent border-0 text-center">
@@ -651,13 +844,17 @@
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
 <script>
+  const MAX_CHEAT_STRIKES = 5;
   let CURRENT_STUDENT = null;
   let ALL_SESSIONS_MAP = new Map();
   let SESSIONS_CACHE = [];
   let SUBMISSIONS_CACHE = [];
   let HISTORY_LIST_CACHE = [];
+  let PENDING_SESSION_ID = null;
   let EXAM_STATE = null;
   let TIMER_INTERVAL = null;
+  let WATERMARK_INTERVAL = null;
+  let LAST_VIOLATION_MS = 0;
 
   /* ==================== Helper Functions ==================== */
   const escHtml = s => String(s == null ? '' : s)
@@ -684,17 +881,17 @@
     return String(ans).trim();
   }
 
-  function parseAnswersMap(raw) {
-    if (!raw) return {};
+  function parseJsonSafe(raw, fallback) {
+    if (!raw) return fallback;
     if (typeof raw === 'string') {
       try {
         const parsed = JSON.parse(raw);
-        return (parsed && typeof parsed === 'object') ? parsed : {};
+        return parsed ?? fallback;
       } catch (_) {
-        return {};
+        return fallback;
       }
     }
-    return (typeof raw === 'object') ? raw : {};
+    return raw;
   }
 
   function formatMathText(str) {
@@ -750,6 +947,7 @@
       } catch (_) {}
     }
     initDraggableCalculator();
+    initAntiCheatListeners();
   });
 
   /* ==================== ระบบเข้าสู่ระบบนักเรียน ==================== */
@@ -792,6 +990,7 @@
 
   function studentLogout() {
     if (EXAM_STATE && !confirm('คุณกำลังทำข้อสอบอยู่ ยืนยันออกจากระบบใช่หรือไม่?')) return;
+    cleanupExamSecurity();
     stopTimer();
     toggleCalculator(false);
     EXAM_STATE = null;
@@ -808,6 +1007,7 @@
 
   /* ==================== หน้าเลือกรอบการสอบ & ประวัติการสอบ ==================== */
   async function showSessionListView() {
+    cleanupExamSecurity();
     switchView('sessionListView');
     document.getElementById('stProfileBar').textContent =
       `${CURRENT_STUDENT.full_name} · รหัส ${CURRENT_STUDENT.student_id} · ชั้น ${CURRENT_STUDENT.grade_level}/${CURRENT_STUDENT.room} เลขที่ ${CURRENT_STUDENT.class_no || '-'}`;
@@ -821,7 +1021,6 @@
     histContainer.innerHTML = '<div class="text-center py-4 text-muted small">กำลังโหลดประวัติการสอบ...</div>';
 
     try {
-      // ดึงรอบสอบทั้งหมดเพื่อให้ประวัติการสอบแสดงชื่อแบบทดสอบได้แม้ครูจะปิดรอบสอบไปแล้ว
       const [seRes, suRes] = await Promise.all([
         sb.from('exam_sessions').select('*').order('created_at', { ascending: false }),
         sb.from('submissions').select('*').eq('student_id', CURRENT_STUDENT.student_id)
@@ -898,7 +1097,7 @@
                       <span class="input-group-text bg-light"><i class="bi bi-key"></i></span>
                       <input type="text" id="code_${escHtml(se.session_id)}" class="form-control" placeholder="กรอกรหัสเข้าสอบ (Access Code)">
                     </div>` : ''}
-                  <button class="btn btn-primary w-100 fw-semibold" onclick="startExamSession('${escHtml(se.session_id)}')">
+                  <button class="btn btn-primary w-100 fw-semibold" onclick="prepareExamSession('${escHtml(se.session_id)}')">
                     <i class="bi bi-play-fill me-1"></i> เริ่มทำข้อสอบ
                   </button>` : `
                   <button class="btn btn-outline-secondary w-100" disabled>ไม่สามารถเข้าสอบได้</button>`}
@@ -919,7 +1118,6 @@
     const histContainer = document.getElementById('historyContainer');
     const countBadge = document.getElementById('historyCountBadge');
 
-    // กรองเฉพาะรายการที่ส่งข้อสอบแล้ว และจัดลำดับครั้งที่สอบ (ครั้งที่ 1, 2, ...) ตามลำดับเวลาก่อน-หลัง
     const submittedAll = SUBMISSIONS_CACHE
       .filter(s => String(s.status || '').startsWith('Submitted'))
       .sort((a, b) => new Date(a.submitted_at || a.started_at || 0) - new Date(b.submitted_at || b.started_at || 0));
@@ -934,7 +1132,7 @@
         attemptNo: attemptCounter[sid],
         session: se || { session_id: sid, title: `แบบทดสอบ (${sid})`, show_score: true, show_answers: false, question_ids: [] }
       };
-    }).reverse(); // แสดงครั้งล่าสุดไว้ด้านบนสุด
+    }).reverse();
 
     HISTORY_LIST_CACHE = enriched;
     countBadge.textContent = `${enriched.length} ครั้ง`;
@@ -979,9 +1177,12 @@
                 ? `<span class="fw-bold text-primary">${sc}/${maxSc}</span> <span class="text-muted small">(${pct}%)</span>`
                 : `<span class="text-muted small">รอประกาศผล</span>`;
 
-              const statusBadge = sub.status === 'SubmittedLate'
-                ? '<span class="badge bg-warning text-dark">ส่งเกินเวลา</span>'
-                : '<span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25">ส่งแล้ว</span>';
+              let statusBadge = '<span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25">ส่งแล้ว</span>';
+              if (sub.status === 'SubmittedLate') {
+                statusBadge = '<span class="badge bg-warning text-dark">ส่งเกินเวลา</span>';
+              } else if (sub.status === 'SubmittedFlagged') {
+                statusBadge = '<span class="badge bg-danger">บังคับส่ง (ผิดกฎ)</span>';
+              }
 
               const canReview = session.show_answers || session.show_score;
               const actionBtn = canReview
@@ -1041,7 +1242,8 @@
       const pastState = {
         session,
         questions: orderedQuestions,
-        answers: parseAnswersMap(sub.answers)
+        answers: parseJsonSafe(sub.answers, {}),
+        cheatLogs: parseJsonSafe(sub.cheat_logs, [])
       };
 
       const maxScore = Number(sub.max_score) || orderedQuestions.length;
@@ -1055,8 +1257,8 @@
     }
   }
 
-  /* ==================== เริ่มทำข้อสอบทีละข้อแบบสุ่ม ==================== */
-  async function startExamSession(sessionId) {
+  /* ==================== ขั้นตอนเตรียมสอบ & ยืนยันกฎระเบียบ ==================== */
+  function prepareExamSession(sessionId) {
     const se = SESSIONS_CACHE.find(x => x.session_id === sessionId);
     if (!se) return;
 
@@ -1069,6 +1271,27 @@
         return;
       }
     }
+
+    PENDING_SESSION_ID = sessionId;
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('examRulesModal')).show();
+  }
+
+  async function confirmAcceptRulesAndStart() {
+    const modalEl = document.getElementById('examRulesModal');
+    const modal = bootstrap.Modal.getInstance(modalEl);
+    if (modal) modal.hide();
+
+    await requestBrowserFullscreen();
+    if (PENDING_SESSION_ID) {
+      await startExamSession(PENDING_SESSION_ID);
+      PENDING_SESSION_ID = null;
+    }
+  }
+
+  /* ==================== เริ่มทำข้อสอบทีละข้อแบบสุ่ม ==================== */
+  async function startExamSession(sessionId) {
+    const se = SESSIONS_CACHE.find(x => x.session_id === sessionId);
+    if (!se) return;
 
     const qIds = se.question_ids || [];
     if (!qIds.length) return alert('รอบสอบนี้ยังไม่มีข้อสอบ');
@@ -1095,6 +1318,7 @@
       let flagged = [];
       let currentIndex = 0;
       let startedAtMs = Date.now();
+      let cheatLogs = [];
 
       if (savedProgress && Array.isArray(savedProgress.order) && savedProgress.order.length === validQs.length) {
         orderedQuestions = savedProgress.order.map(item => {
@@ -1105,6 +1329,7 @@
         flagged = savedProgress.flagged || [];
         currentIndex = Math.min(savedProgress.currentIndex || 0, orderedQuestions.length - 1);
         startedAtMs = savedProgress.startedAtMs || Date.now();
+        cheatLogs = Array.isArray(savedProgress.cheatLogs) ? savedProgress.cheatLogs : [];
       } else {
         const shuffledQs = shuffleArray(validQs);
         orderedQuestions = shuffledQs.map(q => {
@@ -1149,15 +1374,21 @@
         startedAtMs,
         deadlineMs,
         storageKey,
+        cheatLogs,
+        initialWidth: window.innerWidth,
+        fullscreenSupported: Boolean(document.fullscreenEnabled || document.webkitFullscreenEnabled),
         submitting: false
       };
 
       saveExamProgressLocal();
       switchView('examTakingView');
+      activateExamSecurity();
+
       document.getElementById('activeExamTitle').textContent = se.title;
       document.getElementById('activeExamStudent').textContent =
         `${CURRENT_STUDENT.full_name} (${CURRENT_STUDENT.grade_level}/${CURRENT_STUDENT.room})`;
 
+      updateProctorBadge();
       startTimer();
       renderCurrentQuestion();
       renderQuestionNavGrid();
@@ -1174,9 +1405,257 @@
         answers: EXAM_STATE.answers,
         flagged: Array.from(EXAM_STATE.flagged),
         currentIndex: EXAM_STATE.currentIndex,
-        startedAtMs: EXAM_STATE.startedAtMs
+        startedAtMs: EXAM_STATE.startedAtMs,
+        cheatLogs: EXAM_STATE.cheatLogs
       }));
     } catch (_) {}
+  }
+
+  /* ==================== ระบบป้องกันและตรวจสอบการทุจริต (Anti-Cheating Engine) ==================== */
+  function isExamActive() {
+    return Boolean(EXAM_STATE && !EXAM_STATE.submitting && !document.getElementById('examTakingView').classList.contains('hidden'));
+  }
+
+  async function requestBrowserFullscreen() {
+    const el = document.documentElement;
+    try {
+      if (el.requestFullscreen) await el.requestFullscreen();
+      else if (el.webkitRequestFullscreen) await el.webkitRequestFullscreen();
+    } catch (_) {}
+  }
+
+  function exitBrowserFullscreen() {
+    try {
+      if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen();
+      else if (document.webkitFullscreenElement && document.webkitExitFullscreen) document.webkitExitFullscreen();
+    } catch (_) {}
+  }
+
+  async function resumeExamFullscreen() {
+    await requestBrowserFullscreen();
+    document.getElementById('fullscreenCurtain').classList.add('hidden');
+  }
+
+  function activateExamSecurity() {
+    document.body.classList.add('exam-locked-mode');
+    LAST_VIOLATION_MS = Date.now(); // ให้เวลาเบราว์เซอร์ปรับเข้า Fullscreen 1 วินาทีแรก
+    renderWatermark();
+    clearInterval(WATERMARK_INTERVAL);
+    WATERMARK_INTERVAL = setInterval(renderWatermark, 15000);
+  }
+
+  function cleanupExamSecurity() {
+    document.body.classList.remove('exam-locked-mode');
+    document.getElementById('examWatermark').classList.add('hidden');
+    document.getElementById('fullscreenCurtain').classList.add('hidden');
+    document.getElementById('privacyShield').classList.add('hidden');
+    clearInterval(WATERMARK_INTERVAL);
+    exitBrowserFullscreen();
+  }
+
+  function renderWatermark() {
+    const wm = document.getElementById('examWatermark');
+    if (!isExamActive() || !CURRENT_STUDENT) {
+      wm.classList.add('hidden');
+      return;
+    }
+    wm.classList.remove('hidden');
+    const nowStr = new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
+    const stamp = `${CURRENT_STUDENT.student_id} · ${CURRENT_STUDENT.full_name} · ${nowStr}`;
+    wm.innerHTML = Array.from({ length: 18 }, () => `<span>${escHtml(stamp)}</span>`).join('');
+  }
+
+  function playWarningBeep() {
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(520, ctx.currentTime);
+      gain.gain.setValueAtTime(0.18, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.35);
+    } catch (_) {}
+  }
+
+  function updateProctorBadge() {
+    if (!EXAM_STATE) return;
+    const count = EXAM_STATE.cheatLogs.length;
+    const pill = document.getElementById('proctorStatusPill');
+    document.getElementById('cheatCountText').textContent = `${count}/${MAX_CHEAT_STRIKES}`;
+
+    pill.className = 'proctor-pill';
+    if (count >= 3) pill.classList.add('crit');
+    else if (count >= 1) pill.classList.add('warn');
+  }
+
+  async function recordCheatViolation(reasonCode, reasonLabel) {
+    if (!isExamActive()) return;
+
+    const now = Date.now();
+    // ป้องกันการนับซ้ำจากเหตุการณ์ที่เกิดพร้อมกัน (เช่น blur + visibilitychange)
+    if (now - LAST_VIOLATION_MS < 2200) return;
+    LAST_VIOLATION_MS = now;
+
+    const entry = {
+      no: EXAM_STATE.cheatLogs.length + 1,
+      code: reasonCode,
+      reason: reasonLabel,
+      question_no: EXAM_STATE.currentIndex + 1,
+      at: new Date(now).toISOString()
+    };
+
+    EXAM_STATE.cheatLogs.push(entry);
+    saveExamProgressLocal();
+    updateProctorBadge();
+    playWarningBeep();
+
+    // ซิงก์หลักฐานการทุจริตขึ้น Supabase ทันทีแบบเรียลไทม์
+    syncCheatLogsRealtime();
+
+    const currentStrikes = EXAM_STATE.cheatLogs.length;
+    if (currentStrikes >= MAX_CHEAT_STRIKES) {
+      const warnModal = bootstrap.Modal.getInstance(document.getElementById('cheatWarningModal'));
+      if (warnModal) warnModal.hide();
+      submitExam(false, true);
+      return;
+    }
+
+    document.getElementById('cheatModalStrikeBadge').textContent = `ครั้งที่ ${currentStrikes} / ${MAX_CHEAT_STRIKES}`;
+    document.getElementById('cheatModalReasonText').textContent = reasonLabel;
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('cheatWarningModal')).show();
+  }
+
+  async function syncCheatLogsRealtime() {
+    if (!EXAM_STATE || !CURRENT_STUDENT) return;
+    try {
+      await sb.from('submissions')
+        .update({
+          cheat_count: EXAM_STATE.cheatLogs.length,
+          cheat_logs: EXAM_STATE.cheatLogs,
+          answers: EXAM_STATE.answers
+        })
+        .eq('session_id', EXAM_STATE.session.session_id)
+        .eq('student_id', CURRENT_STUDENT.student_id)
+        .eq('status', 'InProgress');
+    } catch (_) {}
+  }
+
+  async function acknowledgeCheatWarning() {
+    const modal = bootstrap.Modal.getInstance(document.getElementById('cheatWarningModal'));
+    if (modal) modal.hide();
+    if (EXAM_STATE && EXAM_STATE.fullscreenSupported && !document.fullscreenElement) {
+      await requestBrowserFullscreen();
+    }
+  }
+
+  function initAntiCheatListeners() {
+    // 1. ตรวจจับการสลับแท็บหรือพับหน้าจอ (Tab Switch / App Switch)
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden && isExamActive()) {
+        recordCheatViolation('TAB_SWITCH', 'สลับแท็บเบราว์เซอร์หรือสลับไปใช้งานแอปพลิเคชันอื่น');
+      }
+    });
+
+    // 2. ตรวจจับการคลิกออกจากหน้าต่างสอบ (Window Focus Lost)
+    window.addEventListener('blur', () => {
+      if (isExamActive()) {
+        recordCheatViolation('WINDOW_BLUR', 'คลิกออกจากหน้าต่างสอบหรือเปิดโปรแกรมอื่นซ้อนทับ');
+      }
+    });
+
+    // 3. ตรวจจับการออกจากโหมดเต็มหน้าจอ (Fullscreen Exit)
+    const onFsChange = () => {
+      if (!isExamActive()) return;
+      const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+      if (!isFs && EXAM_STATE.fullscreenSupported) {
+        document.getElementById('fullscreenCurtain').classList.remove('hidden');
+        recordCheatViolation('EXIT_FULLSCREEN', 'ออกจากโหมดเต็มหน้าจอ (กด ESC หรือย่อหน้าต่าง)');
+      } else {
+        document.getElementById('fullscreenCurtain').classList.add('hidden');
+      }
+    };
+    document.addEventListener('fullscreenchange', onFsChange);
+    document.addEventListener('webkitfullscreenchange', onFsChange);
+
+    // 4. ตรวจจับการแบ่งครึ่งหน้าจอ (Split-Screen Resize)
+    window.addEventListener('resize', () => {
+      if (!isExamActive() || !EXAM_STATE.initialWidth) return;
+      if (window.innerWidth < EXAM_STATE.initialWidth * 0.72) {
+        recordCheatViolation('SPLIT_SCREEN', 'ย่อขนาดหน้าต่างหรือแบ่งครึ่งหน้าจอ (Split Screen)');
+      }
+    });
+
+    // 5. ป้องกันคลิกขวา และ Copy / Cut / Paste / Drag
+    document.addEventListener('contextmenu', e => {
+      if (isExamActive()) e.preventDefault();
+    });
+    ['copy', 'cut', 'paste', 'dragstart'].forEach(evt => {
+      document.addEventListener(evt, e => {
+        if (isExamActive()) {
+          e.preventDefault();
+          if (evt === 'copy' || evt === 'paste') {
+            recordCheatViolation('COPY_PASTE', 'พยายามคัดลอกหรือวางข้อความระหว่างทำข้อสอบ');
+          }
+        }
+      });
+    });
+
+    // 6. บล็อกคีย์ลัด DevTools, พิมพ์หน้าเว็บ, บันทึกหน้าเว็บ และ PrintScreen
+    document.addEventListener('keydown', e => {
+      if (!isExamActive()) return;
+
+      // อนุญาตคีย์ลัดเปิดเครื่องคิดเลข Alt+C
+      if (e.altKey && (e.key === 'c' || e.key === 'C' || e.key === 'แ')) {
+        e.preventDefault();
+        toggleCalculator();
+        return;
+      }
+
+      const key = e.key.toLowerCase();
+      const isCtrlOrCmd = e.ctrlKey || e.metaKey;
+
+      // PrintScreen
+      if (e.key === 'PrintScreen') {
+        e.preventDefault();
+        const shield = document.getElementById('privacyShield');
+        shield.classList.remove('hidden');
+        setTimeout(() => shield.classList.add('hidden'), 2500);
+        recordCheatViolation('SCREENSHOT_KEY', 'กดปุ่มจับภาพหน้าจอ (PrintScreen)');
+        return;
+      }
+
+      // F12 หรือ Ctrl+Shift+I / J / C (Inspect / DevTools)
+      if (e.key === 'F12' || (isCtrlOrCmd && e.shiftKey && ['i', 'j', 'c', 'k'].includes(key))) {
+        e.preventDefault();
+        recordCheatViolation('DEVTOOLS', 'พยายามเปิดเครื่องมือตรวจสอบโค้ด (Developer Tools)');
+        return;
+      }
+
+      // Ctrl/Cmd + C, V, X, A, U, S, P
+      if (isCtrlOrCmd && ['c', 'v', 'x', 'a', 'u', 's', 'p'].includes(key)) {
+        e.preventDefault();
+        if (key === 'p') recordCheatViolation('PRINT_ATTEMPT', 'พยายามสั่งพิมพ์หน้าข้อสอบ');
+        return;
+      }
+
+      // ปุ่มลูกศรซ้าย-ขวาเปลี่ยนข้อ
+      if (!['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) {
+        if (e.key === 'ArrowLeft') goQuestion(-1);
+        else if (e.key === 'ArrowRight') goQuestion(1);
+      }
+    });
+
+    // 7. เตือนหากนักเรียนพยายามปิดแท็บหรือกดรีเฟรชหน้าเว็บระหว่างทำข้อสอบ
+    window.addEventListener('beforeunload', e => {
+      if (isExamActive()) {
+        e.preventDefault();
+        e.returnValue = '';
+      }
+    });
   }
 
   /* ==================== การแสดงข้อสอบทีละข้อ & การนำทาง ==================== */
@@ -1221,7 +1700,7 @@
     if (idx === total - 1) {
       nextBtn.className = 'btn btn-success px-4 fw-semibold';
       nextBtn.innerHTML = '<i class="bi bi-send-check me-1"></i> ส่งข้อสอบ';
-      nextBtn.onclick = confirmSubmitExam;
+      nextBtn.onclick = openSubmitConfirmModal;
     } else {
       nextBtn.className = 'btn btn-primary px-4 fw-semibold';
       nextBtn.innerHTML = 'ข้อถัดไป <i class="bi bi-arrow-right ms-1"></i>';
@@ -1285,18 +1764,6 @@
     renderQuestionNavGrid();
   }
 
-  document.addEventListener('keydown', e => {
-    if (!EXAM_STATE || document.getElementById('examTakingView').classList.contains('hidden')) return;
-    if (e.altKey && (e.key === 'c' || e.key === 'C' || e.key === 'แ')) {
-      e.preventDefault();
-      toggleCalculator();
-      return;
-    }
-    if (['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
-    if (e.key === 'ArrowLeft') goQuestion(-1);
-    else if (e.key === 'ArrowRight') goQuestion(1);
-  });
-
   /* ==================== ตัวจับเวลาถอยหลัง ==================== */
   function startTimer() {
     stopTimer();
@@ -1322,8 +1789,7 @@
 
       if (remSec <= 0) {
         stopTimer();
-        alert('หมดเวลาทำข้อสอบแล้ว ระบบกำลังส่งกระดาษคำตอบอัตโนมัติ');
-        submitExam(true);
+        submitExam(true, false);
       }
     };
     tick();
@@ -1338,27 +1804,38 @@
   }
 
   /* ==================== ตรวจคะแนนและส่งกระดาษคำตอบ ==================== */
-  function confirmSubmitExam() {
+  function openSubmitConfirmModal() {
     if (!EXAM_STATE || EXAM_STATE.submitting) return;
     const total = EXAM_STATE.questions.length;
     const answered = Object.keys(EXAM_STATE.answers).length;
     const unanswered = total - answered;
     const flaggedCount = EXAM_STATE.flagged.size;
 
-    let msg = `คุณทำข้อสอบไปแล้ว ${answered} จาก ${total} ข้อ`;
-    if (unanswered > 0) msg += `\n⚠️ ยังไม่ได้ตอบอีก ${unanswered} ข้อ`;
-    if (flaggedCount > 0) msg += `\n🚩 มีข้อที่ปักธงทบทวนไว้ ${flaggedCount} ข้อ`;
-    msg += '\n\nยืนยันส่งกระดาษคำตอบใช่หรือไม่? (ส่งแล้วไม่สามารถแก้ไขได้)';
+    let html = `<p class="mb-2">คุณทำข้อสอบไปแล้ว <strong>${answered}</strong> จากทั้งหมด <strong>${total}</strong> ข้อ</p>`;
+    if (unanswered > 0) {
+      html += `<div class="alert alert-warning py-2 px-3 small mb-2"><i class="bi bi-exclamation-circle me-1"></i>ยังไม่ได้ตอบอีก <strong>${unanswered}</strong> ข้อ</div>`;
+    }
+    if (flaggedCount > 0) {
+      html += `<div class="alert alert-info py-2 px-3 small mb-2"><i class="bi bi-flag-fill me-1"></i>มีข้อที่ปักธงทบทวนไว้ <strong>${flaggedCount}</strong> ข้อ</div>`;
+    }
+    html += `<p class="small text-muted mb-0 mt-2">เมื่อยืนยันส่งกระดาษคำตอบแล้ว จะไม่สามารถกลับมาแก้ไขคำตอบได้อีก</p>`;
 
-    if (!confirm(msg)) return;
-    submitExam(false);
+    document.getElementById('submitConfirmBody').innerHTML = html;
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('submitConfirmModal')).show();
   }
 
-  async function submitExam(isLate) {
+  function proceedSubmitFromModal() {
+    const modal = bootstrap.Modal.getInstance(document.getElementById('submitConfirmModal'));
+    if (modal) modal.hide();
+    submitExam(false, false);
+  }
+
+  async function submitExam(isLate, isCheatAutoSubmit) {
     if (!EXAM_STATE || EXAM_STATE.submitting) return;
     EXAM_STATE.submitting = true;
     stopTimer();
     toggleCalculator(false);
+    cleanupExamSecurity();
 
     const st = EXAM_STATE;
     const se = st.session;
@@ -1373,10 +1850,10 @@
 
     const percent = maxScore ? Math.round((score / maxScore) * 10000) / 100 : 0;
     const durationSec = Math.max(1, Math.round((Date.now() - st.startedAtMs) / 1000));
-    const status = isLate ? 'SubmittedLate' : 'Submitted';
+    const status = isCheatAutoSubmit ? 'SubmittedFlagged' : (isLate ? 'SubmittedLate' : 'Submitted');
     const submittedIso = new Date().toISOString();
 
-    const payload = {
+    const basePayload = {
       session_id: se.session_id,
       student_id: CURRENT_STUDENT.student_id,
       answers: st.answers,
@@ -1388,24 +1865,43 @@
       status
     };
 
+    const fullPayload = {
+      ...basePayload,
+      cheat_count: st.cheatLogs.length,
+      cheat_logs: st.cheatLogs
+    };
+
     try {
-      const { data: updatedRows, error: upErr } = await sb.from('submissions')
-        .update(payload)
+      let saveRes = await sb.from('submissions')
+        .update(fullPayload)
         .eq('session_id', se.session_id)
         .eq('student_id', CURRENT_STUDENT.student_id)
         .eq('status', 'InProgress')
         .select();
 
-      if (upErr || !updatedRows || !updatedRows.length) {
-        const { error: insErr } = await sb.from('submissions').insert(payload);
-        if (insErr) throw insErr;
+      // หากตารางยังไม่เพิ่มคอลัมน์ cheat_count/cheat_logs ให้บันทึกด้วย basePayload อัตโนมัติ
+      if (saveRes.error && String(saveRes.error.message || '').includes('column')) {
+        saveRes = await sb.from('submissions')
+          .update(basePayload)
+          .eq('session_id', se.session_id)
+          .eq('student_id', CURRENT_STUDENT.student_id)
+          .eq('status', 'InProgress')
+          .select();
+      }
+
+      if (saveRes.error || !saveRes.data || !saveRes.data.length) {
+        let insRes = await sb.from('submissions').insert(fullPayload);
+        if (insRes.error && String(insRes.error.message || '').includes('column')) {
+          insRes = await sb.from('submissions').insert(basePayload);
+        }
+        if (insRes.error) throw insRes.error;
       }
 
       localStorage.removeItem(st.storageKey);
       const prevAttempts = SUBMISSIONS_CACHE.filter(
         s => s.session_id === se.session_id && String(s.status || '').startsWith('Submitted')
       ).length;
-      renderSubmissionResult(st, score, maxScore, percent, durationSec, prevAttempts + 1, submittedIso);
+      renderSubmissionResult(st, score, maxScore, percent, durationSec, prevAttempts + 1, submittedIso, isCheatAutoSubmit);
       EXAM_STATE = null;
     } catch (err) {
       EXAM_STATE.submitting = false;
@@ -1413,7 +1909,7 @@
     }
   }
 
-  function renderSubmissionResult(st, score, maxScore, percent, durationSec, attemptNo, submittedAtIso) {
+  function renderSubmissionResult(st, score, maxScore, percent, durationSec, attemptNo, submittedAtIso, isCheatAutoSubmit) {
     switchView('examResultView');
     const se = st.session;
     const mins = Math.floor(durationSec / 60);
@@ -1421,17 +1917,25 @@
     const subTimeStr = submittedAtIso
       ? new Date(submittedAtIso).toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short' })
       : '';
+    const cheatCount = (st.cheatLogs || []).length;
 
     let html = `
       <div class="card-modern p-4 p-md-5 text-center mb-4">
-        <div class="brand-orb mb-3" style="background:linear-gradient(135deg,#059669,#10B981);">
-          <i class="bi bi-check-lg"></i>
+        <div class="brand-orb mb-3" style="background:${isCheatAutoSubmit ? 'linear-gradient(135deg,#DC2626,#EF4444)' : 'linear-gradient(135deg,#059669,#10B981)'};">
+          <i class="bi ${isCheatAutoSubmit ? 'bi-shield-exclamation' : 'bi-check-lg'}"></i>
         </div>
-        <h4 class="fw-bold mb-1">บันทึกการส่งข้อสอบเรียบร้อยแล้ว${attemptNo ? ` (ครั้งที่ ${attemptNo})` : ''}</h4>
+        <h4 class="fw-bold mb-1">
+          ${isCheatAutoSubmit ? 'ระบบยุติการสอบและส่งกระดาษคำตอบอัตโนมัติ (ทำผิดกฎครบ 5 ครั้ง)' : `บันทึกการส่งข้อสอบเรียบร้อยแล้ว${attemptNo ? ` (ครั้งที่ ${attemptNo})` : ''}`}
+        </h4>
         <div class="text-muted mb-2">${escHtml(se.title)} · ${escHtml(CURRENT_STUDENT.full_name)}</div>
-        <div class="small text-muted mb-4">
+        <div class="small text-muted mb-3">
           ${subTimeStr ? `ส่งเมื่อ ${escHtml(subTimeStr)} · ` : ''}ใช้เวลาทำข้อสอบ ${mins} นาที ${secs} วินาที
         </div>
+
+        ${cheatCount > 0 ? `
+          <div class="alert alert-warning d-inline-block small py-2 px-3 mb-3">
+            <i class="bi bi-exclamation-triangle-fill me-1"></i> ตรวจพบพฤติกรรมออกจากหน้าจอ/ผิดกฎระหว่างสอบรวม <strong>${cheatCount}</strong> ครั้ง (บันทึกส่งครูผู้สอนแล้ว)
+          </div><br>` : ''}
 
         ${se.show_score ? `
           <div class="d-inline-block bg-light border rounded-4 px-5 py-3">
