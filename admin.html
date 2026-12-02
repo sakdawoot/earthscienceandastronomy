@@ -30,6 +30,7 @@
       --text-muted: #64748B;
       --brand-primary: #2563EB;
       --ui-font: 'IBM Plex Sans Thai', 'Sarabun', sans-serif;
+      --paper-font: 'Sarabun', sans-serif;
       --mono-font: 'JetBrains Mono', monospace;
     }
 
@@ -70,7 +71,7 @@
       min-height: 100vh;
     }
     .sidebar {
-      width: 265px;
+      width: 268px;
       background: var(--sidebar-bg);
       color: #E2E8F0;
       display: flex;
@@ -82,7 +83,7 @@
       z-index: 1030;
     }
     .sidebar-brand {
-      padding: 1.25rem;
+      padding: 1.2rem 1.25rem;
       border-bottom: 1px solid rgba(255, 255, 255, 0.08);
       display: flex;
       align-items: center;
@@ -110,7 +111,7 @@
       display: flex;
       align-items: center;
       gap: 0.7rem;
-      padding: 0.68rem 0.9rem;
+      padding: 0.65rem 0.9rem;
       border: none;
       border-radius: 10px;
       background: transparent;
@@ -118,7 +119,7 @@
       font-size: 0.92rem;
       font-weight: 500;
       text-align: left;
-      margin-bottom: 0.25rem;
+      margin-bottom: 0.22rem;
       transition: all 0.15s ease;
       cursor: pointer;
     }
@@ -157,7 +158,7 @@
     @media (max-width: 991.98px) {
       .sidebar {
         position: fixed;
-        left: -270px;
+        left: -275px;
         transition: left 0.22s ease;
       }
       .sidebar.open { left: 0; }
@@ -193,6 +194,33 @@
       vertical-align: middle;
     }
 
+    /* One-Click Behavior Filter Pills */
+    .behavior-filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+    .beh-pill {
+      border: 1.5px solid #CBD5E1;
+      background: #FFFFFF;
+      color: #334155;
+      border-radius: 999px;
+      padding: 0.38rem 0.9rem;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.14s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+    .beh-pill:hover { border-color: #2563EB; background: #F8FAFC; }
+    .beh-pill.active-all { background: #0F172A; border-color: #0F172A; color: #FFFFFF; }
+    .beh-pill.active-violated { background: #D97706; border-color: #B45309; color: #FFFFFF; }
+    .beh-pill.active-flagged { background: #DC2626; border-color: #B91C1C; color: #FFFFFF; }
+    .beh-pill.active-progress { background: #0284C7; border-color: #0369A1; color: #FFFFFF; }
+    .beh-pill.active-clean { background: #059669; border-color: #047857; color: #FFFFFF; }
+
     /* Timeline for Cheat Logs */
     .cheat-timeline {
       border-left: 3px solid #EF4444;
@@ -219,12 +247,33 @@
       border: 2px solid #FFFFFF;
     }
 
-    /* Print Exam Sheet */
+    /* Exam Paper Print Styling */
+    .exam-paper-sheet {
+      font-family: var(--paper-font);
+      background: #FFFFFF;
+      color: #000000;
+      padding: 2rem 2.25rem;
+      border: 1px solid #CBD5E1;
+      border-radius: 12px;
+      line-height: 1.65;
+    }
+    .paper-header-box {
+      border-bottom: 2px solid #000;
+      padding-bottom: 0.85rem;
+      margin-bottom: 1.25rem;
+    }
+    .paper-q-item {
+      break-inside: avoid;
+      page-break-inside: avoid;
+      margin-bottom: 1.1rem;
+    }
+
     @media print {
       .no-print, .sidebar, .topbar { display: none !important; }
       body { background: #FFFFFF !important; }
       .main-area, .content-pad { padding: 0 !important; margin: 0 !important; }
-      .card-surface { border: none !important; box-shadow: none !important; }
+      .card-surface { border: none !important; box-shadow: none !important; padding: 0 !important; }
+      .exam-paper-sheet { border: none !important; padding: 0 !important; }
     }
   </style>
 </head>
@@ -277,6 +326,9 @@
       <button type="button" class="nav-item-btn" data-tab="tabQuestions" onclick="switchAdminTab('tabQuestions', this)">
         <i class="bi bi-database"></i> คลังข้อสอบ
       </button>
+      <button type="button" class="nav-item-btn" data-tab="tabPrint" onclick="switchAdminTab('tabPrint', this)">
+        <i class="bi bi-printer"></i> จัดชุดข้อสอบ & พิมพ์
+      </button>
       <button type="button" class="nav-item-btn" data-tab="tabStudents" onclick="switchAdminTab('tabStudents', this)">
         <i class="bi bi-people"></i> จัดการนักเรียน
       </button>
@@ -324,12 +376,15 @@
 
       <!-- ==================== TAB 1: แดชบอร์ดภาพรวม ==================== -->
       <section id="tabDashboard">
+        <!-- แถบแจ้งเตือนพฤติกรรมการทุจริตบนแดชบอร์ด -->
+        <div id="dashProctorAlertBanner" class="hidden mb-4"></div>
+
         <div class="row g-3 mb-4">
           <div class="col-sm-6 col-xl-3">
             <div class="kpi-card">
               <div class="small text-muted mb-1">ข้อสอบทั้งหมดในคลัง</div>
               <div class="fs-3 fw-bold text-primary" id="kpiQuestions">0</div>
-              <div class="small text-muted">ครอบคลุมมาตรฐาน ว 3.1 และ ว 3.2</div>
+              <div class="small text-muted" id="kpiIndicatorsSub">ครอบคลุม 68 ตัวชี้วัด (ว 3.1 / ว 3.2)</div>
             </div>
           </div>
           <div class="col-sm-6 col-xl-3">
@@ -350,13 +405,30 @@
             <div class="kpi-card border-danger border-opacity-25 bg-danger bg-opacity-10">
               <div class="small text-danger fw-semibold mb-1"><i class="bi bi-shield-exclamation me-1"></i>แจ้งเตือนพฤติกรรมผิดกฎ</div>
               <div class="fs-3 fw-bold text-danger" id="kpiFlaggedCount">0</div>
-              <div class="small text-danger">
-                <a href="#" class="text-danger fw-semibold text-decoration-underline" onclick="jumpToFlaggedResults();return false;">ตรวจสอบหลักฐานรายบุคคล →</a>
+              <div class="small">
+                <a href="#" class="text-danger fw-semibold text-decoration-underline" onclick="jumpToResultsFilter('VIOLATED');return false;">ตรวจสอบหลักฐานรายบุคคล →</a>
               </div>
             </div>
           </div>
         </div>
 
+        <!-- กราฟสถิติคลังข้อสอบ -->
+        <div class="row g-3 mb-4">
+          <div class="col-lg-7">
+            <div class="card-surface p-4 h-100">
+              <h6 class="fw-bold mb-3"><i class="bi bi-bar-chart text-primary me-2"></i>จำนวนข้อสอบแยกตามระดับชั้นและประเภทวิชา</h6>
+              <div style="height:230px;"><canvas id="chartQuestionsByGrade"></canvas></div>
+            </div>
+          </div>
+          <div class="col-lg-5">
+            <div class="card-surface p-4 h-100">
+              <h6 class="fw-bold mb-3"><i class="bi bi-pie-chart text-primary me-2"></i>สัดส่วนระดับความยากของข้อสอบ</h6>
+              <div style="height:230px;"><canvas id="chartQuestionsByDiff"></canvas></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ลิงก์ระบบสอบนักเรียน -->
         <div class="card-surface p-4 mb-4">
           <h6 class="fw-bold mb-2"><i class="bi bi-link-45deg text-primary me-1"></i>ลิงก์เข้าสู่ระบบสอบสำหรับนักเรียน (student.html)</h6>
           <div class="input-group">
@@ -367,10 +439,11 @@
           </div>
         </div>
 
+        <!-- รายการเฝ้าระวังพฤติกรรมการสอบล่าสุด -->
         <div class="card-surface p-4">
           <div class="d-flex justify-content-between align-items-center mb-3">
-            <h6 class="fw-bold mb-0"><i class="bi bi-exclamation-triangle text-danger me-2"></i>รายการเฝ้าระวังพฤติกรรมการสอบล่าสุด</h6>
-            <button type="button" class="btn btn-sm btn-outline-danger" onclick="jumpToFlaggedResults()">ดูทั้งหมด</button>
+            <h6 class="fw-bold mb-0"><i class="bi bi-exclamation-triangle text-danger me-2"></i>รายการเฝ้าระวังพฤติกรรมการสอบล่าสุด (ขณะสอบ &amp; ส่งแล้ว)</h6>
+            <button type="button" class="btn btn-sm btn-outline-danger" onclick="jumpToResultsFilter('VIOLATED')">ดูทั้งหมด</button>
           </div>
           <div id="dashRecentAlertsContainer"></div>
         </div>
@@ -380,8 +453,11 @@
       <section id="tabQuestions" class="hidden">
         <div class="card-surface p-3 p-md-4 mb-3">
           <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-            <h6 class="fw-bold mb-0"><i class="bi bi-database text-primary me-2"></i>คลังข้อสอบวิชาโลก ดาราศาสตร์ และอวกาศ</h6>
+            <h6 class="fw-bold mb-0"><i class="bi bi-database text-primary me-2"></i>คลังข้อสอบวิชาโลก ดาราศาสตร์ และอวกาศ (<span id="qTotalFilteredBadge">0</span> ข้อ)</h6>
             <div class="d-flex flex-wrap gap-2">
+              <button type="button" id="btnBulkDeleteQ" class="btn btn-outline-danger btn-sm hidden" onclick="bulkDeleteQuestions()">
+                <i class="bi bi-trash me-1"></i> ลบที่เลือก (<span id="qBulkCount">0</span>)
+              </button>
               <button type="button" class="btn btn-outline-secondary btn-sm" onclick="exportQuestionsExcel()">
                 <i class="bi bi-file-earmark-excel me-1"></i> ส่งออก Excel
               </button>
@@ -435,6 +511,7 @@
             <table class="table table-hover table-clean mb-0">
               <thead>
                 <tr>
+                  <th style="width:36px;"><input type="checkbox" class="form-check-input" onchange="toggleSelectAllQuestions(this.checked)"></th>
                   <th>รหัสข้อ</th>
                   <th>ชั้น / ประเภท</th>
                   <th>ตัวชี้วัด</th>
@@ -450,12 +527,73 @@
         </div>
       </section>
 
-      <!-- ==================== TAB 3: จัดการนักเรียน ==================== -->
+      <!-- ==================== TAB 3: จัดชุดข้อสอบ & พิมพ์กระดาษ ==================== -->
+      <section id="tabPrint" class="hidden">
+        <div class="card-surface p-3 p-md-4 mb-3 no-print">
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <h6 class="fw-bold mb-0"><i class="bi bi-printer text-primary me-2"></i>จัดชุดข้อสอบฉบับพิมพ์ (กระดาษ / PDF)</h6>
+            <div class="d-flex flex-wrap gap-2">
+              <button type="button" class="btn btn-outline-primary btn-sm" onclick="autoPickPrintQuestions()">
+                <i class="bi bi-shuffle me-1"></i> สุ่มข้อสอบตามตัวกรอง
+              </button>
+              <button type="button" class="btn btn-primary btn-sm fw-semibold" onclick="window.print()">
+                <i class="bi bi-printer-fill me-1"></i> สั่งพิมพ์ / บันทึกเป็น PDF
+              </button>
+            </div>
+          </div>
+
+          <div class="row g-2 mb-3">
+            <div class="col-md-4">
+              <label class="form-label small fw-semibold mb-1">ชื่อแบบทดสอบบนหัวกระดาษ</label>
+              <input type="text" id="printTitleInput" class="form-control form-control-sm" value="แบบทดสอบวัดผลสัมฤทธิ์ทางการเรียน รายวิชาโลก ดาราศาสตร์ และอวกาศ" oninput="renderPrintableExam()">
+            </div>
+            <div class="col-md-2">
+              <label class="form-label small fw-semibold mb-1">ภาคเรียน/ปีการศึกษา</label>
+              <input type="text" id="printTermInput" class="form-control form-control-sm" value="ภาคเรียนที่ 2 ปีการศึกษา 2569" oninput="renderPrintableExam()">
+            </div>
+            <div class="col-md-2">
+              <label class="form-label small fw-semibold mb-1">ระดับชั้น</label>
+              <select id="printGradeFilter" class="form-select form-select-sm" onchange="renderPrintableExam()">
+                <option value="">ทุกระดับชั้น</option>
+                <option value="ม.4">ม.4</option>
+                <option value="ม.5">ม.5</option>
+                <option value="ม.6">ม.6</option>
+              </select>
+            </div>
+            <div class="col-md-2">
+              <label class="form-label small fw-semibold mb-1">เวลาสอบ (นาที)</label>
+              <input type="number" id="printTimeInput" class="form-control form-control-sm" value="60" oninput="renderPrintableExam()">
+            </div>
+            <div class="col-md-2">
+              <label class="form-label small fw-semibold mb-1">จำนวนข้อที่สุ่ม</label>
+              <input type="number" id="printCountInput" class="form-control form-control-sm" value="20" min="1">
+            </div>
+          </div>
+
+          <div class="d-flex flex-wrap gap-4">
+            <div class="form-check">
+              <input class="form-check-input" type="checkbox" id="printShowKey" onchange="renderPrintableExam()">
+              <label class="form-check-label small fw-semibold text-danger" for="printShowKey">แสดงเฉลยและคำอธิบายท้ายข้อ (ฉบับครูผู้สอน)</label>
+            </div>
+            <div class="form-check">
+              <input class="form-check-input" type="checkbox" id="printShowIndicator" checked onchange="renderPrintableExam()">
+              <label class="form-check-label small fw-semibold" for="printShowIndicator">แสดงรหัสตัวชี้วัดกำกับข้อสอบ</label>
+            </div>
+          </div>
+        </div>
+
+        <div id="printableExamArea" class="exam-paper-sheet"></div>
+      </section>
+
+      <!-- ==================== TAB 4: จัดการนักเรียน ==================== -->
       <section id="tabStudents" class="hidden">
         <div class="card-surface p-3 p-md-4 mb-3">
           <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-            <h6 class="fw-bold mb-0"><i class="bi bi-people text-primary me-2"></i>รายชื่อนักเรียนที่มีสิทธิ์เข้าสอบ</h6>
+            <h6 class="fw-bold mb-0"><i class="bi bi-people text-primary me-2"></i>รายชื่อนักเรียนที่มีสิทธิ์เข้าสอบ (<span id="stTotalFilteredBadge">0</span> คน)</h6>
             <div class="d-flex flex-wrap gap-2">
+              <button type="button" id="btnBulkDeleteSt" class="btn btn-outline-danger btn-sm hidden" onclick="bulkDeleteStudents()">
+                <i class="bi bi-trash me-1"></i> ลบที่เลือก (<span id="stBulkCount">0</span>)
+              </button>
               <button type="button" class="btn btn-outline-secondary btn-sm" onclick="downloadStudentTemplate()">
                 <i class="bi bi-download me-1"></i> ไฟล์ตัวอย่าง Excel
               </button>
@@ -492,6 +630,7 @@
             <table class="table table-hover table-clean mb-0">
               <thead>
                 <tr>
+                  <th style="width:36px;"><input type="checkbox" class="form-check-input" onchange="toggleSelectAllStudents(this.checked)"></th>
                   <th>รหัสนักเรียน</th>
                   <th>ชื่อ - นามสกุล</th>
                   <th class="text-center">ชั้น / ห้อง</th>
@@ -507,7 +646,7 @@
         </div>
       </section>
 
-      <!-- ==================== TAB 4: จัดการรอบสอบออนไลน์ ==================== -->
+      <!-- ==================== TAB 5: จัดการรอบสอบออนไลน์ ==================== -->
       <section id="tabSessions" class="hidden">
         <div class="card-surface p-3 p-md-4 mb-3">
           <div class="row g-2 align-items-end">
@@ -529,56 +668,75 @@
         <div id="sessionsListContainer" class="row g-3"></div>
       </section>
 
-      <!-- ==================== TAB 5: ตรวจผลสอบและหลักฐานการทุจริต ==================== -->
+      <!-- ==================== TAB 6: ตรวจผลสอบและหลักฐานการทุจริต ==================== -->
       <section id="tabResults" class="hidden">
+        <!-- แถบแจ้งเตือนบนแท็บตรวจผลสอบ -->
+        <div id="resultsProctorAlertBanner" class="hidden mb-3"></div>
+
         <div class="card-surface p-3 p-md-4 mb-3">
           <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
             <div>
-              <h6 class="fw-bold mb-0"><i class="bi bi-shield-check text-primary me-2"></i>ตรวจคะแนนสอบและบันทึกพฤติกรรมการทุจริต</h6>
-              <div class="small text-muted">ตรวจสอบการสลับแท็บ ออกจากเต็มหน้าจอ แบ่งครึ่งหน้าจอ คัดลอกข้อความ และบังคับส่งอัตโนมัติ</div>
+              <h6 class="fw-bold mb-0"><i class="bi bi-shield-check text-primary me-2"></i>ตรวจคะแนนสอบและเฝ้าระวังพฤติกรรมการทุจริต (ขณะสอบ &amp; ส่งแล้ว)</h6>
+              <div class="small text-muted">ตรวจสอบการสลับแท็บ ออกจากเต็มหน้าจอ แบ่งครึ่งหน้าจอ คัดลอกข้อความ และดูหลักฐานรายบุคคล</div>
             </div>
-            <div class="d-flex gap-2">
+            <div class="d-flex flex-wrap align-items-center gap-2">
+              <div class="form-check form-switch mb-0 me-2">
+                <input class="form-check-input" type="checkbox" id="liveMonitorSwitch" onchange="toggleLiveMonitor(this.checked)">
+                <label class="form-check-label small fw-semibold text-primary" for="liveMonitorSwitch">อัปเดตสดทุก 15 วิ.</label>
+              </div>
               <button type="button" class="btn btn-outline-primary btn-sm" onclick="reloadSubmissionsOnly()">
-                <i class="bi bi-arrow-clockwise me-1"></i> อัปเดตสถานะสด
+                <i class="bi bi-arrow-clockwise me-1"></i> รีเฟรชทันที
               </button>
               <button type="button" class="btn btn-success btn-sm" onclick="exportResultsExcel()">
-                <i class="bi bi-file-earmark-excel me-1"></i> ส่งออกคะแนน & รายงานทุจริต
+                <i class="bi bi-file-earmark-excel me-1"></i> ส่งออกคะแนน &amp; ทุจริต
               </button>
             </div>
           </div>
 
-          <div class="row g-2">
-            <div class="col-md-4">
+          <div class="row g-2 mb-3">
+            <div class="col-md-5">
               <label class="form-label small fw-semibold mb-1">เลือกรอบการสอบ</label>
               <select id="resSessionSelect" class="form-select form-select-sm" onchange="renderResultsView()"></select>
             </div>
-            <div class="col-md-2">
+            <div class="col-md-3">
               <label class="form-label small fw-semibold mb-1">ห้องเรียน</label>
               <select id="resRoomFilter" class="form-select form-select-sm" onchange="renderResultsView()">
                 <option value="">ทุกห้อง</option>
               </select>
             </div>
-            <div class="col-md-3">
-              <label class="form-label small fw-semibold mb-1">กรองพฤติกรรมการสอบ</label>
-              <select id="resCheatFilter" class="form-select form-select-sm" onchange="renderResultsView()">
-                <option value="ALL">แสดงผู้เข้าสอบทั้งหมด</option>
-                <option value="VIOLATED">เฉพาะผู้ที่พบพฤติกรรมผิดกฎ (&gt; 0 ครั้ง)</option>
-                <option value="FLAGGED">เฉพาะผู้ที่ถูกบังคับส่งอัตโนมัติ (5/5)</option>
-                <option value="IN_PROGRESS">กำลังทำข้อสอบอยู่ (InProgress)</option>
-                <option value="CLEAN">ปกติ (ไม่พบพฤติกรรมผิดกฎ)</option>
-              </select>
-            </div>
-            <div class="col-md-3">
+            <div class="col-md-4">
               <label class="form-label small fw-semibold mb-1">ค้นหานักเรียน</label>
-              <input type="text" id="resSearchInput" class="form-control form-control-sm" placeholder="รหัส หรือ ชื่อนักเรียน..." oninput="renderResultsView()">
+              <input type="text" id="resSearchInput" class="form-control form-control-sm" placeholder="รหัสนักเรียน หรือ ชื่อ-สกุล..." oninput="renderResultsView()">
+            </div>
+          </div>
+
+          <!-- ตัวกรองพฤติกรรมการสอบแบบคลิกเดียว -->
+          <div>
+            <div class="small fw-semibold text-muted mb-2">ตัวกรองพฤติกรรมการสอบ (คลิกเพื่อกรองทันที):</div>
+            <div class="behavior-filter-bar" id="behaviorFilterPills">
+              <button type="button" class="beh-pill active-all" data-filter="ALL" onclick="setBehaviorFilter('ALL')">
+                ทั้งหมด (<span id="cntPillAll">0</span>)
+              </button>
+              <button type="button" class="beh-pill" data-filter="VIOLATED" onclick="setBehaviorFilter('VIOLATED')">
+                <i class="bi bi-exclamation-triangle-fill text-warning"></i> ผู้ที่พบพฤติกรรมผิดกฎ (&gt; 0 ครั้ง) (<span id="cntPillViolated">0</span>)
+              </button>
+              <button type="button" class="beh-pill" data-filter="FLAGGED" onclick="setBehaviorFilter('FLAGGED')">
+                <i class="bi bi-exclamation-octagon-fill text-danger"></i> ผู้ที่ถูกบังคับส่งอัตโนมัติ (ครบ 5 ครั้ง) (<span id="cntPillFlagged">0</span>)
+              </button>
+              <button type="button" class="beh-pill" data-filter="IN_PROGRESS" onclick="setBehaviorFilter('IN_PROGRESS')">
+                <i class="bi bi-hourglass-split text-info"></i> กำลังทำข้อสอบอยู่ (<span id="cntPillProgress">0</span>)
+              </button>
+              <button type="button" class="beh-pill" data-filter="CLEAN" onclick="setBehaviorFilter('CLEAN')">
+                <i class="bi bi-check-circle-fill text-success"></i> ปกติ (0 ครั้ง) (<span id="cntPillClean">0</span>)
+              </button>
             </div>
           </div>
         </div>
 
-        <!-- สรุปสถิติรอบสอบ & การเฝ้าระวัง -->
+        <!-- สรุปสถิติรอบสอบ -->
         <div class="row g-3 mb-3" id="resSummaryCards"></div>
 
-        <!-- ตารางผลสอบและปุ่มดูหลักฐาน -->
+        <!-- ตารางผลสอบและปุ่มดูหลักฐานรายบุคคล -->
         <div class="card-surface overflow-hidden">
           <div class="table-responsive">
             <table class="table table-hover table-clean mb-0">
@@ -592,7 +750,7 @@
                   <th class="text-center">เวลาที่ใช้</th>
                   <th class="text-center">พฤติกรรม / ผิดกฎ</th>
                   <th class="text-center">สถานะ</th>
-                  <th class="text-end">หลักฐาน & จัดการ</th>
+                  <th class="text-end">หลักฐาน &amp; จัดการรายบุคคล</th>
                 </tr>
               </thead>
               <tbody id="resultsTableBody"></tbody>
@@ -601,7 +759,7 @@
         </div>
       </section>
 
-      <!-- ==================== TAB 6: วิเคราะห์คุณภาพข้อสอบ (p, r) ==================== -->
+      <!-- ==================== TAB 7: วิเคราะห์คุณภาพข้อสอบ (p, r) ==================== -->
       <section id="tabAnalysis" class="hidden">
         <div class="card-surface p-3 p-md-4 mb-3">
           <div class="row g-2 align-items-end">
@@ -610,7 +768,7 @@
               <select id="anaSessionSelect" class="form-select form-select-sm" onchange="renderItemAnalysis()"></select>
             </div>
             <div class="col-md-6 small text-muted">
-              คำนวณค่าความยากง่าย ($p$) และค่าอำนาจจำแนก ($r$ แบบเทคนิคกลุ่มสูง-ต่ำ 27%) จากกระดาษคำตอบที่ส่งแล้วทั้งหมด
+              คำนวณค่าความยากง่าย ($p$) และค่าอำนาจจำแนก ($r$ แบบเทคนิคกลุ่มสูง-ต่ำ 27%) พร้อมสัดส่วนผู้เลือกแต่ละตัวเลือก
             </div>
           </div>
         </div>
@@ -635,7 +793,7 @@
         </div>
       </section>
 
-      <!-- ==================== TAB 7: ตั้งค่าระบบและหลักสูตร ==================== -->
+      <!-- ==================== TAB 8: ตั้งค่าระบบและหลักสูตร ==================== -->
       <section id="tabSettings" class="hidden">
         <div class="row g-4">
           <div class="col-lg-6">
@@ -673,7 +831,7 @@
               <p class="small text-muted">
                 ปัจจุบันมีข้อมูลตัวชี้วัดในฐานข้อมูล <strong id="curriculumCountText">0</strong> รายการ (มาตรฐาน ว 3.1 และ ว 3.2 ระดับชั้น ม.4–ม.6)
               </p>
-              <div class="table-responsive border rounded-3" style="max-height:320px;">
+              <div class="table-responsive border rounded-3" style="max-height:340px;">
                 <table class="table table-sm table-clean mb-0">
                   <thead>
                     <tr>
@@ -755,13 +913,14 @@
 
           <div class="mb-3">
             <label class="form-label small fw-semibold">คำถาม (รองรับสมการ LaTeX เช่น <code>$F = \frac{GMm}{r^2}$</code>)</label>
-            <textarea id="qTextInput" class="form-control" rows="3" required></textarea>
+            <textarea id="qTextInput" class="form-control" rows="3" required oninput="previewQuestionMath()"></textarea>
+            <div id="qMathLivePreview" class="small text-muted bg-light border rounded-2 px-3 py-2 mt-2 hidden"></div>
             <div class="mt-2 d-flex align-items-center gap-2">
-              <label class="btn btn-outline-secondary btn-sm mb-0">
-                <i class="bi bi-image me-1"></i> แนบรูปภาพประกอบโจทย์
+              <label class="btn btn-outline-secondary btn-sm mb-0 text-nowrap">
+                <i class="bi bi-image me-1"></i> แนบภาพโจทย์
                 <input type="file" accept="image/*" class="hidden" onchange="uploadAssetImage(event, 'qImgInput', 'qImgPreview')">
               </label>
-              <input type="text" id="qImgInput" class="form-control form-control-sm" placeholder="หรือวาง URL รูปภาพ">
+              <input type="text" id="qImgInput" class="form-control form-control-sm" placeholder="หรือวาง URL รูปภาพประกอบโจทย์">
             </div>
             <img id="qImgPreview" src="" class="mt-2 rounded border" style="max-height:120px;display:none;">
           </div>
@@ -769,23 +928,43 @@
           <div class="row g-2 mb-3">
             <div class="col-md-6">
               <label class="form-label small fw-semibold">ตัวเลือกที่ 1</label>
-              <input type="text" id="qChoice1" class="form-control form-control-sm" required>
+              <input type="text" id="qChoice1" class="form-control form-control-sm mb-1" required>
+              <div class="input-group input-group-sm">
+                <label class="btn btn-outline-secondary btn-sm mb-0"><i class="bi bi-image"></i><input type="file" accept="image/*" class="hidden" onchange="uploadAssetImage(event, 'qChoice1Img')"></label>
+                <input type="text" id="qChoice1Img" class="form-control" placeholder="URL รูปภาพตัวเลือก 1 (ถ้ามี)">
+              </div>
             </div>
             <div class="col-md-6">
               <label class="form-label small fw-semibold">ตัวเลือกที่ 2</label>
-              <input type="text" id="qChoice2" class="form-control form-control-sm" required>
+              <input type="text" id="qChoice2" class="form-control form-control-sm mb-1" required>
+              <div class="input-group input-group-sm">
+                <label class="btn btn-outline-secondary btn-sm mb-0"><i class="bi bi-image"></i><input type="file" accept="image/*" class="hidden" onchange="uploadAssetImage(event, 'qChoice2Img')"></label>
+                <input type="text" id="qChoice2Img" class="form-control" placeholder="URL รูปภาพตัวเลือก 2 (ถ้ามี)">
+              </div>
             </div>
             <div class="col-md-6">
               <label class="form-label small fw-semibold">ตัวเลือกที่ 3</label>
-              <input type="text" id="qChoice3" class="form-control form-control-sm" required>
+              <input type="text" id="qChoice3" class="form-control form-control-sm mb-1" required>
+              <div class="input-group input-group-sm">
+                <label class="btn btn-outline-secondary btn-sm mb-0"><i class="bi bi-image"></i><input type="file" accept="image/*" class="hidden" onchange="uploadAssetImage(event, 'qChoice3Img')"></label>
+                <input type="text" id="qChoice3Img" class="form-control" placeholder="URL รูปภาพตัวเลือก 3 (ถ้ามี)">
+              </div>
             </div>
             <div class="col-md-6">
               <label class="form-label small fw-semibold">ตัวเลือกที่ 4</label>
-              <input type="text" id="qChoice4" class="form-control form-control-sm" required>
+              <input type="text" id="qChoice4" class="form-control form-control-sm mb-1" required>
+              <div class="input-group input-group-sm">
+                <label class="btn btn-outline-secondary btn-sm mb-0"><i class="bi bi-image"></i><input type="file" accept="image/*" class="hidden" onchange="uploadAssetImage(event, 'qChoice4Img')"></label>
+                <input type="text" id="qChoice4Img" class="form-control" placeholder="URL รูปภาพตัวเลือก 4 (ถ้ามี)">
+              </div>
             </div>
             <div class="col-md-6">
-              <label class="form-label small fw-semibold">ตัวเลือกที่ 5 <span class="text-muted fw-normal">(เว้นว่างได้หากมี 4 ตัวเลือก)</span></label>
-              <input type="text" id="qChoice5" class="form-control form-control-sm">
+              <label class="form-label small fw-semibold">ตัวเลือกที่ 5 <span class="text-muted fw-normal">(เว้นว่างได้)</span></label>
+              <input type="text" id="qChoice5" class="form-control form-control-sm mb-1">
+              <div class="input-group input-group-sm">
+                <label class="btn btn-outline-secondary btn-sm mb-0"><i class="bi bi-image"></i><input type="file" accept="image/*" class="hidden" onchange="uploadAssetImage(event, 'qChoice5Img')"></label>
+                <input type="text" id="qChoice5Img" class="form-control" placeholder="URL รูปภาพตัวเลือก 5 (ถ้ามี)">
+              </div>
             </div>
             <div class="col-md-6">
               <label class="form-label small fw-semibold text-success">เฉลยที่ถูกต้อง</label>
@@ -941,7 +1120,6 @@
             </div>
           </div>
 
-          <!-- เลือกข้อสอบเข้าชุดสอบ -->
           <div class="border rounded-3 p-3">
             <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
               <div class="fw-bold small">เลือกข้อสอบเข้าชุดสอบ (เลือกแล้ว <span id="seSelectedQCount" class="text-primary">0</span> ข้อ)</div>
@@ -1023,6 +1201,13 @@
   let SUBMISSIONS_LIST = [];
   let APP_SETTINGS = {};
   let SESSION_SELECTED_Q_IDS = new Set();
+  let SELECTED_Q_BULK = new Set();
+  let SELECTED_ST_BULK = new Set();
+  let PRINT_QUESTIONS_CACHE = [];
+  let CURRENT_BEHAVIOR_FILTER = 'ALL';
+  let LIVE_MONITOR_TIMER = null;
+  let CHART_GRADE_INSTANCE = null;
+  let CHART_DIFF_INSTANCE = null;
 
   const CHEAT_CODE_LABELS = {
     TAB_SWITCH: 'สลับแท็บเบราว์เซอร์ / สลับไปแอปอื่น',
@@ -1128,6 +1313,7 @@
   }
 
   async function handleAdminLogout() {
+    clearInterval(LIVE_MONITOR_TIMER);
     await sb.auth.signOut();
     document.getElementById('adminAppView').classList.add('hidden');
     document.getElementById('adminLoginView').classList.remove('hidden');
@@ -1141,7 +1327,7 @@
   }
 
   function switchAdminTab(tabId, btnEl) {
-    ['tabDashboard', 'tabQuestions', 'tabStudents', 'tabSessions', 'tabResults', 'tabAnalysis', 'tabSettings']
+    ['tabDashboard', 'tabQuestions', 'tabPrint', 'tabStudents', 'tabSessions', 'tabResults', 'tabAnalysis', 'tabSettings']
       .forEach(id => document.getElementById(id).classList.toggle('hidden', id !== tabId));
 
     document.querySelectorAll('.nav-item-btn').forEach(b => b.classList.remove('active'));
@@ -1151,15 +1337,24 @@
     }
     document.getElementById('appSidebar').classList.remove('open');
 
+    if (tabId === 'tabPrint' && !PRINT_QUESTIONS_CACHE.length) autoPickPrintQuestions();
     if (tabId === 'tabResults') renderResultsView();
     if (tabId === 'tabAnalysis') renderItemAnalysis();
   }
 
-  function jumpToFlaggedResults() {
+  function jumpToResultsFilter(filterKey, sessionId) {
     const btn = document.querySelector('[data-tab="tabResults"]');
     switchAdminTab('tabResults', btn);
-    document.getElementById('resCheatFilter').value = 'VIOLATED';
-    renderResultsView();
+    if (sessionId) document.getElementById('resSessionSelect').value = sessionId;
+    setBehaviorFilter(filterKey);
+  }
+
+  function toggleLiveMonitor(enabled) {
+    clearInterval(LIVE_MONITOR_TIMER);
+    if (enabled) {
+      reloadSubmissionsOnly();
+      LIVE_MONITOR_TIMER = setInterval(reloadSubmissionsOnly, 15000);
+    }
   }
 
   /* ==================== โหลดข้อมูลทั้งหมดจาก Supabase ==================== */
@@ -1170,7 +1365,7 @@
         sb.from('questions').select('*').order('created_at', { ascending: false }),
         sb.from('students').select('*').order('grade_level', { ascending: true }).order('room', { ascending: true }).order('class_no', { ascending: true }),
         sb.from('exam_sessions').select('*').order('created_at', { ascending: false }),
-        sb.from('submissions').select('*').order('submitted_at', { ascending: false }),
+        sb.from('submissions').select('*').order('started_at', { ascending: false }),
         sb.from('app_settings').select('*').eq('id', 1).maybeSingle()
       ]);
 
@@ -1196,16 +1391,17 @@
   }
 
   async function reloadSubmissionsOnly() {
-    const { data, error } = await sb.from('submissions').select('*').order('submitted_at', { ascending: false });
-    if (error) return alert('อัปเดตไม่สำเร็จ: ' + error.message);
+    const { data, error } = await sb.from('submissions').select('*').order('started_at', { ascending: false });
+    if (error) return;
     SUBMISSIONS_LIST = data || [];
     renderDashboard();
     renderResultsView();
   }
 
-  /* ==================== Dashboard & Anti-Cheat Alerts ==================== */
+  /* ==================== Dashboard, Charts & Proctoring Alerts ==================== */
   function renderDashboard() {
     document.getElementById('kpiQuestions').textContent = QUESTIONS_LIST.length;
+    document.getElementById('kpiIndicatorsSub').textContent = `ครอบคลุม ${CURRICULUM_LIST.length} ตัวชี้วัด (ว 3.1 / ว 3.2)`;
     document.getElementById('kpiStudents').textContent = STUDENTS_LIST.length;
 
     const openCount = SESSIONS_LIST.filter(s => s.status === 'Open').length;
@@ -1214,11 +1410,40 @@
     document.getElementById('kpiTotalSubmissions').textContent = `ส่งกระดาษคำตอบแล้ว ${submittedList.length} ครั้ง`;
 
     const flaggedSubs = SUBMISSIONS_LIST.filter(s => (Number(s.cheat_count) || 0) > 0 || s.status === 'SubmittedFlagged');
+    const activeViolated = flaggedSubs.filter(s => s.status === 'InProgress');
+    const autoSubmittedCount = SUBMISSIONS_LIST.filter(s => s.status === 'SubmittedFlagged').length;
+
     document.getElementById('kpiFlaggedCount').textContent = flaggedSubs.length;
 
     const badge = document.getElementById('sidebarFlagBadge');
     badge.textContent = flaggedSubs.length;
     badge.classList.toggle('hidden', flaggedSubs.length === 0);
+
+    // แถบแจ้งเตือนบนแดชบอร์ด
+    const dashBanner = document.getElementById('dashProctorAlertBanner');
+    if (flaggedSubs.length > 0) {
+      dashBanner.classList.remove('hidden');
+      dashBanner.innerHTML = `
+        <div class="alert alert-danger border-danger shadow-sm d-flex flex-wrap justify-content-between align-items-center gap-2 mb-0 rounded-4">
+          <div class="d-flex align-items-center gap-2">
+            <i class="bi bi-shield-exclamation fs-4"></i>
+            <div>
+              <strong>แจ้งเตือนระบบเฝ้าระวังการสอบ:</strong> พบผู้เข้าสอบมีพฤติกรรมผิดกฎรวม <strong>${flaggedSubs.length} รายการ</strong>
+              ${activeViolated.length > 0 ? `<span class="badge bg-warning text-dark ms-1">กำลังทำข้อสอบอยู่ ${activeViolated.length} คน</span>` : ''}
+              ${autoSubmittedCount > 0 ? `<span class="badge bg-danger ms-1">ถูกบังคับส่งอัตโนมัติ (ครบ 5 ครั้ง) ${autoSubmittedCount} คน</span>` : ''}
+            </div>
+          </div>
+          <div class="d-flex gap-2">
+            <button type="button" class="btn btn-danger btn-sm fw-semibold" onclick="jumpToResultsFilter('VIOLATED')">
+              <i class="bi bi-search me-1"></i>ตรวจสอบหลักฐานทันที
+            </button>
+          </div>
+        </div>`;
+    } else {
+      dashBanner.classList.add('hidden');
+    }
+
+    renderDashboardCharts();
 
     const stMap = new Map(STUDENTS_LIST.map(s => [s.student_id, s]));
     const seMap = new Map(SESSIONS_LIST.map(s => [s.session_id, s]));
@@ -1240,6 +1465,7 @@
               <th>นักเรียน</th>
               <th>ชั้น/ห้อง</th>
               <th>รอบการสอบ</th>
+              <th class="text-center">สถานะการสอบ</th>
               <th class="text-center">จำนวนครั้งผิดกฎ</th>
               <th>พฤติกรรมล่าสุด</th>
               <th class="text-end">หลักฐาน</th>
@@ -1253,6 +1479,12 @@
               const lastLog = logs.length ? logs[logs.length - 1] : null;
               const cnt = Number(sub.cheat_count) || logs.length;
 
+              const stPill = sub.status === 'InProgress'
+                ? '<span class="badge bg-info text-dark">กำลังทำข้อสอบ</span>'
+                : (sub.status === 'SubmittedFlagged'
+                    ? '<span class="badge bg-danger">บังคับส่ง (ครบ 5)</span>'
+                    : '<span class="badge bg-secondary">ส่งแล้ว</span>');
+
               return `
                 <tr>
                   <td>
@@ -1261,13 +1493,14 @@
                   </td>
                   <td>${escHtml(st.grade_level)}/${escHtml(st.room)}</td>
                   <td class="small">${escHtml(se.title)}</td>
+                  <td class="text-center">${stPill}</td>
                   <td class="text-center">
                     <span class="badge ${cnt >= 5 ? 'bg-danger' : 'bg-warning text-dark'}">${cnt} / 5 ครั้ง</span>
                   </td>
                   <td class="small text-danger">${lastLog ? escHtml(lastLog.reason || lastLog.code) : '-'}</td>
                   <td class="text-end">
-                    <button type="button" class="btn btn-sm btn-outline-danger" onclick="openCheatEvidenceModal('${sub.id}')">
-                      <i class="bi bi-search me-1"></i>ดูหลักฐาน
+                    <button type="button" class="btn btn-sm btn-danger" onclick="openCheatEvidenceModal('${sub.id}')">
+                      <i class="bi bi-shield-exclamation me-1"></i>ดูหลักฐาน
                     </button>
                   </td>
                 </tr>`;
@@ -1275,6 +1508,56 @@
           </tbody>
         </table>
       </div>`;
+  }
+
+  function renderDashboardCharts() {
+    const grades = ['ม.4', 'ม.5', 'ม.6'];
+    const basicCounts = grades.map(g => QUESTIONS_LIST.filter(q => normGrade(q.grade_level) === g && normCourse(q.course_type) === 'พื้นฐาน').length);
+    const extraCounts = grades.map(g => QUESTIONS_LIST.filter(q => normGrade(q.grade_level) === g && normCourse(q.course_type) === 'เพิ่มเติม').length);
+
+    const ctxGrade = document.getElementById('chartQuestionsByGrade');
+    if (ctxGrade) {
+      if (CHART_GRADE_INSTANCE) CHART_GRADE_INSTANCE.destroy();
+      CHART_GRADE_INSTANCE = new Chart(ctxGrade, {
+        type: 'bar',
+        data: {
+          labels: grades,
+          datasets: [
+            { label: 'รายวิชาพื้นฐาน', data: basicCounts, backgroundColor: '#2563EB', borderRadius: 6 },
+            { label: 'รายวิชาเพิ่มเติม', data: extraCounts, backgroundColor: '#0EA5E9', borderRadius: 6 }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { position: 'bottom' } },
+          scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
+        }
+      });
+    }
+
+    const diffLabels = ['ง่าย', 'กลาง', 'ยาก'];
+    const diffCounts = diffLabels.map(d => QUESTIONS_LIST.filter(q => (q.difficulty || 'กลาง') === d).length);
+    const ctxDiff = document.getElementById('chartQuestionsByDiff');
+    if (ctxDiff) {
+      if (CHART_DIFF_INSTANCE) CHART_DIFF_INSTANCE.destroy();
+      CHART_DIFF_INSTANCE = new Chart(ctxDiff, {
+        type: 'doughnut',
+        data: {
+          labels: diffLabels,
+          datasets: [{
+            data: diffCounts,
+            backgroundColor: ['#10B981', '#3B82F6', '#F59E0B'],
+            borderWidth: 2
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { position: 'bottom' } }
+        }
+      });
+    }
   }
 
   /* ==================== TAB 2: คลังข้อสอบ ==================== */
@@ -1311,31 +1594,66 @@
       return true;
     });
 
+    document.getElementById('qTotalFilteredBadge').textContent = filtered.length;
     const tbody = document.getElementById('questionsTableBody');
     if (!filtered.length) {
-      tbody.innerHTML = '<tr><td colspan="7" class="text-center py-4 text-muted">ไม่พบข้อสอบตามเงื่อนไขที่เลือก</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="8" class="text-center py-4 text-muted">ไม่พบข้อสอบตามเงื่อนไขที่เลือก</td></tr>';
       return;
     }
 
-    tbody.innerHTML = filtered.map(q => `
-      <tr>
-        <td class="fw-semibold small">${escHtml(q.question_id)}</td>
-        <td class="small">${escHtml(q.grade_level)} · ${escHtml(normCourse(q.course_type))}</td>
-        <td class="small"><span class="badge bg-light text-dark border">${escHtml(q.indicator_code || '-')}</span></td>
-        <td>
-          <div>${formatMathText(q.question_text)}</div>
-          ${q.question_img ? '<span class="badge bg-info bg-opacity-10 text-info border border-info mt-1"><i class="bi bi-image me-1"></i>มีภาพประกอบ</span>' : ''}
-        </td>
-        <td class="text-center small">${escHtml(q.bloom_level || '-')} / ${escHtml(q.difficulty || '-')}</td>
-        <td class="text-center fw-bold text-success">ข้อ ${escHtml(q.correct_answer)}</td>
-        <td class="text-end text-nowrap">
-          <button type="button" class="btn btn-sm btn-outline-primary" onclick="openQuestionModal('${escHtml(q.question_id)}')"><i class="bi bi-pencil"></i></button>
-          <button type="button" class="btn btn-sm btn-outline-danger" onclick="deleteQuestion('${escHtml(q.question_id)}')"><i class="bi bi-trash"></i></button>
-        </td>
-      </tr>
-    `).join('');
+    tbody.innerHTML = filtered.map(q => {
+      const checked = SELECTED_Q_BULK.has(q.question_id) ? 'checked' : '';
+      return `
+        <tr>
+          <td><input type="checkbox" class="form-check-input q-bulk-chk" value="${escHtml(q.question_id)}" ${checked} onchange="toggleQBulk('${escHtml(q.question_id)}', this.checked)"></td>
+          <td class="fw-semibold small">${escHtml(q.question_id)}</td>
+          <td class="small">${escHtml(q.grade_level)} · ${escHtml(normCourse(q.course_type))}</td>
+          <td class="small"><span class="badge bg-light text-dark border">${escHtml(q.indicator_code || '-')}</span></td>
+          <td>
+            <div>${formatMathText(q.question_text)}</div>
+            ${q.question_img ? '<span class="badge bg-info bg-opacity-10 text-info border border-info mt-1"><i class="bi bi-image me-1"></i>มีภาพประกอบ</span>' : ''}
+          </td>
+          <td class="text-center small">${escHtml(q.bloom_level || '-')} / ${escHtml(q.difficulty || '-')}</td>
+          <td class="text-center fw-bold text-success">ข้อ ${escHtml(q.correct_answer)}</td>
+          <td class="text-end text-nowrap">
+            <button type="button" class="btn btn-sm btn-outline-primary" onclick="openQuestionModal('${escHtml(q.question_id)}')"><i class="bi bi-pencil"></i></button>
+            <button type="button" class="btn btn-sm btn-outline-danger" onclick="deleteQuestion('${escHtml(q.question_id)}')"><i class="bi bi-trash"></i></button>
+          </td>
+        </tr>`;
+    }).join('');
 
     typesetMath([tbody]);
+  }
+
+  function toggleQBulk(qId, checked) {
+    if (checked) SELECTED_Q_BULK.add(qId);
+    else SELECTED_Q_BULK.delete(qId);
+    updateBulkQBar();
+  }
+
+  function toggleSelectAllQuestions(checked) {
+    document.querySelectorAll('.q-bulk-chk').forEach(chk => {
+      chk.checked = checked;
+      if (checked) SELECTED_Q_BULK.add(chk.value);
+      else SELECTED_Q_BULK.delete(chk.value);
+    });
+    updateBulkQBar();
+  }
+
+  function updateBulkQBar() {
+    const btn = document.getElementById('btnBulkDeleteQ');
+    document.getElementById('qBulkCount').textContent = SELECTED_Q_BULK.size;
+    btn.classList.toggle('hidden', SELECTED_Q_BULK.size === 0);
+  }
+
+  async function bulkDeleteQuestions() {
+    if (!SELECTED_Q_BULK.size) return;
+    if (!confirm(`ยืนยันลบข้อสอบที่เลือกทั้งหมด ${SELECTED_Q_BULK.size} ข้อ ใช่หรือไม่?`)) return;
+    const { error } = await sb.from('questions').delete().in('question_id', Array.from(SELECTED_Q_BULK));
+    if (error) return alert('ลบไม่สำเร็จ: ' + error.message);
+    SELECTED_Q_BULK.clear();
+    updateBulkQBar();
+    await reloadAllData();
   }
 
   function updateModalIndicators(selectedCode) {
@@ -1352,6 +1670,18 @@
       `<option value="${escHtml(item.code)}">${escHtml(item.code)} : ${escHtml(item.description)}</option>`
     ).join('');
     if (selectedCode) sel.value = selectedCode;
+  }
+
+  function previewQuestionMath() {
+    const txt = document.getElementById('qTextInput').value.trim();
+    const box = document.getElementById('qMathLivePreview');
+    if (!txt || !txt.includes('$')) {
+      box.classList.add('hidden');
+      return;
+    }
+    box.classList.remove('hidden');
+    box.innerHTML = '<strong>ตัวอย่างสมการ:</strong> ' + formatMathText(txt);
+    typesetMath([box]);
   }
 
   function openQuestionModal(qId) {
@@ -1371,6 +1701,7 @@
     document.getElementById('qDiffInput').value = q?.difficulty || 'กลาง';
     document.getElementById('qTextInput').value = q?.question_text || '';
     document.getElementById('qImgInput').value = q?.question_img || '';
+    previewQuestionMath();
 
     const prev = document.getElementById('qImgPreview');
     if (q?.question_img) {
@@ -1385,6 +1716,13 @@
     document.getElementById('qChoice3').value = q?.choice_c || '';
     document.getElementById('qChoice4').value = q?.choice_d || '';
     document.getElementById('qChoice5').value = q?.choice_e || '';
+
+    document.getElementById('qChoice1Img').value = q?.choice_a_img || '';
+    document.getElementById('qChoice2Img').value = q?.choice_b_img || '';
+    document.getElementById('qChoice3Img').value = q?.choice_c_img || '';
+    document.getElementById('qChoice4Img').value = q?.choice_d_img || '';
+    document.getElementById('qChoice5Img').value = q?.choice_e_img || '';
+
     document.getElementById('qCorrectInput').value = String(q?.correct_answer || '1');
     document.getElementById('qSolutionInput').value = q?.solution_text || '';
 
@@ -1395,6 +1733,7 @@
     e.preventDefault();
     const mode = document.getElementById('qEditMode').value;
     const c5 = document.getElementById('qChoice5').value.trim();
+    const c5Img = document.getElementById('qChoice5Img').value.trim();
 
     const payload = {
       question_id: document.getElementById('qIdInput').value.trim(),
@@ -1403,7 +1742,7 @@
       indicator_code: document.getElementById('qIndicatorInput').value,
       bloom_level: document.getElementById('qBloomInput').value,
       difficulty: document.getElementById('qDiffInput').value,
-      question_type: c5 ? 'ปรนัย 5 ตัวเลือก' : 'ปรนัย 4 ตัวเลือก',
+      question_type: (c5 || c5Img) ? 'ปรนัย 5 ตัวเลือก' : 'ปรนัย 4 ตัวเลือก',
       question_text: document.getElementById('qTextInput').value.trim(),
       question_img: document.getElementById('qImgInput').value.trim() || null,
       choice_a: document.getElementById('qChoice1').value.trim(),
@@ -1411,6 +1750,11 @@
       choice_c: document.getElementById('qChoice3').value.trim(),
       choice_d: document.getElementById('qChoice4').value.trim(),
       choice_e: c5 || null,
+      choice_a_img: document.getElementById('qChoice1Img').value.trim() || null,
+      choice_b_img: document.getElementById('qChoice2Img').value.trim() || null,
+      choice_c_img: document.getElementById('qChoice3Img').value.trim() || null,
+      choice_d_img: document.getElementById('qChoice4Img').value.trim() || null,
+      choice_e_img: c5Img || null,
       correct_answer: document.getElementById('qCorrectInput').value,
       solution_text: document.getElementById('qSolutionInput').value.trim() || null,
       status: 'Active'
@@ -1440,10 +1784,12 @@
     if (error) return alert('อัปโหลดภาพไม่สำเร็จ: ' + error.message);
     const { data } = sb.storage.from('exam-assets').getPublicUrl(path);
     document.getElementById(targetInputId).value = data.publicUrl;
-    const prev = document.getElementById(previewImgId);
-    if (prev) {
-      prev.src = data.publicUrl;
-      prev.style.display = 'inline-block';
+    if (previewImgId) {
+      const prev = document.getElementById(previewImgId);
+      if (prev) {
+        prev.src = data.publicUrl;
+        prev.style.display = 'inline-block';
+      }
     }
   }
 
@@ -1505,7 +1851,80 @@
     await reloadAllData();
   }
 
-  /* ==================== TAB 3: จัดการนักเรียน ==================== */
+  /* ==================== TAB 3: จัดชุดข้อสอบ & พิมพ์กระดาษ ==================== */
+  function autoPickPrintQuestions() {
+    const gVal = normGrade(document.getElementById('printGradeFilter').value);
+    const n = Number(document.getElementById('printCountInput').value) || 20;
+    const pool = QUESTIONS_LIST.filter(q => !gVal || gradeMatches(q.grade_level, gVal));
+    PRINT_QUESTIONS_CACHE = pool.slice().sort(() => Math.random() - 0.5).slice(0, n);
+    renderPrintableExam();
+  }
+
+  function renderPrintableExam() {
+    const area = document.getElementById('printableExamArea');
+    const title = document.getElementById('printTitleInput').value;
+    const term = document.getElementById('printTermInput').value;
+    const timeMin = document.getElementById('printTimeInput').value;
+    const showKey = document.getElementById('printShowKey').checked;
+    const showInd = document.getElementById('printShowIndicator').checked;
+
+    const schoolName = APP_SETTINGS.school_name || 'โรงเรียน....................................................';
+    const deptName = APP_SETTINGS.department_name || 'กลุ่มสาระการเรียนรู้วิทยาศาสตร์และเทคโนโลยี';
+    const logoHtml = APP_SETTINGS.logo_url ? `<img src="${escHtml(APP_SETTINGS.logo_url)}" style="max-height:60px;" class="mb-2">` : '';
+
+    if (!PRINT_QUESTIONS_CACHE.length) {
+      area.innerHTML = '<div class="text-center text-muted py-5">กดปุ่ม "สุ่มข้อสอบตามตัวกรอง" ด้านบนเพื่อสร้างตัวอย่างกระดาษข้อสอบ</div>';
+      return;
+    }
+
+    const thaiNum = ['ก.', 'ข.', 'ค.', 'ง.', 'จ.'];
+    const questionsHtml = PRINT_QUESTIONS_CACHE.map((q, idx) => {
+      const choices = [
+        { text: q.choice_a, img: q.choice_a_img },
+        { text: q.choice_b, img: q.choice_b_img },
+        { text: q.choice_c, img: q.choice_c_img },
+        { text: q.choice_d, img: q.choice_d_img }
+      ];
+      if (q.choice_e || q.choice_e_img) choices.push({ text: q.choice_e, img: q.choice_e_img });
+
+      return `
+        <div class="paper-q-item">
+          <div class="fw-semibold">
+            ${idx + 1}. ${formatMathText(q.question_text)}
+            ${showInd && q.indicator_code ? `<span class="text-muted small fw-normal">[${escHtml(q.indicator_code)}]</span>` : ''}
+          </div>
+          ${q.question_img ? `<div class="my-2"><img src="${escHtml(q.question_img)}" style="max-height:170px;" class="rounded border"></div>` : ''}
+          <div class="row g-1 ps-3 mt-1">
+            ${choices.map((c, cIdx) => `
+              <div class="col-md-6">
+                ${thaiNum[cIdx]} ${formatMathText(c.text)}
+                ${c.img ? `<br><img src="${escHtml(c.img)}" style="max-height:95px;" class="rounded border mt-1">` : ''}
+              </div>`).join('')}
+          </div>
+          ${showKey ? `
+            <div class="mt-1 ps-3 small text-danger fw-semibold">
+              เฉลย: ข้อ ${escHtml(q.correct_answer)} ${q.solution_text ? `— ${formatMathText(q.solution_text)}` : ''}
+            </div>` : ''}
+        </div>`;
+    }).join('');
+
+    area.innerHTML = `
+      <div class="paper-header-box text-center">
+        ${logoHtml}
+        <div class="fw-bold fs-5">${escHtml(schoolName)}</div>
+        <div class="fw-bold">${escHtml(title)}</div>
+        <div class="small">${escHtml(deptName)} · ${escHtml(term)} · จำนวน ${PRINT_QUESTIONS_CACHE.length} ข้อ · เวลา ${escHtml(timeMin)} นาที</div>
+        <div class="text-start small mt-3 pt-2 border-top">
+          ชื่อ-สกุล .................................................................................. ชั้น ...................... เลขที่ ......................
+        </div>
+      </div>
+      ${questionsHtml}
+    `;
+
+    typesetMath([area]);
+  }
+
+  /* ==================== TAB 4: จัดการนักเรียน ==================== */
   function renderStudentsTable() {
     const gVal = normGrade(document.getElementById('stFilterGrade').value);
     const rVal = normRoom(document.getElementById('stFilterRoom').value);
@@ -1518,26 +1937,61 @@
       return true;
     });
 
+    document.getElementById('stTotalFilteredBadge').textContent = filtered.length;
     const tbody = document.getElementById('studentsTableBody');
     if (!filtered.length) {
-      tbody.innerHTML = '<tr><td colspan="7" class="text-center py-4 text-muted">ไม่พบข้อมูลนักเรียน</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="8" class="text-center py-4 text-muted">ไม่พบข้อมูลนักเรียน</td></tr>';
       return;
     }
 
-    tbody.innerHTML = filtered.map(s => `
-      <tr>
-        <td class="fw-semibold">${escHtml(s.student_id)}</td>
-        <td>${escHtml(s.full_name)}</td>
-        <td class="text-center">${escHtml(s.grade_level)}/${escHtml(s.room)}</td>
-        <td class="text-center">${escHtml(s.class_no || '-')}</td>
-        <td class="text-center small text-muted">${escHtml(s.password || '(ไม่กำหนด)')}</td>
-        <td class="text-center"><span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25">${escHtml(s.status || 'Active')}</span></td>
-        <td class="text-end text-nowrap">
-          <button type="button" class="btn btn-sm btn-outline-primary" onclick="openStudentModal('${escHtml(s.student_id)}')"><i class="bi bi-pencil"></i></button>
-          <button type="button" class="btn btn-sm btn-outline-danger" onclick="deleteStudent('${escHtml(s.student_id)}')"><i class="bi bi-trash"></i></button>
-        </td>
-      </tr>
-    `).join('');
+    tbody.innerHTML = filtered.map(s => {
+      const checked = SELECTED_ST_BULK.has(s.student_id) ? 'checked' : '';
+      return `
+        <tr>
+          <td><input type="checkbox" class="form-check-input st-bulk-chk" value="${escHtml(s.student_id)}" ${checked} onchange="toggleStBulk('${escHtml(s.student_id)}', this.checked)"></td>
+          <td class="fw-semibold">${escHtml(s.student_id)}</td>
+          <td>${escHtml(s.full_name)}</td>
+          <td class="text-center">${escHtml(s.grade_level)}/${escHtml(s.room)}</td>
+          <td class="text-center">${escHtml(s.class_no || '-')}</td>
+          <td class="text-center small text-muted">${escHtml(s.password || '(ไม่กำหนด)')}</td>
+          <td class="text-center"><span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25">${escHtml(s.status || 'Active')}</span></td>
+          <td class="text-end text-nowrap">
+            <button type="button" class="btn btn-sm btn-outline-primary" onclick="openStudentModal('${escHtml(s.student_id)}')"><i class="bi bi-pencil"></i></button>
+            <button type="button" class="btn btn-sm btn-outline-danger" onclick="deleteStudent('${escHtml(s.student_id)}')"><i class="bi bi-trash"></i></button>
+          </td>
+        </tr>`;
+    }).join('');
+  }
+
+  function toggleStBulk(stId, checked) {
+    if (checked) SELECTED_ST_BULK.add(stId);
+    else SELECTED_ST_BULK.delete(stId);
+    updateBulkStBar();
+  }
+
+  function toggleSelectAllStudents(checked) {
+    document.querySelectorAll('.st-bulk-chk').forEach(chk => {
+      chk.checked = checked;
+      if (checked) SELECTED_ST_BULK.add(chk.value);
+      else SELECTED_ST_BULK.delete(chk.value);
+    });
+    updateBulkStBar();
+  }
+
+  function updateBulkStBar() {
+    const btn = document.getElementById('btnBulkDeleteSt');
+    document.getElementById('stBulkCount').textContent = SELECTED_ST_BULK.size;
+    btn.classList.toggle('hidden', SELECTED_ST_BULK.size === 0);
+  }
+
+  async function bulkDeleteStudents() {
+    if (!SELECTED_ST_BULK.size) return;
+    if (!confirm(`ยืนยันลบนักเรียนที่เลือกทั้งหมด ${SELECTED_ST_BULK.size} คน ใช่หรือไม่?`)) return;
+    const { error } = await sb.from('students').delete().in('student_id', Array.from(SELECTED_ST_BULK));
+    if (error) return alert('ลบไม่สำเร็จ: ' + error.message);
+    SELECTED_ST_BULK.clear();
+    updateBulkStBar();
+    await reloadAllData();
   }
 
   function openStudentModal(stId) {
@@ -1623,7 +2077,7 @@
     await reloadAllData();
   }
 
-  /* ==================== TAB 4: จัดการรอบสอบออนไลน์ ==================== */
+  /* ==================== TAB 5: จัดการรอบสอบออนไลน์ ==================== */
   function renderSessionsCards() {
     const container = document.getElementById('sessionsListContainer');
     if (!SESSIONS_LIST.length) {
@@ -1635,6 +2089,7 @@
       const isOpen = se.status === 'Open';
       const qCount = (se.question_ids || []).length;
       const subList = SUBMISSIONS_LIST.filter(s => s.session_id === se.session_id && String(s.status).startsWith('Submitted'));
+      const activeList = SUBMISSIONS_LIST.filter(s => s.session_id === se.session_id && s.status === 'InProgress');
       const flagCount = SUBMISSIONS_LIST.filter(s => s.session_id === se.session_id && (Number(s.cheat_count) || 0) > 0).length;
 
       return `
@@ -1652,9 +2107,10 @@
               <div class="small text-muted mb-3">
                 <div>ชั้น <strong>${escHtml(se.grade_level || 'ทุกระดับชั้น')}</strong> · ห้อง <strong>${escHtml(se.target_rooms || 'ALL')}</strong> · จำนวน <strong>${qCount}</strong> ข้อ</div>
                 <div>เวลาทำข้อสอบ <strong>${se.time_limit_min || 'ไม่จำกัด'}</strong> นาที · สอบได้สูงสุด <strong>${se.max_attempts || 1}</strong> ครั้ง</div>
-                <div class="mt-1">
+                <div class="mt-1 d-flex flex-wrap gap-1">
                   <span class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25">ส่งแล้ว ${subList.length} คน</span>
-                  ${flagCount > 0 ? `<span class="badge bg-danger ms-1">พบพฤติกรรมผิดกฎ ${flagCount} คน</span>` : ''}
+                  ${activeList.length > 0 ? `<span class="badge bg-info text-dark">กำลังสอบ ${activeList.length} คน</span>` : ''}
+                  ${flagCount > 0 ? `<span class="badge bg-danger">พบพฤติกรรมผิดกฎ ${flagCount} คน</span>` : ''}
                 </div>
               </div>
             </div>
@@ -1663,8 +2119,8 @@
               <button type="button" class="btn btn-sm ${isOpen ? 'btn-outline-warning' : 'btn-outline-success'}" onclick="toggleSessionStatus('${escHtml(se.session_id)}', '${isOpen ? 'Closed' : 'Open'}')">
                 <i class="bi ${isOpen ? 'bi-pause-circle' : 'bi-play-circle'} me-1"></i>${isOpen ? 'ปิดรอบสอบ' : 'เปิดรอบสอบ'}
               </button>
-              <button type="button" class="btn btn-sm btn-outline-primary" onclick="inspectSessionResults('${escHtml(se.session_id)}')">
-                <i class="bi bi-shield-check me-1"></i>ตรวจผล & ทุจริต
+              <button type="button" class="btn btn-sm btn-outline-primary" onclick="jumpToResultsFilter('ALL', '${escHtml(se.session_id)}')">
+                <i class="bi bi-shield-check me-1"></i>ตรวจผล &amp; ทุจริต
               </button>
               <button type="button" class="btn btn-sm btn-outline-secondary" onclick="openSessionModal('${escHtml(se.session_id)}')">
                 <i class="bi bi-pencil"></i>
@@ -1676,14 +2132,6 @@
           </div>
         </div>`;
     }).join('');
-  }
-
-  function inspectSessionResults(sessionId) {
-    const btn = document.querySelector('[data-tab="tabResults"]');
-    switchAdminTab('tabResults', btn);
-    document.getElementById('resSessionSelect').value = sessionId;
-    document.getElementById('resCheatFilter').value = 'ALL';
-    renderResultsView();
   }
 
   function openSessionModal(sessionId) {
@@ -1809,7 +2257,7 @@
     await reloadAllData();
   }
 
-  /* ==================== TAB 5: ตรวจผลสอบและหลักฐานการทุจริต ==================== */
+  /* ==================== TAB 6: ตรวจผลสอบและหลักฐานการทุจริต ==================== */
   function populateSessionDropdowns() {
     const optionsHtml = SESSIONS_LIST.length
       ? SESSIONS_LIST.map(se => `<option value="${escHtml(se.session_id)}">${escHtml(se.title)} (${escHtml(se.session_id)})</option>`).join('')
@@ -1827,16 +2275,34 @@
     if (prevAna && SESSIONS_LIST.some(s => s.session_id === prevAna)) anaSel.value = prevAna;
   }
 
+  function setBehaviorFilter(filterKey) {
+    CURRENT_BEHAVIOR_FILTER = filterKey;
+    const activeMap = {
+      ALL: 'active-all',
+      VIOLATED: 'active-violated',
+      FLAGGED: 'active-flagged',
+      IN_PROGRESS: 'active-progress',
+      CLEAN: 'active-clean'
+    };
+    document.querySelectorAll('#behaviorFilterPills .beh-pill').forEach(btn => {
+      const f = btn.getAttribute('data-filter');
+      btn.className = 'beh-pill' + (f === filterKey ? ' ' + activeMap[f] : '');
+    });
+    renderResultsView();
+  }
+
   function renderResultsView() {
     const sessionId = document.getElementById('resSessionSelect').value;
     const roomFilter = document.getElementById('resRoomFilter').value;
-    const cheatFilter = document.getElementById('resCheatFilter').value;
+    const cheatFilter = CURRENT_BEHAVIOR_FILTER;
     const kw = document.getElementById('resSearchInput').value.trim().toLowerCase();
 
     const tbody = document.getElementById('resultsTableBody');
     const cardsEl = document.getElementById('resSummaryCards');
+    const alertBanner = document.getElementById('resultsProctorAlertBanner');
 
     if (!sessionId) {
+      alertBanner.classList.add('hidden');
       cardsEl.innerHTML = '';
       tbody.innerHTML = '<tr><td colspan="9" class="text-center py-4 text-muted">กรุณาเลือกรอบการสอบ</td></tr>';
       return;
@@ -1856,11 +2322,40 @@
       Array.from(roomsSet).sort().map(r => `<option value="${escHtml(r)}">ห้อง ${escHtml(r)}</option>`).join('');
     roomSel.value = roomFilter;
 
-    // คำนวณสถิติภาพรวมของรอบสอบนี้
+    // คำนวณสถิติรอบสอบนี้และอัปเดตตัวเลขบนปุ่มตัวกรองคลิกเดียว
     const submittedOnly = sessionSubs.filter(s => String(s.status || '').startsWith('Submitted'));
     const inProgressOnly = sessionSubs.filter(s => s.status === 'InProgress');
-    const violatedSubs = sessionSubs.filter(s => (Number(s.cheat_count) || 0) > 0 || s.status === 'SubmittedFlagged');
-    const autoFlaggedSubs = sessionSubs.filter(s => s.status === 'SubmittedFlagged');
+    const violatedSubs = sessionSubs.filter(s => (Number(s.cheat_count) || parseJsonSafe(s.cheat_logs, []).length) > 0 || s.status === 'SubmittedFlagged');
+    const autoFlaggedSubs = sessionSubs.filter(s => s.status === 'SubmittedFlagged' || (Number(s.cheat_count) || parseJsonSafe(s.cheat_logs, []).length) >= 5);
+    const cleanSubs = sessionSubs.filter(s => (Number(s.cheat_count) || parseJsonSafe(s.cheat_logs, []).length) === 0 && s.status !== 'SubmittedFlagged');
+
+    document.getElementById('cntPillAll').textContent = sessionSubs.length;
+    document.getElementById('cntPillViolated').textContent = violatedSubs.length;
+    document.getElementById('cntPillFlagged').textContent = autoFlaggedSubs.length;
+    document.getElementById('cntPillProgress').textContent = inProgressOnly.length;
+    document.getElementById('cntPillClean').textContent = cleanSubs.length;
+
+    // แถบแจ้งเตือนบนแท็บตรวจผลสอบ
+    if (violatedSubs.length > 0 || inProgressOnly.length > 0) {
+      alertBanner.classList.remove('hidden');
+      alertBanner.innerHTML = `
+        <div class="alert ${violatedSubs.length > 0 ? 'alert-warning border-warning' : 'alert-info border-info'} d-flex flex-wrap justify-content-between align-items-center gap-2 mb-0 rounded-4">
+          <div class="small">
+            <i class="bi bi-broadcast text-danger me-1"></i>
+            <strong>สถานะรอบสอบนี้:</strong>
+            กำลังทำข้อสอบอยู่ <strong>${inProgressOnly.length} คน</strong> ·
+            พบพฤติกรรมผิดกฎ (&gt;0 ครั้ง) <strong class="text-danger">${violatedSubs.length} คน</strong> ·
+            ถูกบังคับส่งอัตโนมัติ (ครบ 5 ครั้ง) <strong class="text-danger">${autoFlaggedSubs.length} คน</strong>
+          </div>
+          ${violatedSubs.length > 0 ? `
+            <button type="button" class="btn btn-sm btn-danger fw-semibold" onclick="setBehaviorFilter('VIOLATED')">
+              กรองดูเฉพาะผู้ที่ผิดกฎ (${violatedSubs.length})
+            </button>` : ''}
+        </div>`;
+    } else {
+      alertBanner.classList.add('hidden');
+    }
+
     const avgScore = submittedOnly.length
       ? (submittedOnly.reduce((acc, x) => acc + (Number(x.score) || 0), 0) / submittedOnly.length).toFixed(2)
       : '0.00';
@@ -1899,7 +2394,7 @@
 
       if (roomFilter && String(st.room) !== roomFilter) return false;
       if (cheatFilter === 'VIOLATED' && cnt === 0 && sub.status !== 'SubmittedFlagged') return false;
-      if (cheatFilter === 'FLAGGED' && sub.status !== 'SubmittedFlagged') return false;
+      if (cheatFilter === 'FLAGGED' && sub.status !== 'SubmittedFlagged' && cnt < 5) return false;
       if (cheatFilter === 'IN_PROGRESS' && sub.status !== 'InProgress') return false;
       if (cheatFilter === 'CLEAN' && (cnt > 0 || sub.status === 'SubmittedFlagged')) return false;
       if (kw && !(`${sub.student_id} ${st.full_name}`).toLowerCase().includes(kw)) return false;
@@ -1923,6 +2418,7 @@
       const logs = parseJsonSafe(sub.cheat_logs, []);
       const cnt = Number(sub.cheat_count) || logs.length;
       const lastLog = logs.length ? logs[logs.length - 1] : null;
+      const answeredNow = Object.keys(parseJsonSafe(sub.answers, {})).length;
 
       let cheatBadge = '<span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25"><i class="bi bi-check-circle me-1"></i>ปกติ (0/5)</span>';
       if (cnt >= 5 || sub.status === 'SubmittedFlagged') {
@@ -1934,12 +2430,16 @@
       }
 
       let statusBadge = '<span class="badge bg-success">ส่งแล้ว</span>';
-      if (sub.status === 'InProgress') statusBadge = '<span class="badge bg-info text-dark">กำลังทำข้อสอบ...</span>';
-      else if (sub.status === 'SubmittedLate') statusBadge = '<span class="badge bg-warning text-dark">ส่งเกินเวลา</span>';
-      else if (sub.status === 'SubmittedFlagged') statusBadge = '<span class="badge bg-danger">บังคับส่ง (ทุจริต)</span>';
+      if (sub.status === 'InProgress') {
+        statusBadge = `<span class="badge bg-info text-dark">กำลังทำข้อสอบ (${answeredNow} ข้อ)</span>`;
+      } else if (sub.status === 'SubmittedLate') {
+        statusBadge = '<span class="badge bg-warning text-dark">ส่งเกินเวลา</span>';
+      } else if (sub.status === 'SubmittedFlagged') {
+        statusBadge = '<span class="badge bg-danger">บังคับส่ง (ทุจริต)</span>';
+      }
 
       const durSec = Number(sub.duration_sec) || 0;
-      const durText = durSec > 0 ? `${Math.floor(durSec / 60)} น. ${durSec % 60} วิ.` : '-';
+      const durText = durSec > 0 ? `${Math.floor(durSec / 60)} น. ${durSec % 60} วิ.` : (sub.status === 'InProgress' ? 'กำลังสอบ' : '-');
 
       return `
         <tr class="${cnt >= 3 ? 'table-danger' : (cnt > 0 ? 'table-warning' : '')}">
@@ -1958,15 +2458,17 @@
           </td>
           <td class="text-center">${statusBadge}</td>
           <td class="text-end text-nowrap">
-            <button type="button" class="btn btn-sm ${cnt > 0 ? 'btn-danger' : 'btn-outline-secondary'}" onclick="openCheatEvidenceModal('${sub.id}')" title="ดูหลักฐานพฤติกรรมการสอบ">
-              <i class="bi bi-shield-exclamation me-1"></i>หลักฐาน (${cnt})
-            </button>
-            <button type="button" class="btn btn-sm btn-outline-primary" onclick="openStudentPaperModal('${sub.id}')" title="ตรวจกระดาษคำตอบ">
-              <i class="bi bi-file-text"></i>
-            </button>
-            <button type="button" class="btn btn-sm btn-outline-danger" onclick="deleteSubmissionRecord('${sub.id}')" title="รีเซ็ตสิทธิ์ให้สอบใหม่">
-              <i class="bi bi-arrow-counterclockwise"></i>
-            </button>
+            <div class="btn-group btn-group-sm" role="group">
+              <button type="button" class="btn ${cnt > 0 ? 'btn-danger' : 'btn-outline-secondary'}" onclick="openCheatEvidenceModal('${sub.id}')">
+                <i class="bi bi-shield-exclamation me-1"></i>ดูหลักฐาน (${cnt})
+              </button>
+              <button type="button" class="btn btn-outline-primary" onclick="openStudentPaperModal('${sub.id}')">
+                <i class="bi bi-journal-check me-1"></i>ตรวจกระดาษคำตอบ
+              </button>
+              <button type="button" class="btn btn-outline-danger" onclick="deleteSubmissionRecord('${sub.id}')">
+                <i class="bi bi-arrow-counterclockwise me-1"></i>รีเซ็ตสิทธิ์สอบ
+              </button>
+            </div>
           </td>
         </tr>`;
     }).join('');
@@ -1981,7 +2483,9 @@
     const cnt = Number(sub.cheat_count) || logs.length;
 
     const startStr = sub.started_at ? new Date(sub.started_at).toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'medium' }) : '-';
-    const subStr = sub.submitted_at ? new Date(sub.submitted_at).toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'medium' }) : 'ยังไม่ส่งข้อสอบ';
+    const subStr = sub.submitted_at
+      ? new Date(sub.submitted_at).toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'medium' })
+      : 'กำลังทำข้อสอบอยู่ (ยังไม่ส่ง)';
 
     let html = `
       <div class="p-3 bg-light rounded-3 border mb-3">
@@ -1994,8 +2498,8 @@
           <div class="col-md-12 mt-2">
             <strong>สรุปผลการเฝ้าระวัง:</strong>
             ${cnt > 0
-              ? `<span class="badge bg-danger ms-1">ตรวจพบพฤติกรรมผิดกฎรวม ${cnt} ครั้ง</span>`
-              : `<span class="badge bg-success ms-1">ไม่พบพฤติกรรมผิดกฎการสอบ (0 ครั้ง)</span>`}
+              ? `<span class="badge bg-danger ms-1">ตรวจพบพฤติกรรมผิดกฎรวม ${cnt} / 5 ครั้ง</span>`
+              : `<span class="badge bg-success ms-1">ไม่พบพฤติกรรมผิดกฎการสอบ (0 / 5 ครั้ง)</span>`}
           </div>
         </div>
       </div>
@@ -2004,7 +2508,7 @@
     if (!logs.length) {
       html += `<div class="text-center text-muted py-4">
         <i class="bi bi-shield-check fs-1 text-success d-block mb-2"></i>
-        นักเรียนเข้าสอบตามกติกาตลอดการสอบ ไม่พบการสลับแท็บหรือออกจากโหมดเต็มหน้าจอ
+        นักเรียนเข้าสอบตามกติกา ไม่พบการสลับแท็บหรือออกจากโหมดเต็มหน้าจอ
       </div>`;
     } else {
       html += `<h6 class="fw-bold text-danger mb-3"><i class="bi bi-list-ul me-1"></i>ลำดับเหตุการณ์ผิดกฎที่ระบบบันทึกได้ (${logs.length} รายการ)</h6>
@@ -2065,9 +2569,9 @@
   }
 
   async function deleteSubmissionRecord(subId) {
-    if (!confirm('ยืนยันลบประวัติการส่งข้อสอบรายการนี้ เพื่อให้นักเรียนเข้าสอบใหม่ใช่หรือไม่?')) return;
+    if (!confirm('ยืนยันรีเซ็ตสิทธิ์การสอบรายการนี้ (ลบประวัติการส่งเดิม) เพื่อให้นักเรียนเข้าสอบใหม่ใช่หรือไม่?')) return;
     const { error } = await sb.from('submissions').delete().eq('id', subId);
-    if (error) return alert('ลบไม่สำเร็จ: ' + error.message);
+    if (error) return alert('รีเซ็ตสิทธิ์ไม่สำเร็จ: ' + error.message);
     await reloadSubmissionsOnly();
   }
 
@@ -2100,7 +2604,7 @@
     XLSX.writeFile(wb, `Exam_Results_${sessionId}.xlsx`);
   }
 
-  /* ==================== TAB 6: วิเคราะห์คุณภาพข้อสอบ (p, r) ==================== */
+  /* ==================== TAB 7: วิเคราะห์คุณภาพข้อสอบ (p, r) ==================== */
   function renderItemAnalysis() {
     const sessionId = document.getElementById('anaSessionSelect').value;
     const tbody = document.getElementById('analysisTableBody');
@@ -2138,6 +2642,12 @@
       const p = rightAll / nTotal;
       const r = (rightUpper - rightLower) / groupSize;
 
+      // สัดส่วนผู้เลือกแต่ละตัวเลือก
+      const dist = ['1', '2', '3', '4', '5'].map(opt => {
+        const c = subs.filter(sub => String(parseJsonSafe(sub.answers, {})[qId] || '') === opt).length;
+        return (opt === '5' && !q.choice_e && c === 0) ? '' : `${opt}:${c}`;
+      }).filter(Boolean).join(' | ');
+
       let pLabel = 'ปานกลาง (เหมาะสม)';
       if (p > 0.8) pLabel = 'ง่ายเกินไป';
       else if (p < 0.2) pLabel = 'ยากเกินไป';
@@ -2150,7 +2660,10 @@
         <tr>
           <td class="text-center fw-bold">${idx + 1}</td>
           <td class="small"><div>${escHtml(qId)}</div><div class="text-muted">${escHtml(q.indicator_code || '-')}</div></td>
-          <td class="small">${formatMathText(q.question_text)}</td>
+          <td class="small">
+            <div>${formatMathText(q.question_text)}</div>
+            <div class="text-muted mt-1" style="font-size:0.75rem;">การเลือกตอบ (ข้อ:คน) → ${escHtml(dist)}</div>
+          </td>
           <td class="text-center">${rightAll} / ${nTotal}</td>
           <td class="text-center fw-semibold">${p.toFixed(2)} <div class="small text-muted">${pLabel}</div></td>
           <td class="text-center fw-semibold">${r.toFixed(2)}</td>
@@ -2161,7 +2674,7 @@
     typesetMath([tbody]);
   }
 
-  /* ==================== TAB 7: ตั้งค่าระบบ & ตัวชี้วัด ==================== */
+  /* ==================== TAB 8: ตั้งค่าระบบ & ตัวชี้วัด ==================== */
   function applySettingsUI() {
     if (APP_SETTINGS.school_name) {
       document.getElementById('sidebarSchoolName').textContent = APP_SETTINGS.school_name;
