@@ -93,6 +93,20 @@
       box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
     }
 
+    .table-modern thead th {
+      background-color: #F8FAFC;
+      color: #475569;
+      font-weight: 600;
+      font-size: 0.85rem;
+      border-bottom: 1px solid var(--border-soft);
+      padding: 0.7rem 0.85rem;
+    }
+    .table-modern td {
+      font-size: 0.9rem;
+      padding: 0.75rem 0.85rem;
+      vertical-align: middle;
+    }
+
     /* Single Question Display */
     .question-stage {
       background: var(--bg-surface);
@@ -329,7 +343,6 @@
     .c-btn:active { transform: scale(0.95); }
     .c-btn:hover { filter: brightness(1.12); }
     .c-fn { background: #1E293B; color: #CBD5E1; }
-    .c-fn.active-shift { background: #D97706; color: #FFFFFF; }
     .c-num { background: #334155; color: #FFFFFF; font-size: 0.95rem; }
     .c-op { background: #1D4ED8; color: #FFFFFF; font-size: 0.95rem; }
     .c-clear { background: #B91C1C; color: #FFFFFF; }
@@ -387,7 +400,7 @@
   </div>
 </div>
 
-<!-- ==================== 2. หน้าเลือกรอบการสอบ ==================== -->
+<!-- ==================== 2. หน้าเลือกรอบการสอบ & ประวัติการสอบ ==================== -->
 <div id="sessionListView" class="hidden">
   <header class="exam-topbar">
     <div class="container-lg d-flex flex-wrap justify-content-between align-items-center gap-2">
@@ -412,10 +425,22 @@
   </header>
 
   <main class="container-lg py-4">
+    <!-- ส่วนที่ 1: รายการสอบที่เปิดให้เข้าสอบ -->
     <div class="d-flex justify-content-between align-items-center mb-3">
       <h5 class="fw-bold mb-0"><i class="bi bi-journal-check text-primary me-2"></i>รายการสอบที่เปิดให้เข้าสอบ</h5>
     </div>
-    <div id="sessionsContainer" class="row g-3"></div>
+    <div id="sessionsContainer" class="row g-3 mb-5"></div>
+
+    <!-- ส่วนที่ 2: ประวัติการสอบแต่ละครั้งของนักเรียน -->
+    <div class="card-modern overflow-hidden">
+      <div class="p-3 px-4 border-bottom bg-white d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <h5 class="fw-bold mb-0 fs-6">
+          <i class="bi bi-clock-history text-primary me-2"></i>ประวัติการสอบของฉัน (บันทึกผลการส่งข้อสอบแต่ละครั้ง)
+        </h5>
+        <span class="badge bg-light text-secondary border" id="historyCountBadge">0 ครั้ง</span>
+      </div>
+      <div id="historyContainer" class="p-0"></div>
+    </div>
   </main>
 </div>
 
@@ -510,7 +535,7 @@
 <div id="examResultView" class="hidden">
   <header class="exam-topbar">
     <div class="container-lg d-flex justify-content-between align-items-center">
-      <div class="fw-bold"><i class="bi bi-award text-primary me-2"></i>ผลการส่งข้อสอบ</div>
+      <div class="fw-bold"><i class="bi bi-award text-primary me-2"></i>รายละเอียดผลการสอบ</div>
       <button class="btn btn-primary btn-sm" onclick="backToSessions()">
         <i class="bi bi-house-door me-1"></i> กลับหน้ารายการสอบ
       </button>
@@ -567,49 +592,42 @@
   </div>
 
   <div class="calc-grid">
-    <!-- แถวที่ 1: ฟังก์ชันตรีโกณมิติและลอการิทึม -->
     <button type="button" class="c-btn c-fn" id="btnSin" onclick="calcFunc('sin')">sin</button>
     <button type="button" class="c-btn c-fn" id="btnCos" onclick="calcFunc('cos')">cos</button>
     <button type="button" class="c-btn c-fn" id="btnTan" onclick="calcFunc('tan')">tan</button>
     <button type="button" class="c-btn c-fn" id="btnLog" onclick="calcFunc('log')">log</button>
     <button type="button" class="c-btn c-fn" id="btnLn" onclick="calcFunc('ln')">ln</button>
 
-    <!-- แถวที่ 2: ยกกำลัง ราก ค่าคงตัว -->
     <button type="button" class="c-btn c-fn" id="btnSq" onclick="calcPower2()">x²</button>
     <button type="button" class="c-btn c-fn" id="btnCb" onclick="calcPower3()">x³</button>
     <button type="button" class="c-btn c-fn" onclick="calcAppend('^')">xʸ</button>
     <button type="button" class="c-btn c-fn" onclick="calcAppend('π')">π</button>
     <button type="button" class="c-btn c-fn" onclick="calcAppend('e')">e</button>
 
-    <!-- แถวที่ 3: วงเล็บ แฟกทอเรียล ล้างค่า -->
     <button type="button" class="c-btn c-fn" onclick="calcAppend('(')">(</button>
     <button type="button" class="c-btn c-fn" onclick="calcAppend(')')">)</button>
     <button type="button" class="c-btn c-fn" onclick="calcFactorial()">n!</button>
     <button type="button" class="c-btn c-clear" onclick="calcBackspace()">DEL</button>
     <button type="button" class="c-btn c-clear" onclick="calcAllClear()">AC</button>
 
-    <!-- แถวที่ 4 -->
     <button type="button" class="c-btn c-num" onclick="calcAppend('7')">7</button>
     <button type="button" class="c-btn c-num" onclick="calcAppend('8')">8</button>
     <button type="button" class="c-btn c-num" onclick="calcAppend('9')">9</button>
     <button type="button" class="c-btn c-op" onclick="calcAppend('÷')">÷</button>
     <button type="button" class="c-btn c-fn" onclick="calcFunc('sqrt')">√x</button>
 
-    <!-- แถวที่ 5 -->
     <button type="button" class="c-btn c-num" onclick="calcAppend('4')">4</button>
     <button type="button" class="c-btn c-num" onclick="calcAppend('5')">5</button>
     <button type="button" class="c-btn c-num" onclick="calcAppend('6')">6</button>
     <button type="button" class="c-btn c-op" onclick="calcAppend('×')">×</button>
     <button type="button" class="c-btn c-fn" onclick="calcReciprocal()">1/x</button>
 
-    <!-- แถวที่ 6 -->
     <button type="button" class="c-btn c-num" onclick="calcAppend('1')">1</button>
     <button type="button" class="c-btn c-num" onclick="calcAppend('2')">2</button>
     <button type="button" class="c-btn c-num" onclick="calcAppend('3')">3</button>
     <button type="button" class="c-btn c-op" onclick="calcAppend('-')">−</button>
     <button type="button" class="c-btn c-fn" onclick="calcAns()">Ans</button>
 
-    <!-- แถวที่ 7 -->
     <button type="button" class="c-btn c-num" onclick="calcAppend('0')">0</button>
     <button type="button" class="c-btn c-num" onclick="calcAppend('.')">.</button>
     <button type="button" class="c-btn c-fn" onclick="calcSciExp()" title="สัญกรณ์วิทยาศาสตร์ ×10^x">EXP</button>
@@ -634,8 +652,10 @@
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
 <script>
   let CURRENT_STUDENT = null;
+  let ALL_SESSIONS_MAP = new Map();
   let SESSIONS_CACHE = [];
   let SUBMISSIONS_CACHE = [];
+  let HISTORY_LIST_CACHE = [];
   let EXAM_STATE = null;
   let TIMER_INTERVAL = null;
 
@@ -662,6 +682,19 @@
       if (mapOld[trimmed]) return mapOld[trimmed];
     }
     return String(ans).trim();
+  }
+
+  function parseAnswersMap(raw) {
+    if (!raw) return {};
+    if (typeof raw === 'string') {
+      try {
+        const parsed = JSON.parse(raw);
+        return (parsed && typeof parsed === 'object') ? parsed : {};
+      } catch (_) {
+        return {};
+      }
+    }
+    return (typeof raw === 'object') ? raw : {};
   }
 
   function formatMathText(str) {
@@ -773,7 +806,7 @@
     });
   }
 
-  /* ==================== หน้าเลือกรอบการสอบ ==================== */
+  /* ==================== หน้าเลือกรอบการสอบ & ประวัติการสอบ ==================== */
   async function showSessionListView() {
     switchView('sessionListView');
     document.getElementById('stProfileBar').textContent =
@@ -783,93 +816,242 @@
 
   async function loadStudentSessions() {
     const container = document.getElementById('sessionsContainer');
+    const histContainer = document.getElementById('historyContainer');
     container.innerHTML = '<div class="col-12 text-center py-4 text-muted"><span class="spinner-border spinner-border-sm me-2"></span>กำลังโหลดรายการสอบ...</div>';
+    histContainer.innerHTML = '<div class="text-center py-4 text-muted small">กำลังโหลดประวัติการสอบ...</div>';
 
     try {
+      // ดึงรอบสอบทั้งหมดเพื่อให้ประวัติการสอบแสดงชื่อแบบทดสอบได้แม้ครูจะปิดรอบสอบไปแล้ว
       const [seRes, suRes] = await Promise.all([
-        sb.from('exam_sessions').select('*').eq('status', 'Open').order('created_at', { ascending: false }),
+        sb.from('exam_sessions').select('*').order('created_at', { ascending: false }),
         sb.from('submissions').select('*').eq('student_id', CURRENT_STUDENT.student_id)
       ]);
       if (seRes.error) throw seRes.error;
       if (suRes.error) throw suRes.error;
 
+      const allSessions = seRes.data || [];
+      ALL_SESSIONS_MAP = new Map(allSessions.map(s => [s.session_id, s]));
       SUBMISSIONS_CACHE = suRes.data || [];
+
       const stGrade = normGrade(CURRENT_STUDENT.grade_level);
       const stRoom = normRoom(CURRENT_STUDENT.room);
 
-      SESSIONS_CACHE = (seRes.data || []).filter(se => {
+      SESSIONS_CACHE = allSessions.filter(se => {
+        if (se.status !== 'Open') return false;
         if (se.grade_level && normGrade(se.grade_level) !== stGrade) return false;
         const rooms = String(se.target_rooms || 'ALL').split(',').map(normRoom).filter(Boolean);
         return !rooms.length || rooms.includes('ALL') || rooms.includes(stRoom);
       });
 
       if (!SESSIONS_CACHE.length) {
-        container.innerHTML = `<div class="col-12"><div class="card-modern p-5 text-center text-muted">
-          <i class="bi bi-calendar2-x fs-1 d-block mb-2 opacity-50"></i>
+        container.innerHTML = `<div class="col-12"><div class="card-modern p-4 text-center text-muted">
+          <i class="bi bi-calendar2-x fs-2 d-block mb-1 opacity-50"></i>
           ยังไม่มีรอบการสอบที่เปิดสำหรับชั้น ${escHtml(stGrade)}/${escHtml(stRoom)} ในขณะนี้
         </div></div>`;
-        return;
+      } else {
+        const now = new Date();
+        container.innerHTML = SESSIONS_CACHE.map(se => {
+          const mySubs = SUBMISSIONS_CACHE.filter(s => s.session_id === se.session_id);
+          const submittedSubs = mySubs.filter(s => String(s.status).startsWith('Submitted'));
+          const maxAtt = Number(se.max_attempts) || 1;
+          const usedAtt = submittedSubs.length;
+          const remainingAtt = Math.max(0, maxAtt - usedAtt);
+
+          const startOk = !se.start_at || now >= new Date(se.start_at);
+          const endOk = !se.end_at || now <= new Date(se.end_at);
+          const isAvailable = startOk && endOk && remainingAtt > 0;
+
+          const bestScore = submittedSubs.length
+            ? Math.max(...submittedSubs.map(s => Number(s.score) || 0))
+            : null;
+          const numQ = (se.question_ids || []).length;
+
+          let statusBadge = '<span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25">พร้อมสอบ</span>';
+          if (!startOk) statusBadge = '<span class="badge bg-warning text-dark">ยังไม่ถึงเวลาเปิดสอบ</span>';
+          else if (!endOk) statusBadge = '<span class="badge bg-secondary">หมดเวลาสอบแล้ว</span>';
+          else if (remainingAtt === 0) statusBadge = '<span class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25">ส่งข้อสอบครบสิทธิ์แล้ว</span>';
+
+          const fmtDt = dt => dt ? new Date(dt).toLocaleString('th-TH', { dateStyle: 'short', timeStyle: 'short' }) : 'ไม่กำหนด';
+
+          return `<div class="col-md-6">
+            <div class="card-modern p-4 h-100 d-flex flex-column justify-content-between">
+              <div>
+                <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                  <h6 class="fw-bold mb-0">${escHtml(se.title)}</h6>
+                  ${statusBadge}
+                </div>
+                <div class="small text-muted mb-3">
+                  <div><i class="bi bi-list-ol me-1"></i> จำนวน <strong>${numQ}</strong> ข้อ (แสดงทีละข้อแบบสุ่ม) · เวลา <strong>${Number(se.time_limit_min) ? se.time_limit_min + ' นาที' : 'ไม่จำกัด'}</strong></div>
+                  <div><i class="bi bi-clock me-1"></i> เปิด: ${fmtDt(se.start_at)} | ปิด: ${fmtDt(se.end_at)}</div>
+                  <div><i class="bi bi-arrow-repeat me-1"></i> สิทธิ์การสอบ: ใช้ไป <strong>${usedAtt}/${maxAtt}</strong> ครั้ง</div>
+                </div>
+                ${bestScore !== null && se.show_score ? `
+                  <div class="alert alert-success py-2 px-3 small mb-3">
+                    <i class="bi bi-trophy-fill me-1"></i> คะแนนสูงสุดของคุณ: <strong>${bestScore} / ${numQ}</strong> คะแนน
+                  </div>` : ''}
+              </div>
+
+              <div>
+                ${isAvailable ? `
+                  ${se.access_code ? `
+                    <div class="input-group input-group-sm mb-2">
+                      <span class="input-group-text bg-light"><i class="bi bi-key"></i></span>
+                      <input type="text" id="code_${escHtml(se.session_id)}" class="form-control" placeholder="กรอกรหัสเข้าสอบ (Access Code)">
+                    </div>` : ''}
+                  <button class="btn btn-primary w-100 fw-semibold" onclick="startExamSession('${escHtml(se.session_id)}')">
+                    <i class="bi bi-play-fill me-1"></i> เริ่มทำข้อสอบ
+                  </button>` : `
+                  <button class="btn btn-outline-secondary w-100" disabled>ไม่สามารถเข้าสอบได้</button>`}
+              </div>
+            </div>
+          </div>`;
+        }).join('');
       }
 
-      const now = new Date();
-      container.innerHTML = SESSIONS_CACHE.map(se => {
-        const mySubs = SUBMISSIONS_CACHE.filter(s => s.session_id === se.session_id);
-        const submittedSubs = mySubs.filter(s => String(s.status).startsWith('Submitted'));
-        const maxAtt = Number(se.max_attempts) || 1;
-        const usedAtt = submittedSubs.length;
-        const remainingAtt = Math.max(0, maxAtt - usedAtt);
-
-        const startOk = !se.start_at || now >= new Date(se.start_at);
-        const endOk = !se.end_at || now <= new Date(se.end_at);
-        const isAvailable = startOk && endOk && remainingAtt > 0;
-
-        const bestScore = submittedSubs.length
-          ? Math.max(...submittedSubs.map(s => Number(s.score) || 0))
-          : null;
-        const numQ = (se.question_ids || []).length;
-
-        let statusBadge = '<span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25">พร้อมสอบ</span>';
-        if (!startOk) statusBadge = '<span class="badge bg-warning text-dark">ยังไม่ถึงเวลาเปิดสอบ</span>';
-        else if (!endOk) statusBadge = '<span class="badge bg-secondary">หมดเวลาสอบแล้ว</span>';
-        else if (remainingAtt === 0) statusBadge = '<span class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25">ส่งข้อสอบครบสิทธิ์แล้ว</span>';
-
-        const fmtDt = dt => dt ? new Date(dt).toLocaleString('th-TH', { dateStyle: 'short', timeStyle: 'short' }) : 'ไม่กำหนด';
-
-        return `<div class="col-md-6">
-          <div class="card-modern p-4 h-100 d-flex flex-column justify-content-between">
-            <div>
-              <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
-                <h6 class="fw-bold mb-0">${escHtml(se.title)}</h6>
-                ${statusBadge}
-              </div>
-              <div class="small text-muted mb-3">
-                <div><i class="bi bi-list-ol me-1"></i> จำนวน <strong>${numQ}</strong> ข้อ (แสดงทีละข้อแบบสุ่ม) · เวลา <strong>${Number(se.time_limit_min) ? se.time_limit_min + ' นาที' : 'ไม่จำกัด'}</strong></div>
-                <div><i class="bi bi-clock me-1"></i> เปิด: ${fmtDt(se.start_at)} | ปิด: ${fmtDt(se.end_at)}</div>
-                <div><i class="bi bi-arrow-repeat me-1"></i> สิทธิ์การสอบ: ใช้ไป <strong>${usedAtt}/${maxAtt}</strong> ครั้ง</div>
-              </div>
-              ${bestScore !== null && se.show_score ? `
-                <div class="alert alert-success py-2 px-3 small mb-3">
-                  <i class="bi bi-trophy-fill me-1"></i> คะแนนสูงสุดของคุณ: <strong>${bestScore} / ${numQ}</strong> คะแนน
-                </div>` : ''}
-            </div>
-
-            <div>
-              ${isAvailable ? `
-                ${se.access_code ? `
-                  <div class="input-group input-group-sm mb-2">
-                    <span class="input-group-text bg-light"><i class="bi bi-key"></i></span>
-                    <input type="text" id="code_${escHtml(se.session_id)}" class="form-control" placeholder="กรอกรหัสเข้าสอบ (Access Code)">
-                  </div>` : ''}
-                <button class="btn btn-primary w-100 fw-semibold" onclick="startExamSession('${escHtml(se.session_id)}')">
-                  <i class="bi bi-play-fill me-1"></i> เริ่มทำข้อสอบ
-                </button>` : `
-                <button class="btn btn-outline-secondary w-100" disabled>ไม่สามารถเข้าสอบได้</button>`}
-            </div>
-          </div>
-        </div>`;
-      }).join('');
+      renderStudentHistory();
     } catch (err) {
       container.innerHTML = `<div class="col-12"><div class="alert alert-danger">โหลดรายการสอบไม่สำเร็จ: ${escHtml(err.message)}</div></div>`;
+      histContainer.innerHTML = '';
+    }
+  }
+
+  function renderStudentHistory() {
+    const histContainer = document.getElementById('historyContainer');
+    const countBadge = document.getElementById('historyCountBadge');
+
+    // กรองเฉพาะรายการที่ส่งข้อสอบแล้ว และจัดลำดับครั้งที่สอบ (ครั้งที่ 1, 2, ...) ตามลำดับเวลาก่อน-หลัง
+    const submittedAll = SUBMISSIONS_CACHE
+      .filter(s => String(s.status || '').startsWith('Submitted'))
+      .sort((a, b) => new Date(a.submitted_at || a.started_at || 0) - new Date(b.submitted_at || b.started_at || 0));
+
+    const attemptCounter = {};
+    const enriched = submittedAll.map(sub => {
+      const sid = sub.session_id;
+      attemptCounter[sid] = (attemptCounter[sid] || 0) + 1;
+      const se = ALL_SESSIONS_MAP.get(sid);
+      return {
+        sub,
+        attemptNo: attemptCounter[sid],
+        session: se || { session_id: sid, title: `แบบทดสอบ (${sid})`, show_score: true, show_answers: false, question_ids: [] }
+      };
+    }).reverse(); // แสดงครั้งล่าสุดไว้ด้านบนสุด
+
+    HISTORY_LIST_CACHE = enriched;
+    countBadge.textContent = `${enriched.length} ครั้ง`;
+
+    if (!enriched.length) {
+      histContainer.innerHTML = `<div class="p-4 text-center text-muted small">
+        <i class="bi bi-inbox fs-3 d-block mb-1 opacity-50"></i>
+        ยังไม่มีประวัติการส่งข้อสอบในระบบ
+      </div>`;
+      return;
+    }
+
+    histContainer.innerHTML = `
+      <div class="table-responsive">
+        <table class="table table-hover table-modern mb-0">
+          <thead>
+            <tr>
+              <th>ชื่อแบบทดสอบ</th>
+              <th class="text-center">ครั้งที่สอบ</th>
+              <th>วัน-เวลาที่ส่ง</th>
+              <th class="text-center">เวลาที่ใช้</th>
+              <th class="text-center">คะแนนที่ได้</th>
+              <th class="text-center">สถานะ</th>
+              <th class="text-end">รายละเอียด</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${enriched.map((item, idx) => {
+              const { sub, attemptNo, session } = item;
+              const dtStr = sub.submitted_at
+                ? new Date(sub.submitted_at).toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short' })
+                : '-';
+              const durSec = Number(sub.duration_sec) || 0;
+              const durStr = durSec > 0
+                ? `${Math.floor(durSec / 60)} น. ${durSec % 60} วิ.`
+                : '-';
+              const maxSc = Number(sub.max_score) || (session.question_ids || []).length || 0;
+              const sc = Number(sub.score) || 0;
+              const pct = sub.percent != null ? Number(sub.percent) : (maxSc ? Math.round((sc / maxSc) * 100) : 0);
+
+              const scoreHtml = session.show_score
+                ? `<span class="fw-bold text-primary">${sc}/${maxSc}</span> <span class="text-muted small">(${pct}%)</span>`
+                : `<span class="text-muted small">รอประกาศผล</span>`;
+
+              const statusBadge = sub.status === 'SubmittedLate'
+                ? '<span class="badge bg-warning text-dark">ส่งเกินเวลา</span>'
+                : '<span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25">ส่งแล้ว</span>';
+
+              const canReview = session.show_answers || session.show_score;
+              const actionBtn = canReview
+                ? `<button type="button" class="btn btn-sm btn-outline-primary" onclick="viewPastSubmission(${idx})">
+                     <i class="bi ${session.show_answers ? 'bi-journal-check' : 'bi-eye'} me-1"></i>${session.show_answers ? 'ดูเฉลย' : 'ดูผลสอบ'}
+                   </button>`
+                : `<span class="text-muted small">-</span>`;
+
+              return `
+                <tr>
+                  <td>
+                    <div class="fw-semibold text-dark">${escHtml(session.title)}</div>
+                    <div class="small text-muted">${escHtml(session.session_id)}</div>
+                  </td>
+                  <td class="text-center"><span class="badge bg-light text-dark border">ครั้งที่ ${attemptNo}</span></td>
+                  <td class="small">${escHtml(dtStr)}</td>
+                  <td class="text-center small">${escHtml(durStr)}</td>
+                  <td class="text-center">${scoreHtml}</td>
+                  <td class="text-center">${statusBadge}</td>
+                  <td class="text-end text-nowrap">${actionBtn}</td>
+                </tr>`;
+            }).join('')}
+          </tbody>
+        </table>
+      </div>`;
+  }
+
+  async function viewPastSubmission(histIndex) {
+    const item = HISTORY_LIST_CACHE[histIndex];
+    if (!item) return;
+    const { sub, attemptNo, session } = item;
+    const qIds = session.question_ids || [];
+
+    try {
+      let orderedQuestions = [];
+      if (qIds.length > 0) {
+        const { data: qRows, error } = await sb.from('questions')
+          .select('*')
+          .in('question_id', qIds);
+        if (error) throw error;
+
+        const qMap = new Map((qRows || []).map(q => [q.question_id, q]));
+        orderedQuestions = qIds.map(id => qMap.get(id)).filter(Boolean).map(q => {
+          const choices = [
+            { orig: '1', text: q.choice_a || '', img: q.choice_a_img || '' },
+            { orig: '2', text: q.choice_b || '', img: q.choice_b_img || '' },
+            { orig: '3', text: q.choice_c || '', img: q.choice_c_img || '' },
+            { orig: '4', text: q.choice_d || '', img: q.choice_d_img || '' }
+          ];
+          if (q.question_type === 'ปรนัย 5 ตัวเลือก' || q.choice_e || q.choice_e_img) {
+            choices.push({ orig: '5', text: q.choice_e || '', img: q.choice_e_img || '' });
+          }
+          return { ...q, displayChoices: choices };
+        });
+      }
+
+      const pastState = {
+        session,
+        questions: orderedQuestions,
+        answers: parseAnswersMap(sub.answers)
+      };
+
+      const maxScore = Number(sub.max_score) || orderedQuestions.length;
+      const score = Number(sub.score) || 0;
+      const percent = sub.percent != null ? Number(sub.percent) : (maxScore ? Math.round((score / maxScore) * 10000) / 100 : 0);
+      const durationSec = Number(sub.duration_sec) || 0;
+
+      renderSubmissionResult(pastState, score, maxScore, percent, durationSec, attemptNo, sub.submitted_at);
+    } catch (err) {
+      alert('ไม่สามารถโหลดรายละเอียดผลสอบได้: ' + err.message);
     }
   }
 
@@ -915,7 +1097,6 @@
       let startedAtMs = Date.now();
 
       if (savedProgress && Array.isArray(savedProgress.order) && savedProgress.order.length === validQs.length) {
-        // กู้คืนลำดับข้อสอบเดิมที่สุ่มไว้หากนักเรียนรีเฟรชหน้าเว็บกลางคัน
         orderedQuestions = savedProgress.order.map(item => {
           const q = qMap.get(item.id);
           return q ? { ...q, displayChoices: item.choices } : null;
@@ -925,7 +1106,6 @@
         currentIndex = Math.min(savedProgress.currentIndex || 0, orderedQuestions.length - 1);
         startedAtMs = savedProgress.startedAtMs || Date.now();
       } else {
-        // สุ่มลำดับข้อสอบใหม่ทั้งหมด (One-by-one Random Order)
         const shuffledQs = shuffleArray(validQs);
         orderedQuestions = shuffledQs.map(q => {
           const rawChoices = [
@@ -941,7 +1121,6 @@
           return { ...q, displayChoices: finalChoices };
         });
 
-        // บันทึกสถานะเริ่มสอบลงตาราง submissions
         try {
           await sb.from('submissions').insert({
             session_id: se.session_id,
@@ -953,7 +1132,6 @@
         } catch (_) {}
       }
 
-      // คำนวณเวลาสิ้นสุดการสอบ
       let deadlineMs = null;
       const limitMin = Number(se.time_limit_min) || 0;
       if (limitMin > 0) deadlineMs = startedAtMs + limitMin * 60 * 1000;
@@ -1196,6 +1374,7 @@
     const percent = maxScore ? Math.round((score / maxScore) * 10000) / 100 : 0;
     const durationSec = Math.max(1, Math.round((Date.now() - st.startedAtMs) / 1000));
     const status = isLate ? 'SubmittedLate' : 'Submitted';
+    const submittedIso = new Date().toISOString();
 
     const payload = {
       session_id: se.session_id,
@@ -1205,7 +1384,7 @@
       max_score: maxScore,
       percent,
       duration_sec: durationSec,
-      submitted_at: new Date().toISOString(),
+      submitted_at: submittedIso,
       status
     };
 
@@ -1223,7 +1402,10 @@
       }
 
       localStorage.removeItem(st.storageKey);
-      renderSubmissionResult(st, score, maxScore, percent, durationSec);
+      const prevAttempts = SUBMISSIONS_CACHE.filter(
+        s => s.session_id === se.session_id && String(s.status || '').startsWith('Submitted')
+      ).length;
+      renderSubmissionResult(st, score, maxScore, percent, durationSec, prevAttempts + 1, submittedIso);
       EXAM_STATE = null;
     } catch (err) {
       EXAM_STATE.submitting = false;
@@ -1231,20 +1413,25 @@
     }
   }
 
-  function renderSubmissionResult(st, score, maxScore, percent, durationSec) {
+  function renderSubmissionResult(st, score, maxScore, percent, durationSec, attemptNo, submittedAtIso) {
     switchView('examResultView');
     const se = st.session;
     const mins = Math.floor(durationSec / 60);
     const secs = durationSec % 60;
+    const subTimeStr = submittedAtIso
+      ? new Date(submittedAtIso).toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short' })
+      : '';
 
     let html = `
       <div class="card-modern p-4 p-md-5 text-center mb-4">
         <div class="brand-orb mb-3" style="background:linear-gradient(135deg,#059669,#10B981);">
           <i class="bi bi-check-lg"></i>
         </div>
-        <h4 class="fw-bold mb-1">ส่งกระดาษคำตอบเรียบร้อยแล้ว</h4>
-        <div class="text-muted mb-3">${escHtml(se.title)} · ${escHtml(CURRENT_STUDENT.full_name)}</div>
-        <div class="small text-muted mb-4">ใช้เวลาทำข้อสอบ ${mins} นาที ${secs} วินาที</div>
+        <h4 class="fw-bold mb-1">บันทึกการส่งข้อสอบเรียบร้อยแล้ว${attemptNo ? ` (ครั้งที่ ${attemptNo})` : ''}</h4>
+        <div class="text-muted mb-2">${escHtml(se.title)} · ${escHtml(CURRENT_STUDENT.full_name)}</div>
+        <div class="small text-muted mb-4">
+          ${subTimeStr ? `ส่งเมื่อ ${escHtml(subTimeStr)} · ` : ''}ใช้เวลาทำข้อสอบ ${mins} นาที ${secs} วินาที
+        </div>
 
         ${se.show_score ? `
           <div class="d-inline-block bg-light border rounded-4 px-5 py-3">
@@ -1257,7 +1444,7 @@
           </div>`}
       </div>`;
 
-    if (se.show_answers) {
+    if (se.show_answers && st.questions && st.questions.length > 0) {
       html += `<h5 class="fw-bold mb-3"><i class="bi bi-journal-text text-primary me-2"></i>เฉลยและคำอธิบายรายข้อ</h5>` +
         st.questions.map((q, idx) => {
           const stOrig = st.answers[q.question_id] || '';
@@ -1453,9 +1640,7 @@
   }
 
   function calcBackspace() {
-    if (CALC_JUST_EVALED) {
-      CALC_JUST_EVALED = false;
-    }
+    if (CALC_JUST_EVALED) CALC_JUST_EVALED = false;
     CALC_EXPR = CALC_EXPR.slice(0, -1);
     updateCalcDisplay();
   }
@@ -1480,13 +1665,10 @@
     if (!CALC_EXPR.trim()) return;
     try {
       let expr = CALC_EXPR;
-
-      // เติมวงเล็บปิดอัตโนมัติหากเปิดไว้ไม่ครบ
       const openCount = (expr.match(/\(/g) || []).length;
       const closeCount = (expr.match(/\)/g) || []).length;
       if (openCount > closeCount) expr += ')'.repeat(openCount - closeCount);
 
-      // แทนที่สัญลักษณ์ทางคณิตศาสตร์เป็นฟังก์ชันที่ปลอดภัย
       let jsExpr = expr
         .replace(/×/g, '*')
         .replace(/÷/g, '/')
@@ -1497,7 +1679,6 @@
         .replace(/(\d+(?:\.\d+)?|\))!/g, '_fact($1)')
         .replace(/\^/g, '**');
 
-      // คูณอัตโนมัติหน้าวงเล็บหรือค่าคงตัว เช่น 2(3) หรือ 2π
       jsExpr = jsExpr
         .replace(/(\d|\))(\()/g, '$1*$2')
         .replace(/(\d)(asin|acos|atan|sin|cos|tan|log|ln|sqrt|cbrt)/g, '$1*$2');
@@ -1563,7 +1744,6 @@
     ).join('');
   }
 
-  /* ทำให้หน้าต่างเครื่องคิดเลขลากย้ายตำแหน่งได้ */
   function initDraggableCalculator() {
     const win = document.getElementById('sciCalcWindow');
     const hdr = document.getElementById('sciCalcHeader');
