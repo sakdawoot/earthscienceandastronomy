@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>ระบบจัดการคลังข้อสอบและสอบออนไลน์ - โลก ดาราศาสตร์ และอวกาศ</title>
+  <title>ระบบจัดการคลังข้อสอบและสอบออนไลน์ - โลก ดาราศาสตร์และอวกาศ</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
@@ -253,6 +253,99 @@
     }
     .kpi-label { font-size: 13px; color: var(--text-muted); font-weight: 500; }
     .kpi-value { font-size: 26px; font-weight: 700; line-height: 1.15; color: var(--brand-dark); }
+
+    /* One-Click Behavior Filter Pills */
+    .behavior-pills-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      padding-top: 0.85rem;
+      margin-top: 0.85rem;
+      border-top: 1px dashed var(--border-soft);
+    }
+    .behavior-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.42rem 0.9rem;
+      border-radius: 999px;
+      border: 1px solid #CBD5E1;
+      background: #FFFFFF;
+      color: #334155;
+      font-size: 13.5px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      user-select: none;
+    }
+    .behavior-pill:hover {
+      background: #F8FAFC;
+      border-color: #94A3B8;
+      transform: translateY(-1px);
+    }
+    .behavior-pill .pill-count {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 22px;
+      height: 20px;
+      padding: 0 6px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      background: #F1F5F9;
+      color: #475569;
+    }
+    .behavior-pill.active[data-filter="ALL"] {
+      background: #0F172A;
+      border-color: #0F172A;
+      color: #FFFFFF;
+      box-shadow: 0 4px 10px -2px rgba(15, 23, 42, 0.25);
+    }
+    .behavior-pill.active[data-filter="ALL"] .pill-count {
+      background: rgba(255, 255, 255, 0.2);
+      color: #FFFFFF;
+    }
+    .behavior-pill.active[data-filter="VIOLATION_GT0"] {
+      background: #D97706;
+      border-color: #D97706;
+      color: #FFFFFF;
+      box-shadow: 0 4px 10px -2px rgba(217, 119, 6, 0.3);
+    }
+    .behavior-pill.active[data-filter="VIOLATION_GT0"] .pill-count {
+      background: rgba(255, 255, 255, 0.22);
+      color: #FFFFFF;
+    }
+    .behavior-pill.active[data-filter="AUTO_SUBMIT_5"] {
+      background: #DC2626;
+      border-color: #DC2626;
+      color: #FFFFFF;
+      box-shadow: 0 4px 10px -2px rgba(220, 38, 38, 0.3);
+    }
+    .behavior-pill.active[data-filter="AUTO_SUBMIT_5"] .pill-count {
+      background: rgba(255, 255, 255, 0.22);
+      color: #FFFFFF;
+    }
+    .behavior-pill.active[data-filter="IN_PROGRESS"] {
+      background: #2563EB;
+      border-color: #2563EB;
+      color: #FFFFFF;
+      box-shadow: 0 4px 10px -2px rgba(37, 99, 235, 0.3);
+    }
+    .behavior-pill.active[data-filter="IN_PROGRESS"] .pill-count {
+      background: rgba(255, 255, 255, 0.22);
+      color: #FFFFFF;
+    }
+    .behavior-pill.active[data-filter="NORMAL_0"] {
+      background: #059669;
+      border-color: #059669;
+      color: #FFFFFF;
+      box-shadow: 0 4px 10px -2px rgba(5, 150, 105, 0.3);
+    }
+    .behavior-pill.active[data-filter="NORMAL_0"] .pill-count {
+      background: rgba(255, 255, 255, 0.22);
+      color: #FFFFFF;
+    }
 
     /* Proctoring Alert Banner */
     .alert-card-danger {
@@ -516,8 +609,8 @@
         <i class="bi bi-planet"></i>
       </div>
       <div class="min-w-0">
-        <div class="sidebar-brand-title text-truncate">Earth & Space Exam</div>
-        <div class="sidebar-brand-sub text-truncate">หลักสูตรฯ พ.ศ. 2560</div>
+        <div class="sidebar-brand-title text-truncate">Meteorology & Astronomy Exam</div>
+        <div class="sidebar-brand-sub text-truncate">โรงเรียนเชียงคำวิทยาคม</div>
       </div>
     </div>
 
@@ -1405,34 +1498,53 @@
           <div class="card-modern mb-3">
             <div class="p-3">
               <div class="row g-2 align-items-end">
-                <div class="col-md-4">
+                <div class="col-md-5">
                   <label class="form-label mb-1">เลือกรอบการสอบ</label>
                   <select id="resSessionSelect" class="form-select form-select-sm" onchange="resLoadSession()"></select>
                 </div>
-                <div class="col-md-2">
+                <div class="col-md-3">
                   <label class="form-label mb-1">กรองห้องเรียน</label>
                   <select id="resRoomFilter" class="form-select form-select-sm" onchange="resRenderTable()">
                     <option value="">ทุกห้อง</option>
                   </select>
                 </div>
-                <div class="col-md-3">
-                  <label class="form-label mb-1">ตัวกรองสถานะ / พฤติกรรม</label>
-                  <select id="resFlagFilter" class="form-select form-select-sm" onchange="resRenderTable()">
-                    <option value="">ทั้งหมด</option>
-                    <option value="VIOLATION">⚠️ พบพฤติกรรมผิดกฎ / ทุจริต</option>
-                    <option value="SUBMITTED">ส่งข้อสอบแล้ว</option>
-                    <option value="INPROGRESS">กำลังทำข้อสอบ</option>
-                    <option value="NOTSTARTED">ยังไม่เข้าสอบ</option>
-                  </select>
-                </div>
-                <div class="col-md-3 d-flex gap-2">
+                <div class="col-md-4 d-flex gap-2">
                   <button class="btn btn-sm btn-outline-secondary flex-fill" onclick="resLoadSession()">
-                    <i class="bi bi-arrow-clockwise"></i> รีเฟรช
+                    <i class="bi bi-arrow-clockwise"></i> รีเฟรชข้อมูล
                   </button>
                   <button class="btn btn-sm btn-success flex-fill" onclick="resExportExcel()">
                     <i class="bi bi-file-earmark-excel"></i> ส่งออก Excel
                   </button>
                 </div>
+              </div>
+
+              <!-- ตัวกรองพฤติกรรมการสอบแบบคลิกเดียว (One-Click Filter Pills) -->
+              <div class="behavior-pills-bar" id="resBehaviorPills">
+                <button type="button" class="behavior-pill active" data-filter="ALL" onclick="resSetBehaviorFilter('ALL')">
+                  <i class="bi bi-people"></i>
+                  <span>ทั้งหมด</span>
+                  <span class="pill-count" id="pillCountAll">0</span>
+                </button>
+                <button type="button" class="behavior-pill" data-filter="VIOLATION_GT0" onclick="resSetBehaviorFilter('VIOLATION_GT0')">
+                  <i class="bi bi-exclamation-triangle-fill text-warning"></i>
+                  <span>พบพฤติกรรมผิดกฎ (&gt; 0 ครั้ง)</span>
+                  <span class="pill-count" id="pillCountViolation">0</span>
+                </button>
+                <button type="button" class="behavior-pill" data-filter="AUTO_SUBMIT_5" onclick="resSetBehaviorFilter('AUTO_SUBMIT_5')">
+                  <i class="bi bi-slash-circle-fill text-danger"></i>
+                  <span>ถูกบังคับส่งอัตโนมัติ (ครบ 5 ครั้ง)</span>
+                  <span class="pill-count" id="pillCountAuto5">0</span>
+                </button>
+                <button type="button" class="behavior-pill" data-filter="IN_PROGRESS" onclick="resSetBehaviorFilter('IN_PROGRESS')">
+                  <i class="bi bi-hourglass-split text-primary"></i>
+                  <span>กำลังทำข้อสอบอยู่</span>
+                  <span class="pill-count" id="pillCountInProgress">0</span>
+                </button>
+                <button type="button" class="behavior-pill" data-filter="NORMAL_0" onclick="resSetBehaviorFilter('NORMAL_0')">
+                  <i class="bi bi-check-circle-fill text-success"></i>
+                  <span>ปกติ (0 ครั้ง)</span>
+                  <span class="pill-count" id="pillCountNormal">0</span>
+                </button>
               </div>
             </div>
           </div>
@@ -2005,14 +2117,14 @@
                   <td>${oeEsc(a.gradeRoom)}</td>
                   <td class="small">${oeEsc(a.sessionTitle)}</td>
                   <td class="text-center">
-                    <span class="badge ${a.count >= 3 || a.isCheatedStatus ? 'bg-danger' : 'bg-warning text-dark'}">
-                      ${a.isCheatedStatus ? 'ทุจริต' : `${a.count} ครั้ง`}
+                    <span class="badge ${a.count >= 5 || a.isCheatedStatus ? 'bg-danger' : 'bg-warning text-dark'}">
+                      ${a.count >= 5 ? 'ครบ 5 ครั้ง (บังคับส่ง)' : (a.isCheatedStatus ? 'ทุจริต' : `${a.count} ครั้ง`)}
                     </span>
                   </td>
                   <td class="small text-danger fw-medium">${oeEsc(a.lastReason)}</td>
                   <td class="small text-muted">${oeEsc(a.eventTime)}</td>
                   <td class="text-end">
-                    <button class="btn btn-sm btn-outline-danger py-0" onclick="jumpToResultSession('${oeEsc(a.sessionId)}')">
+                    <button class="btn btn-sm btn-outline-danger py-0" onclick="jumpToResultSession('${oeEsc(a.sessionId)}', 'VIOLATION_GT0')">
                       ตรวจสอบ <i class="bi bi-arrow-right"></i>
                     </button>
                   </td>
@@ -2026,8 +2138,9 @@
     }
   }
 
-  function jumpToResultSession(sessionId) {
+  function jumpToResultSession(sessionId, behaviorFilter) {
     RES_PRESELECT_SESSION = sessionId;
+    RES_BEHAVIOR_FILTER = behaviorFilter || 'ALL';
     switchToTab('#tab-results');
   }
 
@@ -3269,7 +3382,7 @@
         <td>${s.status === 'Open' ? '<span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25">เปิดสอบ</span>' : '<span class="badge bg-secondary bg-opacity-10 text-secondary border">ปิดสอบ</span>'}</td>
         <td class="text-nowrap">
           <button class="btn btn-sm btn-outline-${s.status === 'Open' ? 'secondary' : 'success'}" onclick="oeSetStatus('${s.id}','${s.status === 'Open' ? 'Closed' : 'Open'}')">${s.status === 'Open' ? 'ปิดสอบ' : 'เปิดสอบ'}</button>
-          <button class="btn btn-sm btn-outline-primary" onclick="jumpToResultSession('${s.id}')">ผล & ทุจริต</button>
+          <button class="btn btn-sm btn-outline-primary" onclick="jumpToResultSession('${s.id}', 'ALL')">ผล & ทุจริต</button>
           <button class="btn btn-sm btn-outline-info" onclick="jumpToAnalysisSession('${s.id}')">p / r</button>
           <button class="btn btn-sm btn-outline-danger" title="เก็บเข้าคลัง" onclick="oeSetStatus('${s.id}','Archived')"><i class="bi bi-archive"></i></button>
         </td></tr>`;
@@ -3514,11 +3627,34 @@
   /* ==================== 7. แท็บตรวจสอบผล & ทุจริต ==================== */
   let RES_PRESELECT_SESSION = '';
   let RES_CURRENT_DATA = null;
+  let RES_BEHAVIOR_FILTER = 'ALL';
+
+  function resSetBehaviorFilter(filterKey) {
+    RES_BEHAVIOR_FILTER = filterKey || 'ALL';
+    document.querySelectorAll('#resBehaviorPills .behavior-pill').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.filter === RES_BEHAVIOR_FILTER);
+    });
+    resRenderTable();
+  }
+
+  function resMatchBehaviorFilter(r, filterKey) {
+    if (filterKey === 'ALL') return true;
+    if (filterKey === 'VIOLATION_GT0') return r.violationCount > 0 || r.isCheated || r.isAutoSubmitted;
+    if (filterKey === 'AUTO_SUBMIT_5') return r.violationCount >= 5 || r.isAutoSubmitted || r.isCheated;
+    if (filterKey === 'IN_PROGRESS') return r.status === 'InProgress';
+    if (filterKey === 'NORMAL_0') return String(r.status).startsWith('Submitted') && r.violationCount === 0 && !r.isCheated && !r.isAutoSubmitted;
+    return true;
+  }
 
   async function resInitTab() {
     const sel = document.getElementById('resSessionSelect');
     const curVal = RES_PRESELECT_SESSION || sel.value;
     RES_PRESELECT_SESSION = '';
+
+    // ซิงค์สถานะ Active ของ Pill ปัจจุบัน
+    document.querySelectorAll('#resBehaviorPills .behavior-pill').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.filter === RES_BEHAVIOR_FILTER);
+    });
 
     const { data, error } = await sb.from('exam_sessions').select('*').neq('status', 'Archived').order('created_at', { ascending: false });
     if (error) return alert('โหลดรายการรอบสอบไม่สำเร็จ: ' + error.message);
@@ -3548,6 +3684,8 @@
     const TXT = {
       Submitted: 'ส่งแล้ว',
       SubmittedLate: 'ส่งเกินเวลา',
+      SubmittedAuto: 'บังคับส่งอัตโนมัติ',
+      SubmittedForce: 'บังคับส่งอัตโนมัติ',
       Cheated: 'ปรับทุจริต',
       InProgress: 'กำลังทำ',
       NotStarted: 'ยังไม่เข้าสอบ'
@@ -3576,6 +3714,8 @@
         if (v.logs.length) mergedLogs = mergedLogs.concat(v.logs);
       });
 
+      const stStr = String(done[0] ? done[0].status : '');
+      const isAutoSubmitted = /auto|force|limit/i.test(stStr) || totalViolations >= 5;
       const durationSec = best && best.duration_sec ? Number(best.duration_sec) : 0;
       const numQ = (se.question_ids || []).length;
       const suspiciousFast = best && done[0] && numQ >= 5 && durationSec > 0 && durationSec < numQ * 3;
@@ -3597,6 +3737,7 @@
         violationCount: totalViolations,
         violationLogs: mergedLogs,
         isCheated,
+        isAutoSubmitted,
         suspiciousFast
       };
     }).sort((a, b) =>
@@ -3607,7 +3748,7 @@
     const sc = rows.filter(r => r.score !== '').map(r => r.score);
     const n = sc.length, mean = n ? sc.reduce((a, b) => a + b, 0) / n : 0;
     const sd = n > 1 ? Math.sqrt(sc.reduce((a, b) => a + (b - mean) ** 2, 0) / (n - 1)) : 0;
-    const violationUsers = rows.filter(r => r.violationCount > 0 || r.isCheated || r.suspiciousFast).length;
+    const violationUsers = rows.filter(r => r.violationCount > 0 || r.isCheated || r.isAutoSubmitted).length;
 
     return {
       session: { id: sessionId, title: se.title, numQ: (se.question_ids || []).length },
@@ -3650,46 +3791,55 @@
   function resRenderTable() {
     if (!RES_CURRENT_DATA) return;
     const roomF = document.getElementById('resRoomFilter').value;
-    const flagF = document.getElementById('resFlagFilter').value;
     const sid = RES_CURRENT_DATA.session.id;
 
-    const rows = RES_CURRENT_DATA.rows.filter(r => {
-      if (roomF && String(r.room) !== String(roomF)) return false;
-      if (flagF === 'VIOLATION') return r.violationCount > 0 || r.isCheated || r.suspiciousFast;
-      if (flagF === 'SUBMITTED') return String(r.status).startsWith('Submitted') || r.isCheated;
-      if (flagF === 'INPROGRESS') return r.status === 'InProgress';
-      if (flagF === 'NOTSTARTED') return r.status === 'NotStarted';
-      return true;
-    });
+    // กรองตามห้องเรียนก่อน เพื่อคำนวณตัวเลขบน One-Click Filter Pills ให้ตรงกับห้องที่เลือก
+    const roomRows = RES_CURRENT_DATA.rows.filter(r => !roomF || String(r.room) === String(roomF));
+
+    document.getElementById('pillCountAll').textContent = roomRows.length;
+    document.getElementById('pillCountViolation').textContent = roomRows.filter(r => resMatchBehaviorFilter(r, 'VIOLATION_GT0')).length;
+    document.getElementById('pillCountAuto5').textContent = roomRows.filter(r => resMatchBehaviorFilter(r, 'AUTO_SUBMIT_5')).length;
+    document.getElementById('pillCountInProgress').textContent = roomRows.filter(r => resMatchBehaviorFilter(r, 'IN_PROGRESS')).length;
+    document.getElementById('pillCountNormal').textContent = roomRows.filter(r => resMatchBehaviorFilter(r, 'NORMAL_0')).length;
+
+    const rows = roomRows.filter(r => resMatchBehaviorFilter(r, RES_BEHAVIOR_FILTER));
 
     const tbody = document.getElementById('resTableBody');
     if (!rows.length) {
-      tbody.innerHTML = '<tr><td colspan="10" class="text-center text-muted py-4">ไม่พบข้อมูลผู้เข้าสอบตามตัวกรองที่เลือก</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="10" class="text-center text-muted py-4">ไม่พบรายชื่อผู้เข้าสอบในหมวดตัวกรองนี้</td></tr>';
       return;
     }
 
     const color = {
       Submitted: 'success',
       SubmittedLate: 'warning',
+      SubmittedAuto: 'danger',
+      SubmittedForce: 'danger',
       Cheated: 'danger',
       InProgress: 'primary',
       NotStarted: 'secondary'
     };
 
     tbody.innerHTML = rows.map(r => {
-      const hasAlert = r.violationCount > 0 || r.isCheated || r.suspiciousFast;
-      let integrityBadge = '<span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25"><i class="bi bi-check-circle me-1"></i>ปกติ</span>';
+      const isSevere = r.violationCount >= 5 || r.isAutoSubmitted || r.isCheated;
+      const isWarn = r.violationCount > 0 && !isSevere;
+
+      let integrityBadge = '<span class="badge bg-light text-secondary border">ยังไม่เข้าสอบ</span>';
       if (r.isCheated) {
-        integrityBadge = `<span class="badge bg-danger"><i class="bi bi-x-octagon-fill me-1"></i>ถูกปรับทุจริต (${r.violationCount} ครั้ง)</span>`;
-      } else if (r.violationCount >= 3) {
-        integrityBadge = `<span class="badge bg-danger"><i class="bi bi-exclamation-triangle-fill me-1"></i>ผิดกฎรุนแรง (${r.violationCount} ครั้ง)</span>`;
-      } else if (r.violationCount > 0) {
-        integrityBadge = `<span class="badge bg-warning text-dark"><i class="bi bi-exclamation-circle-fill me-1"></i>สลับหน้าจอ ${r.violationCount} ครั้ง</span>`;
-      } else if (r.suspiciousFast) {
-        integrityBadge = `<span class="badge bg-info text-dark"><i class="bi bi-lightning-fill me-1"></i>ทำเร็วผิดปกติ</span>`;
+        integrityBadge = `<span class="badge bg-danger"><i class="bi bi-x-octagon-fill me-1"></i>ปรับทุจริต 0 คะแนน (${r.violationCount} ครั้ง)</span>`;
+      } else if (isSevere) {
+        integrityBadge = `<span class="badge bg-danger"><i class="bi bi-slash-circle-fill me-1"></i>บังคับส่งอัตโนมัติ (${Math.max(5, r.violationCount)} ครั้ง)</span>`;
+      } else if (isWarn) {
+        integrityBadge = `<span class="badge bg-warning text-dark"><i class="bi bi-exclamation-triangle-fill me-1"></i>ผิดกฎ ${r.violationCount} ครั้ง</span>`;
+      } else if (r.status === 'InProgress') {
+        integrityBadge = `<span class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25"><i class="bi bi-hourglass-split me-1"></i>กำลังสอบ (0 ครั้ง)</span>`;
+      } else if (String(r.status).startsWith('Submitted')) {
+        integrityBadge = `<span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25"><i class="bi bi-check-circle-fill me-1"></i>ปกติ (0 ครั้ง)</span>`;
       }
 
-      return `<tr class="${hasAlert ? 'table-danger bg-opacity-10' : ''}">
+      const rowClass = isSevere ? 'table-danger bg-opacity-10' : (isWarn ? 'table-warning bg-opacity-10' : '');
+
+      return `<tr class="${rowClass}">
         <td>${oeEsc(r.grade)}/${oeEsc(r.room)}</td>
         <td class="text-center">${oeEsc(r.classNo || '-')}</td>
         <td class="fw-semibold">${oeEsc(r.studentId)}</td>
@@ -3945,7 +4095,6 @@
       const sid = ANA_CURRENT_RESULT.sessionId;
       const rpcRes = await sb.rpc('compute_item_analysis', { p_session_id: sid, p_write_back: true });
       if (rpcRes.error) {
-        // Fallback: update each question directly in Supabase
         for (const item of ANA_CURRENT_RESULT.data.items) {
           await sb.from('questions')
             .update({ p_value: Number(item.p), r_value: Number(item.r), updated_at: new Date().toISOString() })
