@@ -2009,10 +2009,12 @@
   }
 
   /* ==================== ตัวช่วยแยกข้อมูลพฤติกรรมผิดกฎ (Proctoring Parser) ==================== */
+  let DASH_ALERTS_CACHE = [];
+
   function parseViolationInfo(sub) {
     if (!sub) return { count: 0, logs: [], isCheatedStatus: false };
     let logs = [];
-    const rawLogs = sub.violations || sub.proctor_logs || sub.cheat_logs || sub.warning_logs;
+    const rawLogs = sub.violations || sub.proctor_logs || sub.cheat_logs || sub.warning_logs || sub.violation_logs;
     if (Array.isArray(rawLogs)) {
       logs = rawLogs;
     } else if (typeof rawLogs === 'string' && rawLogs.trim().startsWith('[')) {
@@ -2022,8 +2024,61 @@
       sub.violation_count ?? sub.tab_switches ?? sub.cheat_count ?? sub.warning_count ?? 0
     );
     const count = Math.max(explicitCount, logs.length);
-    const isCheatedStatus = String(sub.status || '').toLowerCase().includes('cheat') || sub.is_flagged === true;
+    const stLower = String(sub.status || '').toLowerCase();
+    const isCheatedStatus = stLower.includes('cheat') || stLower.includes('flagged') || sub.is_flagged === true;
     return { count, logs, isCheatedStatus };
+  }
+
+  function formatViolationCodeLabel(code) {
+    const map = {
+      TAB_SWITCH: 'สลับแท็บ / สลับไปแอปอื่น',
+      WINDOW_BLUR: 'คลิกออกนอกหน้าต่างสอบ',
+      EXIT_FULLSCREEN: 'ออกจากโหมดเต็มหน้าจอ',
+      SPLIT_SCREEN: 'แบ่งครึ่งหน้าจอ / ย่อหน้าต่าง',
+      COPY_PASTE: 'คัดลอกหรือวางข้อความ',
+      SCREENSHOT_KEY: 'กดปุ่มจับภาพหน้าจอ',
+      DEVTOOLS: 'เปิดเครื่องมือผู้พัฒนา (DevTools)',
+      PRINT_ATTEMPT: 'พยายามพิมพ์หน้าข้อสอบ'
+    };
+    return map[code] || code || 'พฤติกรรมผิดกฎ';
+  }
+
+  function buildViolationTimelineHtml(logs, count) {
+    if (!logs || !logs.length) {
+      return `<div class="alert alert-warning mt-3 mb-0 small">ระบบบันทึกจำนวนพฤติกรรมผิดกฎไว้ <b>${count}</b> ครั้ง (ยังไม่มีบันทึกรายละเอียดรายครั้งในรายการเก่านี้)</div>`;
+    }
+    return `<div class="log-timeline mt-3">
+      ${logs.map((item, idx) => {
+        const isStr = typeof item === 'string';
+        const msg = isStr ? item : (item.reason || item.detail || item.message || formatViolationCodeLabel(item.code || item.type));
+        const codeTag = (!isStr && (item.code || item.type)) ? formatViolationCodeLabel(item.code || item.type) : '';
+        const qNo = (!isStr && item.question_no) ? `ขณะทำข้อที่ ${item.question_no}` : '';
+        const rawTime = !isStr ? (item.at || item.timestamp) : null;
+        const ts = rawTime ? new Date(rawTime).toLocaleString('th-TH', { dateStyle: 'short', timeStyle: 'medium' }) : '-';
+        return `<div class="log-timeline-item">
+          <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+            <span class="badge bg-danger">ครั้งที่ ${idx + 1}</span>
+            ${codeTag ? `<span class="badge bg-warning text-dark">${oeEsc(codeTag)}</span>` : ''}
+            ${qNo ? `<span class="badge bg-light text-dark border">${oeEsc(qNo)}</span>` : ''}
+            <span class="small text-muted"><i class="bi bi-clock me-1"></i>${oeEsc(ts)}</span>
+          </div>
+          <div class="fw-semibold text-danger">${oeEsc(msg)}</div>
+        </div>`;
+      }).join('')}
+    </div>`;
+  }
+
+  function dashViewAlertLogs(idx) {
+    const a = DASH_ALERTS_CACHE[idx];
+    if (!a) return;
+    oeShowModal(`รายละเอียดการทุจริต / ผิดกฎ: ${a.studentName} (${a.studentId})`, `
+      <div class="d-flex flex-wrap gap-3 bg-light p-3 rounded-3 border">
+        <div><span class="text-muted small">ชั้น/ห้อง:</span> <strong>${oeEsc(a.gradeRoom)}</strong></div>
+        <div><span class="text-muted small">รอบการสอบ:</span> <strong>${oeEsc(a.sessionTitle)}</strong></div>
+        <div><span class="text-muted small">จำนวนครั้งที่ตรวจพบ:</span> <strong class="text-danger">${a.count} ครั้ง</strong></div>
+      </div>
+      ${buildViolationTimelineHtml(a.logs, a.count)}
+    `);
   }
 
   /* ==================== แจ้งเตือนพฤติกรรมผิดกฎหน้า Dashboard ==================== */
@@ -2037,12 +2092,15 @@
     const cardEl = document.getElementById('dashViolationCard');
 
     try {
-      const [suRes, stRes, seRes] = await Promise.all([
+      let [suRes, stRes, seRes] = await Promise.all([
         sb.from('submissions').select('*').order('updated_at', { ascending: false }).limit(300),
         sb.from('students').select('student_id, full_name, grade_level, room, class_no'),
         sb.from('exam_sessions').select('session_id, title, status')
       ]);
 
+      if (suRes.error && String(suRes.error.message || '').includes('updated_at')) {
+        suRes = await sb.from('submissions').select('*').limit(300);
+      }
       if (suRes.error) throw suRes.error;
       const stMap = new Map((stRes.data || []).map(s => [String(s.student_id), s]));
       const seMap = new Map((seRes.data || []).map(s => [String(s.session_id), s]));
@@ -2055,9 +2113,9 @@
           const se = seMap.get(String(sub.session_id)) || {};
           const lastLog = vInfo.logs.length ? vInfo.logs[vInfo.logs.length - 1] : null;
           const lastReason = lastLog
-            ? (typeof lastLog === 'string' ? lastLog : (lastLog.reason || lastLog.message || lastLog.type || 'สลับหน้าจอ / ออกจากโหมดสอบ'))
+            ? (typeof lastLog === 'string' ? lastLog : (lastLog.reason || lastLog.detail || lastLog.message || formatViolationCodeLabel(lastLog.code || lastLog.type)))
             : (vInfo.isCheatedStatus ? 'ถูกบันทึกสถานะทุจริต' : 'สลับแท็บหรือออกจากหน้าต่างสอบ');
-          const eventTime = (lastLog && lastLog.timestamp) || sub.submitted_at || sub.updated_at || sub.created_at;
+          const rawEventTime = (lastLog && (lastLog.at || lastLog.timestamp)) || sub.submitted_at || sub.updated_at || sub.created_at;
 
           alerts.push({
             sessionId: sub.session_id,
@@ -2066,12 +2124,17 @@
             studentName: st.full_name || sub.student_id,
             gradeRoom: st.grade_level ? `${st.grade_level}/${st.room || '-'}` : '-',
             count: vInfo.count,
+            logs: vInfo.logs,
             isCheatedStatus: vInfo.isCheatedStatus,
             lastReason,
-            eventTime: eventTime ? new Date(eventTime).toLocaleString('th-TH', { dateStyle: 'short', timeStyle: 'short' }) : '-'
+            rawTs: rawEventTime ? new Date(rawEventTime).getTime() : 0,
+            eventTime: rawEventTime ? new Date(rawEventTime).toLocaleString('th-TH', { dateStyle: 'short', timeStyle: 'short' }) : '-'
           });
         }
       });
+
+      alerts.sort((a, b) => b.rawTs - a.rawTs);
+      DASH_ALERTS_CACHE = alerts;
 
       const totalAlerts = alerts.length;
       if (statEl) statEl.textContent = totalAlerts;
@@ -2111,19 +2174,22 @@
               </tr>
             </thead>
             <tbody>
-              ${alerts.slice(0, 8).map(a => `
+              ${alerts.slice(0, 8).map((a, idx) => `
                 <tr>
                   <td><strong>${oeEsc(a.studentName)}</strong> <span class="text-muted small">(${oeEsc(a.studentId)})</span></td>
                   <td>${oeEsc(a.gradeRoom)}</td>
                   <td class="small">${oeEsc(a.sessionTitle)}</td>
                   <td class="text-center">
-                    <span class="badge ${a.count >= 5 || a.isCheatedStatus ? 'bg-danger' : 'bg-warning text-dark'}">
+                    <span class="badge ${a.count >= 5 || a.isCheatedStatus ? 'bg-danger' : 'bg-warning text-dark'}" style="cursor:pointer;" onclick="dashViewAlertLogs(${idx})" title="คลิกเพื่อดูรายละเอียดแต่ละครั้ง">
                       ${a.count >= 5 ? 'ครบ 5 ครั้ง (บังคับส่ง)' : (a.isCheatedStatus ? 'ทุจริต' : `${a.count} ครั้ง`)}
                     </span>
                   </td>
                   <td class="small text-danger fw-medium">${oeEsc(a.lastReason)}</td>
                   <td class="small text-muted">${oeEsc(a.eventTime)}</td>
-                  <td class="text-end">
+                  <td class="text-end text-nowrap">
+                    <button class="btn btn-sm btn-outline-dark py-0 me-1" onclick="dashViewAlertLogs(${idx})">
+                      ดู Log
+                    </button>
                     <button class="btn btn-sm btn-outline-danger py-0" onclick="jumpToResultSession('${oeEsc(a.sessionId)}', 'VIOLATION_GT0')">
                       ตรวจสอบ <i class="bi bi-arrow-right"></i>
                     </button>
@@ -3686,6 +3752,7 @@
       SubmittedLate: 'ส่งเกินเวลา',
       SubmittedAuto: 'บังคับส่งอัตโนมัติ',
       SubmittedForce: 'บังคับส่งอัตโนมัติ',
+      SubmittedFlagged: 'บังคับส่งอัตโนมัติ (ผิดกฎ)',
       Cheated: 'ปรับทุจริต',
       InProgress: 'กำลังทำ',
       NotStarted: 'ยังไม่เข้าสอบ'
@@ -3715,7 +3782,7 @@
       });
 
       const stStr = String(done[0] ? done[0].status : '');
-      const isAutoSubmitted = /auto|force|limit/i.test(stStr) || totalViolations >= 5;
+      const isAutoSubmitted = /auto|force|limit|flagged/i.test(stStr) || totalViolations >= 5;
       const durationSec = best && best.duration_sec ? Number(best.duration_sec) : 0;
       const numQ = (se.question_ids || []).length;
       const suspiciousFast = best && done[0] && numQ >= 5 && durationSec > 0 && durationSec < numQ * 3;
@@ -3815,6 +3882,7 @@
       SubmittedLate: 'warning',
       SubmittedAuto: 'danger',
       SubmittedForce: 'danger',
+      SubmittedFlagged: 'danger',
       Cheated: 'danger',
       InProgress: 'primary',
       NotStarted: 'secondary'
@@ -3866,18 +3934,7 @@
     const r = RES_CURRENT_DATA.rows.find(x => String(x.studentId) === String(studentId));
     if (!r) return;
 
-    const logsHtml = r.violationLogs.length
-      ? `<div class="log-timeline mt-3">
-          ${r.violationLogs.map((item, idx) => {
-            const msg = typeof item === 'string' ? item : (item.reason || item.message || item.type || 'ตรวจพบการออกจากหน้าจอสอบ');
-            const ts = (item && item.timestamp) ? new Date(item.timestamp).toLocaleString('th-TH') : `ครั้งที่ ${idx + 1}`;
-            return `<div class="log-timeline-item">
-              <div class="fw-semibold text-danger">${oeEsc(msg)}</div>
-              <div class="small text-muted">${oeEsc(ts)}</div>
-            </div>`;
-          }).join('')}
-        </div>`
-      : `<div class="alert alert-warning mt-3 mb-0 small">ระบบบันทึกจำนวนพฤติกรรมผิดกฎไว้ <b>${r.violationCount}</b> ครั้ง (ไม่มีรายละเอียดเวลารายครั้งในฐานข้อมูล)</div>`;
+    const logsHtml = buildViolationTimelineHtml(r.violationLogs, r.violationCount);
 
     oeShowModal(`ประวัติพฤติกรรมการสอบ: ${r.name} (${r.studentId})`, `
       <div class="d-flex flex-wrap gap-3 bg-light p-3 rounded-3 border">
