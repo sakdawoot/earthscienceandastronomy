@@ -418,25 +418,25 @@
 <div id="studentLoginView" class="student-login-wrap">
   <div class="student-login-card">
     <div class="text-center mb-4">
-      <img id="loginSchoolLogo" src="" alt="โลโก้โรงเรียนเชียงคำวิทยาคม" class="mb-2 object-fit-contain" style="max-height:80px;width:auto;display:inline-block;">
+      <img id="loginSchoolLogo" src="" alt="โลโก้โรงเรียนเชียงคำวิทยาคม" class="mb-2 object-fit-contain" style="max-height:84px;width:auto;display:inline-block;">
       <div id="loginDefaultOrb" class="brand-orb mb-3" style="display:none;"><i class="bi bi-stars"></i></div>
       <h4 class="fw-bold mb-1" style="color:#0F172A;">ระบบสอบออนไลน์</h4>
       <div class="text-muted small" id="loginSchoolSubtitle">รายวิชาโลก ดาราศาสตร์ และอวกาศ · โรงเรียนเชียงคำวิทยาคม</div>
     </div>
 
-    <form onsubmit="handleStudentLogin(event)">
+    <form id="studentLoginForm" novalidate>
       <div class="mb-3">
-        <label class="form-label fw-semibold small">รหัสนักเรียน</label>
+        <label class="form-label fw-semibold small" for="stLoginId">รหัสนักเรียน</label>
         <div class="input-group">
           <span class="input-group-text bg-light border-end-0 text-muted"><i class="bi bi-person-badge"></i></span>
-          <input type="text" id="stLoginId" class="form-control border-start-0 ps-1" required placeholder="กรอกรหัสนักเรียน">
+          <input type="text" id="stLoginId" class="form-control border-start-0 ps-1" autocomplete="username" placeholder="กรอกรหัสนักเรียน">
         </div>
       </div>
       <div class="mb-4">
-        <label class="form-label fw-semibold small">รหัสผ่าน</label>
+        <label class="form-label fw-semibold small" for="stLoginPass">รหัสผ่าน</label>
         <div class="input-group">
           <span class="input-group-text bg-light border-end-0 text-muted"><i class="bi bi-lock"></i></span>
-          <input type="password" id="stLoginPass" class="form-control border-start-0 ps-1" placeholder="กรอกรหัสผ่าน (หรือรหัสนักเรียนหากไม่ได้ตั้งไว้)">
+          <input type="password" id="stLoginPass" class="form-control border-start-0 ps-1" autocomplete="current-password" placeholder="กรอกรหัสผ่าน (หรือรหัสนักเรียนหากไม่ได้ตั้งไว้)">
         </div>
       </div>
       <button type="submit" id="btnStLogin" class="btn btn-brand w-100 py-2 fs-6 rounded-3">
@@ -451,7 +451,7 @@
 <div id="studentPortalView" class="hidden">
   <header class="student-topbar">
     <div class="d-flex align-items-center gap-2">
-      <img id="portalSchoolLogo" src="" alt="โลโก้โรงเรียนเชียงคำวิทยาคม" class="object-fit-contain" style="height:42px;width:auto;display:inline-block;">
+      <img id="portalSchoolLogo" src="" alt="โลโก้โรงเรียนเชียงคำวิทยาคม" class="object-fit-contain" style="height:44px;width:auto;display:inline-block;">
       <div id="portalDefaultOrb" class="brand-orb" style="width:38px;height:38px;font-size:1.15rem;border-radius:10px;display:none;"><i class="bi bi-planet"></i></div>
       <div>
         <div class="fw-bold text-dark" style="font-size:15px;line-height:1.2;">ระบบสอบออนไลน์ · โลก ดาราศาสตร์ฯ</div>
@@ -636,7 +636,7 @@
       <button type="button" class="fn" onclick="calcAppend(')')">)</button>
       <button type="button" class="op" onclick="calcAppend('/')">÷</button>
 
-      <button type="button" class="calc-num" onclick="calcAppend('7')">7</button>
+      <button type="button" onclick="calcAppend('7')">7</button>
       <button type="button" class="calc-num" onclick="calcAppend('8')">8</button>
       <button type="button" class="calc-num" onclick="calcAppend('9')">9</button>
       <button type="button" class="op" onclick="calcAppend('*')">×</button>
@@ -658,7 +658,7 @@
   </div>
 </div>
 
-<!-- ==================== Modal ยืนยันการส่งข้อสอบ (แทน window.confirm เพื่อไม่ให้เด้งออกจาก Fullscreen) ==================== -->
+<!-- ==================== Modal ยืนยันการส่งข้อสอบ (แทน window.confirm) ==================== -->
 <div class="modal fade" id="confirmSubmitModal" data-bs-backdrop="static" tabindex="-1">
   <div class="modal-dialog modal-dialog-centered">
     <div class="modal-content border-0 rounded-4 shadow-lg">
@@ -684,7 +684,7 @@
   </div>
 </div>
 
-<!-- ==================== Modal แจ้งผลการส่งข้อสอบและคะแนน ==================== -->
+<!-- ==================== Modal แจ้งผลการส่งข้อสอบและคะแนน (แทน alert) ==================== -->
 <div class="modal fade" id="submitResultModal" data-bs-backdrop="static" tabindex="-1">
   <div class="modal-dialog modal-dialog-centered">
     <div class="modal-content border-0 rounded-4 shadow-lg">
@@ -771,4 +771,1192 @@
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
 <script>
-  const DEFAULT_SCHOOL_LOGO = "data:image/png;base64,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:false,id:2060} -> ... (let's include the full clean HTML below)
+  // โลโก้ SVG สำรองแบบฝังในตัว (แสดงผลคมชัดทันที 100% แม้ยังไม่ได้ตั้งค่า logo_url ในฐานข้อมูล)
+  const DEFAULT_SCHOOL_LOGO = "data:image/svg+xml;utf8," + encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">' +
+      '<defs>' +
+        '<linearGradient id="crestGrad" x1="0" y1="0" x2="1" y2="1">' +
+          '<stop offset="0%" stop-color="#1E3A8A"/>' +
+          '<stop offset="100%" stop-color="#2563EB"/>' +
+        '</linearGradient>' +
+        '<linearGradient id="goldGrad" x1="0" y1="0" x2="1" y2="1">' +
+          '<stop offset="0%" stop-color="#FBBF24"/>' +
+          '<stop offset="100%" stop-color="#D97706"/>' +
+        '</linearGradient>' +
+      '</defs>' +
+      '<circle cx="60" cy="60" r="56" fill="url(#crestGrad)" stroke="url(#goldGrad)" stroke-width="5"/>' +
+      '<circle cx="60" cy="60" r="47" fill="none" stroke="rgba(255,255,255,0.28)" stroke-width="1.5" stroke-dasharray="4 3"/>' +
+      '<ellipse cx="60" cy="62" rx="34" ry="12" transform="rotate(-22 60 62)" fill="none" stroke="#93C5FD" stroke-width="2.5"/>' +
+      '<circle cx="60" cy="60" r="19" fill="#3B82F6" stroke="#FFFFFF" stroke-width="2"/>' +
+      '<path d="M48 55 Q56 48 66 53 T74 64 Q63 72 52 67 Z" fill="#34D399" opacity="0.9"/>' +
+      '<polygon points="60,18 63,27 72,27 65,32 68,41 60,36 52,41 55,32 48,27 57,27" fill="url(#goldGrad)"/>' +
+      '<text x="60" y="95" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-size="11" font-weight="bold">ช.ค.ว.</text>' +
+    '</svg>'
+  );
+
+  function applyStudentLogos(url) {
+    const src = (url && String(url).trim()) ? String(url).trim() : DEFAULT_SCHOOL_LOGO;
+    ['loginSchoolLogo', 'portalSchoolLogo', 'examTopbarLogo'].forEach(id => {
+      const img = document.getElementById(id);
+      if (img) {
+        img.onerror = function () {
+          if (this.src !== DEFAULT_SCHOOL_LOGO) {
+            this.src = DEFAULT_SCHOOL_LOGO;
+          }
+        };
+        img.src = src;
+        img.style.display = 'inline-block';
+      }
+    });
+    ['loginDefaultOrb', 'portalDefaultOrb'].forEach(id => {
+      const orb = document.getElementById(id);
+      if (orb) orb.style.display = 'none';
+    });
+  }
+  applyStudentLogos(DEFAULT_SCHOOL_LOGO);
+
+  // เชื่อมต่อ Supabase อัตโนมัติ ไม่ว่าไฟล์ config.js จะประกาศตัวแปรชื่อใดไว้ก็ตาม
+  function resolveSupabaseClient() {
+    if (typeof sb !== 'undefined' && sb && typeof sb.from === 'function') return sb;
+    if (window.sb && typeof window.sb.from === 'function') return window.sb;
+    if (window.supabaseClient && typeof window.supabaseClient.from === 'function') return window.supabaseClient;
+    if (window._supabase && typeof window._supabase.from === 'function') return window._supabase;
+    if (window.db && typeof window.db.from === 'function') return window.db;
+    if (window.supabase && typeof window.supabase.from === 'function') return window.supabase;
+    if (window.supabase && typeof window.supabase.createClient === 'function') {
+      const url = window.SUPABASE_URL || (typeof SUPABASE_URL !== 'undefined' ? SUPABASE_URL : '');
+      const key = window.SUPABASE_ANON_KEY || window.SUPABASE_KEY || (typeof SUPABASE_ANON_KEY !== 'undefined' ? SUPABASE_ANON_KEY : '');
+      if (url && key) {
+        window.sb = window.supabase.createClient(url, key);
+        return window.sb;
+      }
+    }
+    return null;
+  }
+
+  const MAX_CHEAT_STRIKES = 5;
+  let CURRENT_STUDENT = null;
+  let PORTAL_SESSIONS = [];
+  let PORTAL_SUBMISSIONS = [];
+  let PENDING_SESSION = null;
+
+  // สถานะระหว่างกำลังทำข้อสอบ
+  let EXAM_STATE = null;
+  let TIMER_INTERVAL = null;
+  let WATERMARK_INTERVAL = null;
+  let LAST_VIOLATION_MS = 0;
+  let LAST_SCROLL_OR_TOUCH_MS = 0;
+
+  function isMobileOrTouchDevice() {
+    return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent)
+      || (navigator.maxTouchPoints && navigator.maxTouchPoints > 1 && window.innerWidth <= 1024);
+  }
+
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[c]));
+
+  function normGrade(v) {
+    let s = String(v || '').trim().split('/')[0].replace(/\s+/g, '');
+    s = s.replace(/^ม\.?/, 'ม.');
+    if (/^\d+$/.test(s)) s = 'ม.' + s;
+    return s;
+  }
+  const normRoom = r => String(r || '').split('/').pop().replace(/^ห้อง/, '').trim();
+
+  function formatMathText(str) {
+    if (!str) return '';
+    const mathRegex = /(\$\$[\s\S]*?\$\$|\\\[[\s\S]*?\\\]|\$[^\$]+\$|\\\([\s\S]*?\\\))/g;
+    return String(str).split(mathRegex).map((part, idx) => {
+      const escaped = part.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      return idx % 2 === 1 ? escaped : escaped.replace(/\n/g, '<br>');
+    }).join('');
+  }
+
+  function typesetMath(elements) {
+    if (window.MathJax && MathJax.typesetPromise) {
+      if (elements && MathJax.typesetClear) MathJax.typesetClear(elements);
+      MathJax.typesetPromise(elements || undefined);
+    }
+  }
+
+  function normalizeChoiceAnswer(ans) {
+    if (!ans) return '';
+    const mapOld = { 'ก': '1', 'ก.': '1', 'ข': '2', 'ข.': '2', 'ค': '3', 'ค.': '3', 'ง': '4', 'ง.': '4', 'จ': '5', 'จ.': '5' };
+    const trimmed = String(ans).trim();
+    return mapOld[trimmed] || trimmed;
+  }
+
+  /* ==================== โหลดข้อมูลเริ่มต้น & เซสชันนักเรียน ==================== */
+  window.addEventListener('DOMContentLoaded', async () => {
+    const loginForm = document.getElementById('studentLoginForm');
+    if (loginForm) {
+      loginForm.addEventListener('submit', handleStudentLogin);
+    }
+
+    const client = resolveSupabaseClient();
+    if (!client) {
+      const msg = document.getElementById('stLoginMsg');
+      if (msg) {
+        msg.textContent = 'ไม่พบการเชื่อมต่อฐานข้อมูล (กรุณาตรวจสอบว่าวางไฟล์ student.html คู่กับไฟล์ config.js ในโฟลเดอร์เดียวกัน)';
+      }
+    } else {
+      try {
+        const { data } = await client.from('app_settings').select('*').eq('id', 1).limit(1);
+        const setting = Array.isArray(data) ? data[0] : data;
+        if (setting) {
+          if (setting.school_name) {
+            document.getElementById('loginSchoolSubtitle').textContent = `รายวิชาโลก ดาราศาสตร์ และอวกาศ · ${setting.school_name}`;
+            document.getElementById('portalSchoolName').textContent = setting.school_name;
+          }
+          if (setting.logo_url) {
+            applyStudentLogos(setting.logo_url);
+          }
+        }
+      } catch (_) {}
+    }
+
+    const saved = sessionStorage.getItem('ASTRO_STUDENT_SESSION');
+    if (saved) {
+      try {
+        CURRENT_STUDENT = JSON.parse(saved);
+        showPortalView();
+      } catch (_) {
+        sessionStorage.removeItem('ASTRO_STUDENT_SESSION');
+      }
+    }
+
+    const confirmModalEl = document.getElementById('confirmSubmitModal');
+    if (confirmModalEl) {
+      confirmModalEl.addEventListener('hidden.bs.modal', () => {
+        if (EXAM_STATE && !EXAM_STATE.isSubmitting) {
+          EXAM_STATE.isConfirmingSubmit = false;
+        }
+      });
+    }
+
+    initAntiCheatListeners();
+  });
+
+  async function handleStudentLogin(e) {
+    if (e && e.preventDefault) e.preventDefault();
+    const btn = document.getElementById('btnStLogin');
+    const msg = document.getElementById('stLoginMsg');
+    btn.disabled = true;
+    msg.textContent = '';
+
+    try {
+      const client = resolveSupabaseClient();
+      if (!client) {
+        throw new Error('ไม่พบไฟล์ตั้งค่า config.js กรุณาอัปโหลด student.html ไว้ในโฟลเดอร์เดียวกับ config.js');
+      }
+
+      const stId = document.getElementById('stLoginId').value.trim();
+      const pass = document.getElementById('stLoginPass').value.trim();
+
+      if (!stId) {
+        throw new Error('กรุณากรอกรหัสนักเรียน');
+      }
+
+      const { data: rows, error } = await client
+        .from('students')
+        .select('*')
+        .eq('student_id', stId)
+        .limit(1);
+
+      if (error) {
+        throw new Error('เชื่อมต่อฐานข้อมูลไม่ได้: ' + (error.message || 'กรุณาลองใหม่อีกครั้ง'));
+      }
+
+      const data = Array.isArray(rows) ? rows[0] : rows;
+      if (!data) {
+        throw new Error('ไม่พบรหัสนักเรียน "' + stId + '" ในระบบ กรุณาตรวจสอบตัวเลขหรือติดต่อครูผู้สอน');
+      }
+      if (data.status === 'Suspended') {
+        throw new Error('รหัสนักเรียนนี้ถูกระงับสิทธิ์เข้าสอบชั่วคราว กรุณาติดต่อครูผู้สอน');
+      }
+
+      const dbPass = String(data.password == null ? '' : data.password).trim();
+      const dbStudentId = String(data.student_id == null ? '' : data.student_id).trim();
+      const expectedPass = dbPass || dbStudentId;
+
+      if (pass && pass !== expectedPass && pass !== dbStudentId) {
+        throw new Error('รหัสผ่านไม่ถูกต้อง');
+      }
+      if (!pass && dbPass && dbPass !== dbStudentId) {
+        throw new Error('กรุณากรอกรหัสผ่านเข้าสอบ');
+      }
+
+      CURRENT_STUDENT = data;
+      sessionStorage.setItem('ASTRO_STUDENT_SESSION', JSON.stringify(data));
+      showPortalView();
+    } catch (err) {
+      msg.textContent = err.message || 'เข้าสู่ระบบไม่สำเร็จ';
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  function studentLogout() {
+    if (EXAM_STATE && !confirm('คุณกำลังอยู่ในระหว่างทำข้อสอบ ต้องการออกจากระบบใช่หรือไม่?')) return;
+    stopExamTimers();
+    EXAM_STATE = null;
+    CURRENT_STUDENT = null;
+    sessionStorage.removeItem('ASTRO_STUDENT_SESSION');
+    document.body.classList.remove('exam-locked');
+    document.getElementById('studentExamView').classList.add('hidden');
+    document.getElementById('studentPortalView').classList.add('hidden');
+    document.getElementById('studentLoginView').classList.remove('hidden');
+  }
+
+  function showPortalView() {
+    const curtain = document.getElementById('fullscreenCurtain');
+    if (curtain) curtain.classList.add('hidden');
+
+    document.getElementById('studentLoginView').classList.add('hidden');
+    document.getElementById('studentExamView').classList.add('hidden');
+    document.getElementById('studentPortalView').classList.remove('hidden');
+    document.body.classList.remove('exam-locked');
+
+    document.getElementById('portalStudentName').textContent = CURRENT_STUDENT.full_name;
+    document.getElementById('portalStudentMeta').textContent =
+      `รหัส ${CURRENT_STUDENT.student_id} · ชั้น ${CURRENT_STUDENT.grade_level}/${CURRENT_STUDENT.room} เลขที่ ${CURRENT_STUDENT.class_no || '-'}`;
+
+    loadStudentPortal();
+  }
+
+  /* ==================== โหลดรายการสอบและประวัติของนักเรียน ==================== */
+  async function loadStudentPortal() {
+    const alertEl = document.getElementById('portalAlert');
+    alertEl.classList.remove('hidden');
+    const client = resolveSupabaseClient();
+
+    try {
+      const [seRes, suRes] = await Promise.all([
+        client.from('exam_sessions').select('*').neq('status', 'Archived').order('created_at', { ascending: false }),
+        client.from('submissions').select('*').eq('student_id', CURRENT_STUDENT.student_id)
+      ]);
+      if (seRes.error) throw seRes.error;
+      if (suRes.error) throw suRes.error;
+
+      PORTAL_SUBMISSIONS = suRes.data || [];
+      const stGrade = normGrade(CURRENT_STUDENT.grade_level);
+      const stRoom = normRoom(CURRENT_STUDENT.room);
+
+      PORTAL_SESSIONS = (seRes.data || []).filter(se => {
+        if (se.grade_level && normGrade(se.grade_level) !== stGrade) return false;
+        const rooms = String(se.target_rooms || 'ALL').split(',').map(normRoom).filter(Boolean);
+        return !rooms.length || rooms.includes('ALL') || rooms.includes(stRoom);
+      });
+
+      alertEl.classList.add('hidden');
+      renderPortalSessions();
+      renderPortalHistory();
+    } catch (err) {
+      alertEl.className = 'alert alert-danger border-0 rounded-3 py-2 px-3';
+      alertEl.textContent = 'โหลดข้อมูลไม่สำเร็จ: ' + err.message;
+    }
+  }
+
+  function renderPortalSessions() {
+    const grid = document.getElementById('openSessionsGrid');
+    const now = Date.now();
+    const openList = PORTAL_SESSIONS.filter(se => se.status === 'Open');
+    document.getElementById('portalOpenCount').textContent = `${openList.length} รายการ`;
+
+    if (!openList.length) {
+      grid.innerHTML = `<div class="col-12"><div class="card-modern p-5 text-center text-muted">
+        <i class="bi bi-calendar2-x fs-1 d-block mb-2 opacity-50"></i>
+        ยังไม่มีรอบการสอบที่เปิดอยู่ในขณะนี้
+      </div></div>`;
+      return;
+    }
+
+    grid.innerHTML = openList.map(se => {
+      const mySubs = PORTAL_SUBMISSIONS.filter(s => s.session_id === se.session_id);
+      const completedSubs = mySubs.filter(s => String(s.status).startsWith('Submitted') || String(s.status).toLowerCase().includes('cheat'));
+      const inProgressSub = mySubs.find(s => s.status === 'InProgress');
+      const maxAtt = Number(se.max_attempts) || 1;
+      const usedAtt = completedSubs.length;
+
+      const startMs = se.start_at ? new Date(se.start_at).getTime() : 0;
+      const endMs = se.end_at ? new Date(se.end_at).getTime() : 0;
+      const notStartedYet = startMs && now < startMs;
+      const expired = endMs && now > endMs;
+
+      let actionBtn = '';
+      if (inProgressSub) {
+        actionBtn = `<button class="btn btn-warning fw-bold w-100 rounded-3 text-dark" onclick="openStartRules('${esc(se.session_id)}')">
+          <i class="bi bi-arrow-repeat me-1"></i> ทำข้อสอบต่อจากเดิม
+        </button>`;
+      } else if (usedAtt >= maxAtt) {
+        actionBtn = `<button class="btn btn-light border w-100 rounded-3 text-success fw-semibold" disabled>
+          <i class="bi bi-check-circle-fill me-1"></i> ส่งข้อสอบครบสิทธิ์แล้ว (${usedAtt}/${maxAtt})
+        </button>`;
+      } else if (notStartedYet) {
+        actionBtn = `<button class="btn btn-light border w-100 rounded-3 text-muted" disabled>
+          ยังไม่ถึงเวลาเปิดสอบ
+        </button>`;
+      } else if (expired) {
+        actionBtn = `<button class="btn btn-light border w-100 rounded-3 text-danger" disabled>
+          หมดเวลาทำข้อสอบแล้ว
+        </button>`;
+      } else {
+        actionBtn = `<button class="btn btn-brand w-100 rounded-3" onclick="openStartRules('${esc(se.session_id)}')">
+          <i class="bi bi-pencil-square me-1"></i> เข้าทำข้อสอบ (${usedAtt}/${maxAtt})
+        </button>`;
+      }
+
+      return `<div class="col-md-6">
+        <div class="session-card">
+          <div>
+            <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+              <span class="badge bg-primary bg-opacity-10 text-primary">${esc(se.course_type || 'รายวิชาโลก ดาราศาสตร์ฯ')}</span>
+              ${se.access_code ? '<span class="badge bg-warning text-dark"><i class="bi bi-key-fill"></i> ใช้รหัสเข้าสอบ</span>' : '<span class="badge bg-success bg-opacity-10 text-success">เปิดสอบทั่วไป</span>'}
+            </div>
+            <h6 class="fw-bold text-dark mb-2">${esc(se.title)}</h6>
+            <div class="d-flex flex-wrap gap-2 mb-3">
+              <span class="meta-chip"><i class="bi bi-list-ol"></i> ${(se.question_ids || []).length} ข้อ</span>
+              <span class="meta-chip"><i class="bi bi-clock"></i> ${Number(se.time_limit_min) ? se.time_limit_min + ' นาที' : 'ไม่จำกัดเวลา'}</span>
+              <span class="meta-chip"><i class="bi bi-arrow-repeat"></i> สอบได้ ${maxAtt} ครั้ง</span>
+            </div>
+          </div>
+          <div>${actionBtn}</div>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  function renderPortalHistory() {
+    const tbody = document.getElementById('historyTableBody');
+    const done = PORTAL_SUBMISSIONS.filter(s => String(s.status).startsWith('Submitted') || String(s.status).toLowerCase().includes('cheat'))
+      .sort((a, b) => new Date(b.submitted_at || 0) - new Date(a.submitted_at || 0));
+
+    if (!done.length) {
+      tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-4">ยังไม่มีประวัติการส่งข้อสอบ</td></tr>';
+      return;
+    }
+
+    const seMap = new Map(PORTAL_SESSIONS.map(s => [s.session_id, s]));
+    tbody.innerHTML = done.map(sub => {
+      const se = seMap.get(sub.session_id) || {};
+      const showScore = se.show_score !== false;
+      const showAns = se.show_answers === true;
+      const isFlagged = String(sub.status).toLowerCase().includes('cheat') || String(sub.status).includes('Flagged');
+
+      return `<tr>
+        <td>
+          <div class="fw-semibold text-dark">${esc(se.title || sub.session_id)}</div>
+          <div class="small text-muted">${sub.submitted_at ? new Date(sub.submitted_at).toLocaleString('th-TH', { dateStyle: 'short', timeStyle: 'short' }) : '-'}</div>
+        </td>
+        <td class="text-center fw-bold">${showScore ? `${sub.score}/${sub.max_score}` : '<span class="text-muted">รอประกาศผล</span>'}</td>
+        <td class="text-center">${showScore ? `${sub.percent}%` : '-'}</td>
+        <td class="text-center small">${sub.duration_sec ? `${(sub.duration_sec / 60).toFixed(1)} นาที` : '-'}</td>
+        <td>
+          ${isFlagged
+            ? '<span class="badge bg-danger">บังคับส่ง (ผิดกฎการสอบ)</span>'
+            : '<span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25">ส่งเรียบร้อย</span>'}
+        </td>
+        <td class="text-end">
+          ${showAns ? `<button class="btn btn-sm btn-outline-primary rounded-3" onclick="openAnswerReview('${esc(sub.session_id)}')">ดูเฉลยละเอียด</button>` : '<span class="small text-muted">-</span>'}
+        </td>
+      </tr>`;
+    }).join('');
+  }
+
+  /* ==================== เริ่มต้นการสอบ & Anti-Cheat Engine ==================== */
+  function openStartRules(sessionId) {
+    const se = PORTAL_SESSIONS.find(s => s.session_id === sessionId);
+    if (!se) return;
+    PENDING_SESSION = se;
+    document.getElementById('ruleSessionTitle').textContent = se.title;
+    document.getElementById('startRuleErr').textContent = '';
+    document.getElementById('inputAccessCode').value = '';
+    document.getElementById('accessCodeInputWrap').classList.toggle('hidden', !se.access_code);
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('startRulesModal')).show();
+  }
+
+  function shuffleArray(arr) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  async function confirmAndLaunchExam() {
+    if (!PENDING_SESSION) return;
+    const se = PENDING_SESSION;
+    const errEl = document.getElementById('startRuleErr');
+    errEl.textContent = '';
+    const client = resolveSupabaseClient();
+
+    if (se.access_code) {
+      const typed = document.getElementById('inputAccessCode').value.trim();
+      if (typed !== String(se.access_code).trim()) {
+        errEl.textContent = 'รหัสเข้าสอบ (Access Code) ไม่ถูกต้อง';
+        return;
+      }
+    }
+
+    const btn = document.getElementById('btnConfirmStartExam');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>กำลังเตรียมข้อสอบ...';
+
+    try {
+      const qIds = se.question_ids || [];
+      const { data: qData, error: qErr } = await client.from('questions').select('*').in('question_id', qIds);
+      if (qErr) throw qErr;
+
+      const qMap = new Map((qData || []).map(q => [q.question_id, q]));
+      let orderedQs = qIds.map(id => qMap.get(id)).filter(Boolean);
+      if (!orderedQs.length) throw new Error('ไม่พบข้อมูลข้อสอบในชุดสอบนี้');
+
+      // ตรวจสอบว่ามีข้อมูลค้างทำจาก LocalStorage หรือไม่
+      const localKey = `EXAM_PROGRESS_${se.session_id}_${CURRENT_STUDENT.student_id}`;
+      let savedProgress = null;
+      try {
+        const raw = localStorage.getItem(localKey);
+        if (raw) savedProgress = JSON.parse(raw);
+      } catch (_) {}
+
+      if (savedProgress && Array.isArray(savedProgress.questionOrder) && savedProgress.questionOrder.length === orderedQs.length) {
+        orderedQs = savedProgress.questionOrder.map(id => qMap.get(id)).filter(Boolean);
+      } else if (se.shuffle_questions) {
+        orderedQs = shuffleArray(orderedQs);
+      }
+
+      // เตรียมตัวเลือกของแต่ละข้อ (รองรับการสลับตัวเลือกโดยเก็บค่าตัวเลือกต้นฉบับ 1-5 ไว้ตรวจคะแนน)
+      const preparedQuestions = orderedQs.map(q => {
+        const rawChoices = [
+          { origKey: '1', text: q.choice_a, img: q.choice_a_img },
+          { origKey: '2', text: q.choice_b, img: q.choice_b_img },
+          { origKey: '3', text: q.choice_c, img: q.choice_c_img },
+          { origKey: '4', text: q.choice_d, img: q.choice_d_img }
+        ];
+        if (q.question_type === 'ปรนัย 5 ตัวเลือก' || q.choice_e || q.choice_e_img) {
+          rawChoices.push({ origKey: '5', text: q.choice_e, img: q.choice_e_img });
+        }
+
+        let finalChoices = rawChoices;
+        if (savedProgress && savedProgress.choiceOrders && savedProgress.choiceOrders[q.question_id]) {
+          const order = savedProgress.choiceOrders[q.question_id];
+          finalChoices = order.map(k => rawChoices.find(c => c.origKey === k)).filter(Boolean);
+        } else if (se.shuffle_choices) {
+          finalChoices = shuffleArray(rawChoices);
+        }
+
+        return { ...q, displayChoices: finalChoices };
+      });
+
+      const choiceOrders = {};
+      preparedQuestions.forEach(q => {
+        choiceOrders[q.question_id] = q.displayChoices.map(c => c.origKey);
+      });
+
+      const startedAtMs = (savedProgress && savedProgress.startedAtMs) ? savedProgress.startedAtMs : Date.now();
+      const timeLimitSec = (Number(se.time_limit_min) || 0) * 60;
+      const endAtMs = timeLimitSec > 0 ? startedAtMs + (timeLimitSec * 1000) : 0;
+
+      EXAM_STATE = {
+        session: se,
+        questions: preparedQuestions,
+        currentIndex: (savedProgress && Number.isInteger(savedProgress.currentIndex)) ? savedProgress.currentIndex : 0,
+        answers: (savedProgress && savedProgress.answers) ? savedProgress.answers : {},
+        flagged: new Set((savedProgress && savedProgress.flagged) ? savedProgress.flagged : []),
+        cheatLogs: (savedProgress && Array.isArray(savedProgress.cheatLogs)) ? savedProgress.cheatLogs : [],
+        startedAtMs,
+        endAtMs,
+        localKey,
+        choiceOrders,
+        isSubmitting: false,
+        isConfirmingSubmit: false,
+        initialWidth: window.innerWidth,
+        fullscreenSupported: !isMobileOrTouchDevice() && Boolean(document.fullscreenEnabled || document.webkitFullscreenEnabled)
+      };
+
+      // สร้างหรืออัปเดตสถานะ InProgress ใน Supabase
+      const existingInProg = PORTAL_SUBMISSIONS.find(s => s.session_id === se.session_id && s.status === 'InProgress');
+      if (!existingInProg) {
+        await client.from('submissions').insert({
+          session_id: se.session_id,
+          student_id: CURRENT_STUDENT.student_id,
+          status: 'InProgress',
+          started_at: new Date(startedAtMs).toISOString(),
+          answers: EXAM_STATE.answers
+        });
+      }
+
+      bootstrap.Modal.getOrCreateInstance(document.getElementById('startRulesModal')).hide();
+      launchExamWorkspace();
+    } catch (err) {
+      errEl.textContent = err.message || 'ไม่สามารถเริ่มการสอบได้';
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = '<i class="bi bi-play-fill me-1"></i> ยอมรับกติกาและเริ่มทำข้อสอบ';
+    }
+  }
+
+  function launchExamWorkspace() {
+    document.getElementById('fullscreenCurtain').classList.add('hidden');
+    document.getElementById('studentPortalView').classList.add('hidden');
+    document.getElementById('studentExamView').classList.remove('hidden');
+    document.body.classList.add('exam-locked');
+
+    document.getElementById('examActiveTitle').textContent = EXAM_STATE.session.title;
+    updateProctorBadge();
+    renderDynamicWatermark();
+    renderExamPalette();
+    renderCurrentQuestion();
+    saveExamProgressLocal();
+
+    // เข้าสู่โหมดเต็มหน้าจออัตโนมัติ (เฉพาะคอมพิวเตอร์/แท็บเล็ต)
+    requestBrowserFullscreen();
+
+    // เริ่มจับเวลาถอยหลัง
+    if (TIMER_INTERVAL) clearInterval(TIMER_INTERVAL);
+    updateTimerDisplay();
+    TIMER_INTERVAL = setInterval(updateTimerDisplay, 1000);
+
+    // ขยับลายน้ำทุก 15 วินาทีป้องกันการตัดต่อภาพ
+    if (WATERMARK_INTERVAL) clearInterval(WATERMARK_INTERVAL);
+    WATERMARK_INTERVAL = setInterval(renderDynamicWatermark, 15000);
+  }
+
+  function stopExamTimers() {
+    if (TIMER_INTERVAL) { clearInterval(TIMER_INTERVAL); TIMER_INTERVAL = null; }
+    if (WATERMARK_INTERVAL) { clearInterval(WATERMARK_INTERVAL); WATERMARK_INTERVAL = null; }
+    const curtain = document.getElementById('fullscreenCurtain');
+    if (curtain) curtain.classList.add('hidden');
+    if (document.fullscreenElement && document.exitFullscreen) {
+      document.exitFullscreen().catch(() => {});
+    } else if (document.webkitFullscreenElement && document.webkitExitFullscreen) {
+      try { document.webkitExitFullscreen(); } catch (_) {}
+    }
+  }
+
+  async function requestBrowserFullscreen() {
+    if (isMobileOrTouchDevice()) return;
+    const el = document.documentElement;
+    try {
+      if (el.requestFullscreen) await el.requestFullscreen();
+      else if (el.webkitRequestFullscreen) await el.webkitRequestFullscreen();
+    } catch (_) {}
+  }
+
+  async function reEnterFullscreen() {
+    document.getElementById('fullscreenCurtain').classList.add('hidden');
+    await requestBrowserFullscreen();
+  }
+
+  function renderDynamicWatermark() {
+    const layer = document.getElementById('watermarkLayer');
+    if (!layer || !CURRENT_STUDENT) return;
+    const stamp = `${CURRENT_STUDENT.student_id} · ${CURRENT_STUDENT.full_name} · ${new Date().toLocaleTimeString('th-TH')}`;
+    layer.innerHTML = Array.from({ length: 12 }).map(() => `<div class="watermark-item">${esc(stamp)}</div>`).join('');
+  }
+
+  /* ==================== ระบบตรวจจับพฤติกรรมผิดกฎ (Anti-Cheat Listeners) ==================== */
+  function isExamActive() {
+    return Boolean(EXAM_STATE && !EXAM_STATE.isSubmitting && !document.getElementById('studentExamView').classList.contains('hidden'));
+  }
+
+  function playWarningBeep() {
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(520, ctx.currentTime);
+      gain.gain.setValueAtTime(0.18, ctx.currentTime);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.28);
+    } catch (_) {}
+  }
+
+  async function recordCheatViolation(reasonCode, reasonLabel) {
+    if (!isExamActive() || EXAM_STATE.isConfirmingSubmit) return;
+
+    const now = Date.now();
+    // ป้องกันการนับซ้ำจากเหตุการณ์ที่เกิดพร้อมกัน (เช่น blur + visibilitychange)
+    if (now - LAST_VIOLATION_MS < 2200) return;
+    LAST_VIOLATION_MS = now;
+
+    const isoNow = new Date(now).toISOString();
+    const entry = {
+      no: EXAM_STATE.cheatLogs.length + 1,
+      code: reasonCode,
+      reason: reasonLabel,
+      question_no: EXAM_STATE.currentIndex + 1,
+      at: isoNow,
+      timestamp: isoNow
+    };
+
+    EXAM_STATE.cheatLogs.push(entry);
+    saveExamProgressLocal();
+    updateProctorBadge();
+    playWarningBeep();
+
+    // ซิงก์หลักฐานการทุจริตขึ้น Supabase ทันทีแบบเรียลไทม์
+    syncCheatLogsRealtime();
+
+    const currentStrikes = EXAM_STATE.cheatLogs.length;
+    if (currentStrikes >= MAX_CHEAT_STRIKES) {
+      const warnModal = bootstrap.Modal.getInstance(document.getElementById('cheatWarningModal'));
+      if (warnModal) warnModal.hide();
+      submitExam(false, true);
+      return;
+    }
+
+    document.getElementById('cheatModalStrikeBadge').textContent = `ครั้งที่ ${currentStrikes} / ${MAX_CHEAT_STRIKES}`;
+    document.getElementById('cheatModalReasonText').textContent = reasonLabel;
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('cheatWarningModal')).show();
+  }
+
+  async function syncCheatLogsRealtime() {
+    if (!EXAM_STATE || !CURRENT_STUDENT) return;
+    const client = resolveSupabaseClient();
+    if (!client) return;
+    try {
+      const res = await client.from('submissions')
+        .update({
+          cheat_count: EXAM_STATE.cheatLogs.length,
+          cheat_logs: EXAM_STATE.cheatLogs,
+          answers: EXAM_STATE.answers
+        })
+        .eq('session_id', EXAM_STATE.session.session_id)
+        .eq('student_id', CURRENT_STUDENT.student_id)
+        .eq('status', 'InProgress')
+        .select();
+
+      if (!res.error && (!res.data || !res.data.length)) {
+        await client.from('submissions').insert({
+          session_id: EXAM_STATE.session.session_id,
+          student_id: CURRENT_STUDENT.student_id,
+          status: 'InProgress',
+          started_at: new Date(EXAM_STATE.startedAtMs).toISOString(),
+          answers: EXAM_STATE.answers,
+          cheat_count: EXAM_STATE.cheatLogs.length,
+          cheat_logs: EXAM_STATE.cheatLogs
+        });
+      }
+    } catch (_) {}
+  }
+
+  async function acknowledgeCheatWarning() {
+    const modal = bootstrap.Modal.getInstance(document.getElementById('cheatWarningModal'));
+    if (modal) modal.hide();
+    if (EXAM_STATE && EXAM_STATE.fullscreenSupported && !document.fullscreenElement) {
+      await requestBrowserFullscreen();
+    }
+  }
+
+  function initAntiCheatListeners() {
+    ['scroll', 'touchstart', 'touchmove', 'wheel'].forEach(evt => {
+      window.addEventListener(evt, () => {
+        LAST_SCROLL_OR_TOUCH_MS = Date.now();
+      }, { passive: true });
+    });
+
+    // 1. ตรวจจับการสลับแท็บหรือพับหน้าจอ (Tab Switch / App Switch)
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden && isExamActive()) {
+        setTimeout(() => {
+          if (document.hidden && isExamActive()) {
+            recordCheatViolation('TAB_SWITCH', 'สลับแท็บเบราว์เซอร์หรือสลับไปใช้งานแอปพลิเคชันอื่น');
+          }
+        }, 350);
+      }
+    });
+
+    // 2. ตรวจจับการคลิกออกจากหน้าต่างสอบ (Window Focus Lost)
+    window.addEventListener('blur', () => {
+      if (!isExamActive() || isMobileOrTouchDevice() || EXAM_STATE.isConfirmingSubmit) return;
+      setTimeout(() => {
+        if (!isExamActive() || document.hidden || document.hasFocus() || EXAM_STATE.isConfirmingSubmit) return;
+        if (Date.now() - LAST_SCROLL_OR_TOUCH_MS < 500) return;
+        recordCheatViolation('WINDOW_BLUR', 'คลิกออกจากหน้าต่างสอบหรือเปิดโปรแกรมอื่นซ้อนทับ');
+      }, 600);
+    });
+
+    // 3. ตรวจจับการออกจากโหมดเต็มหน้าจอ (Fullscreen Exit)
+    const onFsChange = () => {
+      if (!isExamActive() || isMobileOrTouchDevice() || EXAM_STATE.isConfirmingSubmit) return;
+      const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+      if (!isFs && EXAM_STATE.fullscreenSupported) {
+        document.getElementById('fullscreenCurtain').classList.remove('hidden');
+        recordCheatViolation('EXIT_FULLSCREEN', 'ออกจากโหมดเต็มหน้าจอ (กด ESC หรือย่อหน้าต่าง)');
+      } else {
+        document.getElementById('fullscreenCurtain').classList.add('hidden');
+      }
+    };
+    document.addEventListener('fullscreenchange', onFsChange);
+    document.addEventListener('webkitfullscreenchange', onFsChange);
+
+    // 4. ตรวจจับการแบ่งครึ่งหน้าจอ (Split-Screen Resize)
+    window.addEventListener('resize', () => {
+      if (!isExamActive() || !EXAM_STATE.initialWidth || isMobileOrTouchDevice() || EXAM_STATE.isConfirmingSubmit) return;
+      if (window.innerWidth < EXAM_STATE.initialWidth * 0.72) {
+        recordCheatViolation('SPLIT_SCREEN', 'ย่อขนาดหน้าต่างหรือแบ่งครึ่งหน้าจอ (Split Screen)');
+      }
+    });
+
+    // 5. ป้องกันคลิกขวา คัดลอก ตัด วาง และลากข้อความ
+    ['contextmenu', 'copy', 'cut', 'paste', 'dragstart'].forEach(evtName => {
+      document.addEventListener(evtName, (e) => {
+        if (!isExamActive()) return;
+        e.preventDefault();
+        if (evtName === 'copy' || evtName === 'paste') {
+          recordCheatViolation('COPY_PASTE', 'พยายามคัดลอกหรือวางข้อความระหว่างทำข้อสอบ');
+        }
+      });
+    });
+
+    // 6. ตรวจจับคีย์ลัดต้องห้าม (PrintScreen, F12, Ctrl+Shift+I, Ctrl+C/V/P/S/U)
+    document.addEventListener('keydown', (e) => {
+      if (!isExamActive()) return;
+      const key = e.key.toLowerCase();
+      if (e.key === 'PrintScreen') {
+        e.preventDefault();
+        recordCheatViolation('SCREENSHOT_KEY', 'กดปุ่มจับภาพหน้าจอ (PrintScreen)');
+      } else if (e.key === 'F12' || ((e.ctrlKey || e.metaKey) && e.shiftKey && ['i', 'j', 'c'].includes(key))) {
+        e.preventDefault();
+        recordCheatViolation('DEVTOOLS', 'พยายามเปิดเครื่องมือตรวจสอบโค้ด (Developer Tools)');
+      } else if ((e.ctrlKey || e.metaKey) && ['c', 'v', 'x', 'p', 's', 'u'].includes(key)) {
+        e.preventDefault();
+        if (key === 'p') recordCheatViolation('PRINT_ATTEMPT', 'พยายามสั่งพิมพ์หน้าข้อสอบ');
+      }
+    });
+
+    // 7. แจ้งเตือนหากพยายามปิดแท็บหรือรีเฟรชหน้าเว็บระหว่างสอบ
+    window.addEventListener('beforeunload', (e) => {
+      if (isExamActive()) {
+        e.preventDefault();
+        e.returnValue = '';
+      }
+    });
+  }
+
+  function updateProctorBadge() {
+    if (!EXAM_STATE) return;
+    const cnt = EXAM_STATE.cheatLogs.length;
+    const pill = document.getElementById('proctorStatusPill');
+    document.getElementById('proctorStrikeText').textContent = `${cnt} / ${MAX_CHEAT_STRIKES} ครั้ง`;
+    pill.classList.toggle('danger', cnt > 0);
+  }
+
+  /* ==================== การแสดงผลโจทย์และการเลือกตอบ ==================== */
+  function saveExamProgressLocal() {
+    if (!EXAM_STATE) return;
+    const payload = {
+      questionOrder: EXAM_STATE.questions.map(q => q.question_id),
+      choiceOrders: EXAM_STATE.choiceOrders,
+      currentIndex: EXAM_STATE.currentIndex,
+      answers: EXAM_STATE.answers,
+      flagged: Array.from(EXAM_STATE.flagged),
+      cheatLogs: EXAM_STATE.cheatLogs,
+      startedAtMs: EXAM_STATE.startedAtMs
+    };
+    try { localStorage.setItem(EXAM_STATE.localKey, JSON.stringify(payload)); } catch (_) {}
+  }
+
+  function renderCurrentQuestion() {
+    if (!EXAM_STATE) return;
+    const idx = EXAM_STATE.currentIndex;
+    const total = EXAM_STATE.questions.length;
+    const q = EXAM_STATE.questions[idx];
+    const selectedOrigKey = EXAM_STATE.answers[q.question_id] || '';
+
+    document.getElementById('qNumberBadge').textContent = `ข้อที่ ${idx + 1} / ${total}`;
+    document.getElementById('qCodeBadge').textContent = q.standard_code || 'โลก ดาราศาสตร์ฯ';
+
+    const isFlagged = EXAM_STATE.flagged.has(q.question_id);
+    const flagBtn = document.getElementById('btnFlagQuestion');
+    flagBtn.className = `btn btn-sm ${isFlagged ? 'btn-warning text-dark fw-bold' : 'btn-outline-warning text-dark'} rounded-3`;
+    flagBtn.innerHTML = `<i class="bi ${isFlagged ? 'bi-bookmark-fill' : 'bi-bookmark'}"></i> ${isFlagged ? 'ทำเครื่องหมายแล้ว' : 'ทำเครื่องหมายทบทวน'}`;
+
+    document.getElementById('qStemArea').innerHTML = formatMathText(q.question_text);
+    document.getElementById('qImageArea').innerHTML = q.question_img
+      ? `<img src="${esc(q.question_img)}" class="img-fluid rounded-3 border" style="max-height:260px;">`
+      : '';
+
+    const choicesArea = document.getElementById('qChoicesArea');
+    choicesArea.innerHTML = q.displayChoices.map((ch, cIdx) => {
+      const isSelected = selectedOrigKey === ch.origKey;
+      return `<div class="choice-card ${isSelected ? 'selected' : ''}" onclick="selectChoice('${esc(q.question_id)}', '${esc(ch.origKey)}')">
+        <div class="choice-badge">${cIdx + 1}</div>
+        <div class="flex-grow-1 pt-1">
+          <div>${formatMathText(ch.text)}</div>
+          ${ch.img ? `<img src="${esc(ch.img)}" class="img-fluid rounded-2 border mt-2" style="max-height:140px;">` : ''}
+        </div>
+      </div>`;
+    }).join('');
+
+    document.getElementById('btnPrevQ').disabled = idx === 0;
+    document.getElementById('btnNextQ').innerHTML = idx === total - 1
+      ? '<i class="bi bi-check2-circle me-1"></i> ไปหน้าส่งข้อสอบ'
+      : 'ข้อถัดไป <i class="bi bi-arrow-right ms-1"></i>';
+
+    typesetMath([document.getElementById('questionStageCard')]);
+  }
+
+  function selectChoice(qId, origKey) {
+    if (!EXAM_STATE) return;
+    EXAM_STATE.answers[qId] = origKey;
+    saveExamProgressLocal();
+    renderCurrentQuestion();
+    renderExamPalette();
+  }
+
+  function toggleFlagCurrent() {
+    if (!EXAM_STATE) return;
+    const qId = EXAM_STATE.questions[EXAM_STATE.currentIndex].question_id;
+    if (EXAM_STATE.flagged.has(qId)) EXAM_STATE.flagged.delete(qId);
+    else EXAM_STATE.flagged.add(qId);
+    saveExamProgressLocal();
+    renderCurrentQuestion();
+    renderExamPalette();
+  }
+
+  function navigateQuestion(delta) {
+    if (!EXAM_STATE) return;
+    const next = EXAM_STATE.currentIndex + delta;
+    if (next >= EXAM_STATE.questions.length) {
+      confirmSubmitExam();
+      return;
+    }
+    if (next >= 0 && next < EXAM_STATE.questions.length) {
+      EXAM_STATE.currentIndex = next;
+      saveExamProgressLocal();
+      renderCurrentQuestion();
+      renderExamPalette();
+    }
+  }
+
+  function jumpToQuestion(idx) {
+    if (!EXAM_STATE) return;
+    EXAM_STATE.currentIndex = idx;
+    saveExamProgressLocal();
+    renderCurrentQuestion();
+    renderExamPalette();
+  }
+
+  function renderExamPalette() {
+    if (!EXAM_STATE) return;
+    const total = EXAM_STATE.questions.length;
+    const answeredCount = EXAM_STATE.questions.filter(q => Boolean(EXAM_STATE.answers[q.question_id])).length;
+    document.getElementById('paletteProgressText').textContent = `ทำแล้ว ${answeredCount}/${total}`;
+
+    document.getElementById('questionPaletteGrid').innerHTML = EXAM_STATE.questions.map((q, i) => {
+      const isAns = Boolean(EXAM_STATE.answers[q.question_id]);
+      const isCur = i === EXAM_STATE.currentIndex;
+      const isFlg = EXAM_STATE.flagged.has(q.question_id);
+      return `<button type="button" class="q-nav-btn ${isAns ? 'answered' : ''} ${isCur ? 'current' : ''} ${isFlg ? 'flagged' : ''}" onclick="jumpToQuestion(${i})">${i + 1}</button>`;
+    }).join('');
+  }
+
+  function updateTimerDisplay() {
+    if (!EXAM_STATE) return;
+    const pill = document.getElementById('examTimerPill');
+    const txt = document.getElementById('examTimerText');
+
+    if (!EXAM_STATE.endAtMs) {
+      txt.textContent = 'ไม่จำกัดเวลา';
+      return;
+    }
+
+    const remainSec = Math.max(0, Math.floor((EXAM_STATE.endAtMs - Date.now()) / 1000));
+    const mins = Math.floor(remainSec / 60);
+    const secs = remainSec % 60;
+    txt.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+    pill.classList.toggle('warning', remainSec <= 300);
+
+    if (remainSec <= 0 && !EXAM_STATE.isSubmitting) {
+      submitExam(true, false);
+    }
+  }
+
+  /* ==================== การส่งข้อสอบและตรวจให้คะแนน ==================== */
+  function confirmSubmitExam() {
+    if (!EXAM_STATE || EXAM_STATE.isSubmitting) return;
+    EXAM_STATE.isConfirmingSubmit = true;
+
+    const total = EXAM_STATE.questions.length;
+    const answered = EXAM_STATE.questions.filter(q => Boolean(EXAM_STATE.answers[q.question_id])).length;
+    const unanswered = total - answered;
+
+    const iconEl = document.getElementById('confirmSubmitIcon');
+    const headEl = document.getElementById('confirmSubmitHeading');
+    const detailEl = document.getElementById('confirmSubmitDetail');
+    const errEl = document.getElementById('confirmSubmitErr');
+    const execBtn = document.getElementById('btnExecuteSubmit');
+    const cancelBtn = document.getElementById('btnCancelConfirmSubmit');
+    const closeBtn = document.getElementById('btnCloseConfirmSubmit');
+
+    errEl.classList.add('hidden');
+    errEl.textContent = '';
+    execBtn.disabled = false;
+    cancelBtn.disabled = false;
+    closeBtn.disabled = false;
+    execBtn.innerHTML = '<i class="bi bi-check2-circle me-1"></i> ยืนยันส่งข้อสอบ';
+
+    if (unanswered > 0) {
+      iconEl.innerHTML = '<i class="bi bi-exclamation-triangle-fill text-warning"></i>';
+      headEl.textContent = `ยังเหลือข้อสอบที่ไม่ได้ตอบอีก ${unanswered} ข้อ`;
+      detailEl.textContent = `คุณตอบไปแล้ว ${answered} จากทั้งหมด ${total} ข้อ หากยืนยันส่งแล้วจะไม่สามารถกลับมาแก้ไขคำตอบได้อีก`;
+    } else {
+      iconEl.innerHTML = '<i class="bi bi-check-circle-fill text-success"></i>';
+      headEl.textContent = `ทำข้อสอบครบทั้ง ${total} ข้อแล้ว`;
+      detailEl.textContent = 'ตรวจสอบเรียบร้อยแล้วใช่หรือไม่? เมื่อกดยืนยันระบบจะบันทึกคำตอบและคำนวณคะแนนทันที';
+    }
+
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('confirmSubmitModal')).show();
+  }
+
+  async function executeSubmitFromModal() {
+    const execBtn = document.getElementById('btnExecuteSubmit');
+    const cancelBtn = document.getElementById('btnCancelConfirmSubmit');
+    const closeBtn = document.getElementById('btnCloseConfirmSubmit');
+    const errEl = document.getElementById('confirmSubmitErr');
+
+    execBtn.disabled = true;
+    cancelBtn.disabled = true;
+    closeBtn.disabled = true;
+    errEl.classList.add('hidden');
+    execBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>กำลังส่งกระดาษคำตอบ...';
+
+    const ok = await submitExam(false, false);
+    if (ok) {
+      const modal = bootstrap.Modal.getInstance(document.getElementById('confirmSubmitModal'));
+      if (modal) modal.hide();
+    } else {
+      execBtn.disabled = false;
+      cancelBtn.disabled = false;
+      closeBtn.disabled = false;
+      execBtn.innerHTML = '<i class="bi bi-check2-circle me-1"></i> ลองส่งอีกครั้ง';
+    }
+  }
+
+  function showSubmissionResultDialog({ isCheatAutoSubmit, isTimeout, showScore, score, maxScore, percent }) {
+    const headerEl = document.getElementById('submitResultHeader');
+    const bodyEl = document.getElementById('submitResultBody');
+
+    if (isCheatAutoSubmit) {
+      headerEl.className = 'modal-header bg-danger text-white border-0 rounded-top-4';
+      headerEl.innerHTML = '<h5 class="modal-title fw-bold"><i class="bi bi-exclamation-octagon-fill me-2"></i>บังคับส่งข้อสอบอัตโนมัติ</h5>';
+      bodyEl.innerHTML = `
+        <p class="fw-semibold text-danger mb-2">ตรวจพบพฤติกรรมผิดกฎการสอบครบ ${MAX_CHEAT_STRIKES} ครั้ง</p>
+        <p class="small text-muted mb-0">ระบบได้บันทึกกระดาษคำตอบและประวัติการแจ้งเตือนส่งไปยังครูผู้สอนแล้ว</p>
+      `;
+    } else if (isTimeout) {
+      headerEl.className = 'modal-header bg-warning text-dark border-0 rounded-top-4';
+      headerEl.innerHTML = '<h5 class="modal-title fw-bold"><i class="bi bi-alarm-fill me-2"></i>หมดเวลาทำข้อสอบ</h5>';
+      bodyEl.innerHTML = showScore
+        ? `<p class="text-muted mb-2">ระบบได้บันทึกกระดาษคำตอบของคุณโดยอัตโนมัติ</p>
+           <div class="display-5 fw-bold text-primary my-2">${score} / ${maxScore}</div>
+           <div class="fw-semibold text-secondary">คิดเป็นร้อยละ ${percent}%</div>`
+        : `<p class="fw-semibold mb-0">ระบบได้ส่งกระดาษคำตอบของคุณเรียบร้อยแล้ว (รอครูผู้สอนประกาศผลคะแนน)</p>`;
+    } else {
+      headerEl.className = 'modal-header bg-success text-white border-0 rounded-top-4';
+      headerEl.innerHTML = '<h5 class="modal-title fw-bold"><i class="bi bi-check-circle-fill me-2"></i>ส่งกระดาษคำตอบเรียบร้อยแล้ว</h5>';
+      bodyEl.innerHTML = showScore
+        ? `<p class="text-muted small mb-1">คะแนนที่คุณได้รับ</p>
+           <div class="display-5 fw-bold text-success my-2">${score} / ${maxScore}</div>
+           <div class="badge bg-success bg-opacity-10 text-success fs-6 px-3 py-2 rounded-pill">คิดเป็นร้อยละ ${percent}%</div>`
+        : `<p class="fw-semibold mb-0">บันทึกกระดาษคำตอบเรียบร้อยแล้ว กรุณารอครูผู้สอนประกาศผลคะแนน</p>`;
+    }
+
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('submitResultModal')).show();
+  }
+
+  async function submitExam(isTimeout, isCheatAutoSubmit) {
+    if (!EXAM_STATE || EXAM_STATE.isSubmitting) return false;
+    EXAM_STATE.isSubmitting = true;
+    EXAM_STATE.isConfirmingSubmit = false;
+    const client = resolveSupabaseClient();
+
+    const st = EXAM_STATE;
+    const se = st.session;
+    let score = 0;
+    const maxScore = st.questions.length;
+
+    st.questions.forEach(q => {
+      const studentAns = normalizeChoiceAnswer(st.answers[q.question_id]);
+      const correctAns = normalizeChoiceAnswer(q.correct_answer);
+      if (studentAns && studentAns === correctAns) score++;
+    });
+
+    const percent = maxScore > 0 ? +((score / maxScore) * 100).toFixed(2) : 0;
+    const durationSec = Math.max(1, Math.round((Date.now() - st.startedAtMs) / 1000));
+    const statusStr = isCheatAutoSubmit ? 'SubmittedFlagged' : (isTimeout ? 'SubmittedAuto' : 'Submitted');
+
+    const basePayload = {
+      status: statusStr,
+      submitted_at: new Date().toISOString(),
+      duration_sec: durationSec,
+      answers: st.answers,
+      score,
+      max_score: maxScore,
+      percent
+    };
+
+    const fullPayload = {
+      ...basePayload,
+      cheat_count: st.cheatLogs.length,
+      cheat_logs: st.cheatLogs
+    };
+
+    try {
+      let saveRes = await client.from('submissions')
+        .update(fullPayload)
+        .eq('session_id', se.session_id)
+        .eq('student_id', CURRENT_STUDENT.student_id)
+        .eq('status', 'InProgress')
+        .select();
+
+      // หากตารางยังไม่เพิ่มคอลัมน์ cheat_count/cheat_logs ให้บันทึกด้วย basePayload อัตโนมัติ
+      if (saveRes.error && String(saveRes.error.message || '').includes('column')) {
+        saveRes = await client.from('submissions')
+          .update(basePayload)
+          .eq('session_id', se.session_id)
+          .eq('student_id', CURRENT_STUDENT.student_id)
+          .eq('status', 'InProgress')
+          .select();
+      }
+
+      if (saveRes.error) throw saveRes.error;
+
+      if (!saveRes.data || !saveRes.data.length) {
+        let insRes = await client.from('submissions').insert({
+          session_id: se.session_id,
+          student_id: CURRENT_STUDENT.student_id,
+          started_at: new Date(st.startedAtMs).toISOString(),
+          ...fullPayload
+        });
+        if (insRes.error && String(insRes.error.message || '').includes('column')) {
+          insRes = await client.from('submissions').insert({
+            session_id: se.session_id,
+            student_id: CURRENT_STUDENT.student_id,
+            started_at: new Date(st.startedAtMs).toISOString(),
+            ...basePayload
+          });
+        }
+        if (insRes.error) throw insRes.error;
+      }
+
+      stopExamTimers();
+      try { localStorage.removeItem(st.localKey); } catch (_) {}
+      EXAM_STATE = null;
+      showPortalView();
+
+      showSubmissionResultDialog({
+        isCheatAutoSubmit,
+        isTimeout,
+        showScore: se.show_score !== false,
+        score,
+        maxScore,
+        percent
+      });
+      return true;
+    } catch (err) {
+      EXAM_STATE.isSubmitting = false;
+      const errEl = document.getElementById('confirmSubmitErr');
+      if (errEl) {
+        errEl.textContent = 'ไม่สามารถส่งข้อสอบได้ กรุณาตรวจสอบอินเทอร์เน็ตแล้วลองใหม่: ' + (err.message || err);
+        errEl.classList.remove('hidden');
+      } else {
+        alert('เกิดข้อผิดพลาดในการส่งข้อสอบ: ' + (err.message || err));
+      }
+      return false;
+    }
+  }
+
+  /* ==================== ดูเฉลยละเอียดหลังสอบ (เมื่อครูเปิดอนุญาต) ==================== */
+  async function openAnswerReview(sessionId) {
+    const se = PORTAL_SESSIONS.find(s => s.session_id === sessionId);
+    const sub = PORTAL_SUBMISSIONS.find(s => s.session_id === sessionId && String(s.status).startsWith('Submitted'));
+    if (!se || !sub) return;
+    const client = resolveSupabaseClient();
+
+    document.getElementById('reviewModalTitle').textContent = `เฉลยละเอียด: ${se.title}`;
+    const body = document.getElementById('reviewModalBody');
+    body.innerHTML = '<div class="text-center py-4"><span class="spinner-border spinner-border-sm me-2"></span>กำลังโหลดเฉลย...</div>';
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('resultReviewModal')).show();
+
+    const { data: qData } = await client.from('questions').select('*').in('question_id', se.question_ids || []);
+    const qMap = new Map((qData || []).map(q => [q.question_id, q]));
+    const qs = (se.question_ids || []).map(id => qMap.get(id)).filter(Boolean);
+    const ansObj = sub.answers || {};
+
+    body.innerHTML = `<div class="alert alert-primary border-0 rounded-3 mb-3">
+      คะแนนที่ได้: <strong>${sub.score} / ${sub.max_score}</strong> คะแนน (${sub.percent}%)
+    </div>` + qs.map((q, idx) => {
+      const myAns = normalizeChoiceAnswer(ansObj[q.question_id]);
+      const corAns = normalizeChoiceAnswer(q.correct_answer);
+      const isRight = myAns && myAns === corAns;
+      const choices = [q.choice_a, q.choice_b, q.choice_c, q.choice_d, q.choice_e];
+
+      return `<div class="border rounded-3 p-3 mb-3 ${isRight ? 'border-success bg-success bg-opacity-10' : 'border-danger bg-danger bg-opacity-10'}">
+        <div class="d-flex justify-content-between mb-1">
+          <span class="fw-bold">ข้อที่ ${idx + 1}</span>
+          <span class="badge ${isRight ? 'bg-success' : 'bg-danger'}">${isRight ? 'ตอบถูก' : 'ตอบผิด'}</span>
+        </div>
+        <div class="mb-2">${formatMathText(q.question_text)}</div>
+        <div class="small mb-1">คำตอบของคุณ: <strong>${myAns ? `${myAns}. ${formatMathText(choices[Number(myAns) - 1] || '')}` : 'ไม่ได้ตอบ'}</strong></div>
+        <div class="small text-success fw-bold mb-1">เฉลยที่ถูกต้อง: ${corAns}. ${formatMathText(choices[Number(corAns) - 1] || '')}</div>
+        ${q.solution_text ? `<div class="small bg-white p-2 rounded-2 border mt-2"><strong>คำอธิบาย:</strong> ${formatMathText(q.solution_text)}</div>` : ''}
+      </div>`;
+    }).join('');
+    typesetMath([body]);
+  }
+
+  /* ==================== เครื่องคิดเลขวิทยาศาสตร์ ==================== */
+  let CALC_STR = '';
+  function toggleCalculator() {
+    document.getElementById('floatingCalc').classList.toggle('hidden');
+  }
+  function calcAppend(ch) {
+    CALC_STR += ch;
+    document.getElementById('calcVal').textContent = CALC_STR || '0';
+  }
+  function calcClear() {
+    CALC_STR = '';
+    document.getElementById('calcExpr').textContent = '';
+    document.getElementById('calcVal').textContent = '0';
+  }
+  function calcFn(fn) {
+    try {
+      const v = Number(eval(CALC_STR.replace(/\^/g, '**') || '0'));
+      let res = 0;
+      if (fn === 'sin') res = Math.sin((v * Math.PI) / 180);
+      if (fn === 'cos') res = Math.cos((v * Math.PI) / 180);
+      if (fn === 'tan') res = Math.tan((v * Math.PI) / 180);
+      if (fn === 'log') res = Math.log10(v);
+      if (fn === 'ln') res = Math.log(v);
+      if (fn === 'sqrt') res = Math.sqrt(v);
+      document.getElementById('calcExpr').textContent = `${fn}(${v})`;
+      CALC_STR = String(Number(res.toFixed(8)));
+      document.getElementById('calcVal').textContent = CALC_STR;
+    } catch (_) {
+      document.getElementById('calcVal').textContent = 'Error';
+      CALC_STR = '';
+    }
+  }
+  function calcEval() {
+    try {
+      const expr = CALC_STR.replace(/\^/g, '**');
+      const res = Function('"use strict";return (' + expr + ')')();
+      document.getElementById('calcExpr').textContent = CALC_STR + ' =';
+      CALC_STR = String(Number(Number(res).toFixed(8)));
+      document.getElementById('calcVal').textContent = CALC_STR;
+    } catch (_) {
+      document.getElementById('calcVal').textContent = 'Error';
+      CALC_STR = '';
+    }
+  }
+</script>
+</body>
+</html>
