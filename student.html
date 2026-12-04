@@ -347,382 +347,359 @@
       background: #F59E0B;
     }
 
-    /* ==================== เครื่องคิดเลขวิทยาศาสตร์ CASIO fx-991ES PLUS ==================== */
-    .casio-panel {
+    /* ==================== เครื่องคิดเลขวิทยาศาสตร์ CASIO fx-350MS ==================== */
+    .fx350-panel {
       position: fixed;
       right: 18px;
       bottom: 18px;
-      width: 344px;
+      width: 332px;
       max-width: calc(100vw - 20px);
-      background: linear-gradient(170deg, #E3E8EF 0%, #C7D0DC 48%, #B0BCCB 100%);
-      color: #1E293B;
-      border-radius: 22px 22px 28px 28px;
+      background: linear-gradient(175deg, #323946 0%, #232832 55%, #1A1E26 100%);
+      color: #E2E8F0;
+      border-radius: 20px 20px 26px 26px;
       box-shadow:
-        0 24px 48px rgba(15, 23, 42, 0.42),
-        inset 0 2px 3px rgba(255, 255, 255, 0.85),
-        inset 0 -3px 6px rgba(15, 23, 42, 0.25);
+        0 24px 48px rgba(15, 23, 42, 0.48),
+        inset 0 1.5px 2px rgba(255, 255, 255, 0.18),
+        inset 0 -3px 6px rgba(0, 0, 0, 0.45);
       z-index: 1045;
-      border: 2px solid #7C8A9E;
-      padding: 8px 11px 13px;
+      border: 2px solid #4B5563;
+      padding: 9px 11px 13px;
       user-select: none;
       -webkit-user-select: none;
       font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
     }
-    .casio-panel.minimized .casio-body-wrap {
+    .fx350-panel.minimized .fx350-body {
       display: none;
     }
-    .casio-topbar {
+    .fx350-topbar {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding: 2px 4px 6px;
+      padding: 1px 3px 6px;
       cursor: move;
       touch-action: none;
-      border-bottom: 1px solid rgba(71, 85, 105, 0.22);
-      margin-bottom: 6px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+      margin-bottom: 7px;
     }
-    .casio-brand-left {
+    .fx350-brand-row {
       display: flex;
       flex-direction: column;
       line-height: 1.05;
     }
-    .casio-logo {
+    .fx350-brand-line {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+    }
+    .fx350-logo {
       font-weight: 900;
       font-size: 13.5px;
-      letter-spacing: 1.2px;
-      color: #0F172A;
+      letter-spacing: 1.3px;
+      color: #F8FAFC;
     }
-    .casio-model {
-      font-size: 10.5px;
+    .fx350-model {
+      font-size: 11px;
       font-weight: 700;
       font-style: italic;
-      color: #1E3A8A;
+      color: #CBD5E1;
     }
-    .casio-vpam {
+    .fx350-svpam {
       font-size: 8.5px;
       font-weight: 800;
-      letter-spacing: 0.4px;
-      color: #0284C7;
+      letter-spacing: 0.7px;
+      color: #38BDF8;
+      margin-top: 1px;
     }
-    .casio-solar {
-      width: 66px;
-      height: 18px;
-      background: linear-gradient(90deg, #3B2F2F 0%, #4E3B31 50%, #3B2F2F 100%);
-      border: 1.5px solid #64748B;
-      border-radius: 3px;
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      box-shadow: inset 0 1px 2px rgba(0,0,0,0.6);
-    }
-    .casio-solar span {
-      border-right: 1px solid rgba(255, 255, 255, 0.14);
-    }
-    .casio-solar span:last-child { border-right: none; }
-    .casio-win-btns {
+    .fx350-win-btns {
       display: flex;
       align-items: center;
       gap: 4px;
     }
-    .casio-win-btn {
+    .fx350-win-btn {
       width: 22px;
       height: 22px;
       border-radius: 6px;
-      border: 1px solid rgba(51, 65, 85, 0.35);
-      background: rgba(255, 255, 255, 0.65);
-      color: #1E293B;
-      font-size: 12px;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      background: rgba(255, 255, 255, 0.1);
+      color: #E2E8F0;
+      font-size: 13px;
       font-weight: 700;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
       padding: 0;
+      line-height: 1;
     }
-    .casio-win-btn:hover { background: #FFFFFF; }
-    .casio-win-btn.close-btn:hover { background: #EF4444; color: #FFFFFF; border-color: #DC2626; }
+    .fx350-win-btn:hover { background: rgba(255, 255, 255, 0.22); }
+    .fx350-win-btn.close-btn:hover { background: #EF4444; border-color: #DC2626; color: #FFFFFF; }
 
-    /* กรอบหน้าจอ LCD ของ Casio */
-    .casio-lcd-bezel {
-      background: linear-gradient(180deg, #273344 0%, #1B2432 100%);
-      border-radius: 10px;
+    /* กรอบและหน้าจอ LCD 2 บรรทัดแบบ S-V.P.A.M. */
+    .fx350-lcd-bezel {
+      background: #11161F;
+      border-radius: 9px;
       padding: 6px 7px;
-      margin-bottom: 7px;
-      box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.55);
+      margin-bottom: 8px;
       border: 1px solid #475569;
+      box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.65);
     }
-    .casio-lcd-screen {
-      background: linear-gradient(180deg, #C7D6B8 0%, #BCCBA9 100%);
-      border-radius: 5px;
+    .fx350-lcd {
+      background: linear-gradient(180deg, #C9D8BA 0%, #BCCCAC 100%);
+      border-radius: 4px;
       padding: 3px 7px 5px;
+      border: 1px solid #7E8D72;
       box-shadow: inset 0 2px 5px rgba(15, 23, 42, 0.35);
-      border: 1px solid #7C8B71;
       color: #111827;
       font-family: 'Courier New', Courier, monospace;
     }
-    .casio-lcd-indicators {
+    .fx350-ind-bar {
       display: flex;
-      align-items: center;
       justify-content: space-between;
-      font-size: 9px;
+      align-items: center;
+      font-size: 8.5px;
       font-weight: 800;
-      border-bottom: 1px solid rgba(17, 24, 39, 0.14);
+      border-bottom: 1px solid rgba(17, 24, 39, 0.16);
       padding-bottom: 2px;
       margin-bottom: 2px;
-      letter-spacing: 0.3px;
+      min-height: 14px;
     }
-    .casio-ind-badges {
+    .fx350-ind-group {
       display: flex;
       align-items: center;
-      gap: 4px;
+      gap: 3px;
     }
-    .casio-ind-pill {
+    .fx350-pill {
       padding: 0 3px;
       border-radius: 2px;
       background: #111827;
-      color: #C7D6B8;
-      font-size: 8.5px;
+      color: #C9D8BA;
+      font-size: 8px;
       display: none;
     }
-    .casio-ind-pill.active { display: inline-block; }
-    .casio-ind-pill.shift-on { background: #B45309; color: #FFFBEB; }
-    .casio-ind-pill.alpha-on { background: #B91C1C; color: #FEF2F2; }
+    .fx350-pill.on { display: inline-block; }
+    .fx350-pill.s-on { background: #B45309; color: #FFFBEB; }
+    .fx350-pill.a-on { background: #B91C1C; color: #FEF2F2; }
 
-    .casio-lcd-expr {
+    .fx350-line1 {
       font-size: 13.5px;
       font-weight: 700;
-      min-height: 22px;
-      max-height: 22px;
+      min-height: 21px;
+      max-height: 21px;
       overflow-x: auto;
       overflow-y: hidden;
-      white-space: nowrap;
+      white-space: pre;
       text-align: left;
       color: #1E293B;
       scrollbar-width: none;
+      line-height: 1.45;
     }
-    .casio-lcd-expr::-webkit-scrollbar { display: none; }
-    .casio-cursor {
+    .fx350-line1::-webkit-scrollbar { display: none; }
+    .fx350-small-e {
+      font-size: 10px;
+      font-weight: 800;
+      vertical-align: baseline;
+      padding: 0 0.5px;
+    }
+    .fx350-cursor {
       display: inline-block;
       width: 2px;
       height: 13px;
       background: #111827;
       vertical-align: middle;
-      animation: casioBlink 1s steps(1) infinite;
+      animation: fx350Blink 1s steps(1) infinite;
     }
-    @keyframes casioBlink {
+    .fx350-cursor-ovr {
+      background: #111827;
+      color: #C9D8BA;
+      padding: 0 1px;
+      animation: fx350Blink 1s steps(1) infinite;
+    }
+    @keyframes fx350Blink {
       0%, 49% { opacity: 1; }
       50%, 100% { opacity: 0; }
     }
-    .casio-lcd-result {
+    .fx350-line2 {
       font-size: 19px;
       font-weight: 800;
-      min-height: 26px;
+      min-height: 25px;
       text-align: right;
       color: #0F172A;
+      white-space: pre;
       overflow: hidden;
       text-overflow: ellipsis;
-      white-space: nowrap;
       line-height: 1.25;
     }
-    .casio-lcd-result sup {
+    .fx350-line2.menu-line {
+      font-size: 13.5px;
+      text-align: left;
+      line-height: 1.65;
+    }
+    .fx350-line2.pair-line {
+      font-size: 13px;
+      line-height: 1.75;
+    }
+    .fx350-line2 sup {
       font-size: 11px;
       font-weight: 800;
     }
 
-    /* ลิ้นชักค่าคงตัวทางวิทยาศาสตร์ (CONST Drawer) */
-    .casio-const-drawer {
-      background: #1E293B;
-      color: #F8FAFC;
-      border-radius: 8px;
-      padding: 6px;
-      margin-bottom: 7px;
-      border: 1px solid #475569;
-      max-height: 132px;
-      overflow-y: auto;
-    }
-    .casio-const-title {
-      font-size: 10px;
-      font-weight: 700;
-      color: #FBBF24;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 4px;
-    }
-    .casio-const-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 3px;
-    }
-    .casio-const-item {
-      background: #334155;
-      border: 1px solid #475569;
-      border-radius: 5px;
-      color: #F8FAFC;
-      font-size: 10px;
-      padding: 3px 5px;
-      text-align: left;
-      cursor: pointer;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-    .casio-const-item:hover { background: #2563EB; border-color: #60A5FA; }
-
-    /* แถวบนสุด: SHIFT, ALPHA, REPLAY D-PAD, MODE, ON */
-    .casio-top-controls {
+    /* ส่วนบนเอกลักษณ์ fx-350MS: SHIFT, ALPHA, REPLAY ตรงกลาง, MODE/CLR, ON + แถวบนของปุ่มวิทย์ */
+    .fx350-upper-cluster {
       display: grid;
       grid-template-columns: 1fr 1fr 1.65fr 1fr 1fr;
-      align-items: center;
-      gap: 4px;
+      grid-template-rows: auto auto;
+      gap: 4px 5px;
+      align-items: end;
       margin-bottom: 6px;
     }
-    .casio-oval-btn {
-      height: 24px;
-      border-radius: 12px;
-      border: 1px solid #475569;
-      background: linear-gradient(180deg, #4B5563 0%, #374151 100%);
-      color: #F8FAFC;
-      font-size: 9px;
-      font-weight: 800;
-      letter-spacing: 0.2px;
-      cursor: pointer;
-      box-shadow: 0 2px 2px rgba(0, 0, 0, 0.28), inset 0 1px 1px rgba(255, 255, 255, 0.25);
-      padding: 0 2px;
+    .fx350-replay-wrap {
+      grid-column: 3;
+      grid-row: 1 / span 2;
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
-    .casio-oval-btn:active { transform: translateY(1px); }
-    .casio-oval-btn.btn-shift { color: #FCD34D; }
-    .casio-oval-btn.btn-shift.active { background: #B45309; color: #FFF; border-color: #F59E0B; }
-    .casio-oval-btn.btn-alpha { color: #FCA5A5; }
-    .casio-oval-btn.btn-alpha.active { background: #B91C1C; color: #FFF; border-color: #EF4444; }
-
-    /* ปุ่ม REPLAY 4 ทิศทาง */
-    .casio-replay-pad {
-      width: 72px;
-      height: 44px;
-      margin: 0 auto;
-      border-radius: 22px;
-      background: linear-gradient(180deg, #64748B 0%, #475569 100%);
-      border: 1.5px solid #334155;
-      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3), inset 0 1px 2px rgba(255, 255, 255, 0.35);
+    .fx350-replay-pad {
+      width: 74px;
+      height: 58px;
+      border-radius: 50% / 44%;
+      background: linear-gradient(180deg, #94A3B8 0%, #64748B 55%, #475569 100%);
+      border: 1.5px solid #1E293B;
+      box-shadow: 0 3px 5px rgba(0, 0, 0, 0.45), inset 0 1px 2px rgba(255, 255, 255, 0.45);
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       grid-template-rows: repeat(3, 1fr);
       align-items: center;
       justify-items: center;
-      padding: 1px;
+      padding: 2px;
     }
-    .casio-replay-pad button {
+    .fx350-replay-pad button {
       width: 100%;
       height: 100%;
       border: none;
       background: transparent;
-      color: #F8FAFC;
-      font-size: 8.5px;
-      line-height: 1;
+      color: #0F172A;
+      font-size: 9.5px;
+      font-weight: 900;
       padding: 0;
       cursor: pointer;
+      line-height: 1;
     }
-    .casio-replay-pad button:hover { color: #FDE047; }
-    .casio-replay-center {
-      font-size: 6.5px;
-      font-weight: 700;
-      color: #CBD5E1;
+    .fx350-replay-pad button:hover { color: #FEF08A; }
+    .fx350-replay-label {
+      font-size: 6px;
+      font-weight: 800;
+      color: #1E293B;
       letter-spacing: 0.2px;
     }
 
-    /* ตารางปุ่มฟังก์ชันวิทยาศาสตร์ (6 คอลัมน์) */
-    .casio-sci-grid {
+    /* แผงปุ่มฟังก์ชันวิทยาศาสตร์ 3 แถว × 6 คอลัมน์ */
+    .fx350-sci-grid {
       display: grid;
       grid-template-columns: repeat(6, 1fr);
       gap: 3px 4px;
-      margin-bottom: 7px;
+      margin-bottom: 8px;
     }
-    .casio-key-cell {
+    .fx350-cell {
       display: flex;
       flex-direction: column;
       align-items: center;
     }
-    .casio-key-legends {
+    .fx350-leg {
       width: 100%;
       display: flex;
       justify-content: space-between;
       font-size: 7.5px;
       font-weight: 800;
-      line-height: 1.05;
-      min-height: 9px;
+      line-height: 1.1;
+      min-height: 10px;
       padding: 0 1px;
       white-space: nowrap;
     }
-    .leg-s { color: #92400E; }
-    .leg-a { color: #B91C1C; }
-    .leg-center { margin: 0 auto; }
+    .fx350-leg .ls { color: #FBBF24; }
+    .fx350-leg .la { color: #F87171; }
+    .fx350-leg .lc { margin: 0 auto; }
 
-    .casio-sci-btn {
+    .fx350-oval {
+      width: 100%;
+      height: 22px;
+      border-radius: 11px;
+      border: 1px solid #0F172A;
+      background: linear-gradient(180deg, #64748B 0%, #475569 100%);
+      color: #F8FAFC;
+      font-size: 8.5px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 2px 2px rgba(0, 0, 0, 0.35), inset 0 1px 1px rgba(255, 255, 255, 0.28);
+      padding: 0 2px;
+    }
+    .fx350-oval:active { transform: translateY(1px); }
+    .fx350-oval.shift-btn { color: #FDE047; }
+    .fx350-oval.shift-btn.active { background: #B45309; color: #FFFFFF; border-color: #F59E0B; }
+    .fx350-oval.alpha-btn { color: #FCA5A5; }
+    .fx350-oval.alpha-btn.active { background: #B91C1C; color: #FFFFFF; border-color: #EF4444; }
+
+    .fx350-sbtn {
       width: 100%;
       height: 22px;
       border-radius: 5px;
-      border: 1px solid #1E293B;
-      background: linear-gradient(180deg, #334155 0%, #1E293B 100%);
+      border: 1px solid #0F172A;
+      background: linear-gradient(180deg, #4B5563 0%, #2D333E 100%);
       color: #F8FAFC;
       font-size: 10px;
       font-weight: 700;
       padding: 0 1px;
       cursor: pointer;
-      box-shadow: 0 1.5px 1px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+      box-shadow: 0 1.5px 1px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.16);
       display: inline-flex;
       align-items: center;
       justify-content: center;
     }
-    .casio-sci-btn:hover { background: linear-gradient(180deg, #475569 0%, #334155 100%); }
-    .casio-sci-btn:active { transform: translateY(1px); }
+    .fx350-sbtn:hover { background: linear-gradient(180deg, #64748B 0%, #374151 100%); }
+    .fx350-sbtn:active { transform: translateY(1px); }
 
-    /* ตารางปุ่มตัวเลขและเครื่องหมายหลัก (5 คอลัมน์) */
-    .casio-main-grid {
+    /* แผงปุ่มตัวเลขและเครื่องหมายหลัก 4 แถว × 5 คอลัมน์ */
+    .fx350-main-grid {
       display: grid;
       grid-template-columns: repeat(5, 1fr);
       gap: 4px 5px;
     }
-    .casio-num-btn {
+    .fx350-mbtn {
       width: 100%;
-      height: 27px;
+      height: 28px;
       border-radius: 6px;
-      border: 1px solid #64748B;
-      background: linear-gradient(180deg, #FFFFFF 0%, #E2E8F0 100%);
+      border: 1px solid #1E293B;
+      background: linear-gradient(180deg, #E2E8F0 0%, #CBD5E1 100%);
       color: #0F172A;
-      font-size: 13px;
+      font-size: 13.5px;
       font-weight: 800;
       cursor: pointer;
-      box-shadow: 0 2px 1px rgba(15, 23, 42, 0.25), inset 0 1px 0 #FFFFFF;
+      box-shadow: 0 2px 1.5px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.85);
       display: inline-flex;
       align-items: center;
       justify-content: center;
       padding: 0;
     }
-    .casio-num-btn:hover { background: linear-gradient(180deg, #FFFFFF 0%, #F1F5F9 100%); }
-    .casio-num-btn:active { transform: translateY(1px); }
-
-    .casio-num-btn.op-btn {
-      background: linear-gradient(180deg, #F1F5F9 0%, #CBD5E1 100%);
-      font-size: 14px;
+    .fx350-mbtn:hover { background: linear-gradient(180deg, #F8FAFC 0%, #E2E8F0 100%); }
+    .fx350-mbtn:active { transform: translateY(1px); }
+    .fx350-mbtn.op {
+      background: linear-gradient(180deg, #CBD5E1 0%, #94A3B8 100%);
+      font-size: 14.5px;
     }
-    .casio-num-btn.del-ac-btn {
-      background: linear-gradient(180deg, #EA580C 0%, #C2410C 100%);
-      border-color: #9A3412;
+    .fx350-mbtn.del-ac {
+      background: linear-gradient(180deg, #DC2626 0%, #B91C1C 100%);
+      border-color: #7F1D1D;
       color: #FFFFFF;
       font-size: 11px;
       letter-spacing: 0.3px;
     }
-    .casio-num-btn.del-ac-btn:hover {
-      background: linear-gradient(180deg, #F97316 0%, #EA580C 100%);
+    .fx350-mbtn.del-ac:hover {
+      background: linear-gradient(180deg, #EF4444 0%, #DC2626 100%);
     }
-    .casio-num-btn.eq-btn {
-      background: linear-gradient(180deg, #2563EB 0%, #1D4ED8 100%);
-      border-color: #1E40AF;
-      color: #FFFFFF;
+    .fx350-mbtn.eq {
+      background: linear-gradient(180deg, #CBD5E1 0%, #94A3B8 100%);
+      color: #0F172A;
       font-size: 15px;
-    }
-    .casio-num-btn.eq-btn:hover {
-      background: linear-gradient(180deg, #3B82F6 0%, #2563EB 100%);
     }
 
     .btn-brand {
@@ -867,7 +844,7 @@
         <span id="proctorStrikeText">0 / 5 ครั้ง</span>
       </div>
 
-      <button class="btn btn-sm btn-outline-light rounded-3" type="button" onclick="toggleCalculator()" title="เครื่องคิดเลขวิทยาศาสตร์ CASIO fx-991ES PLUS">
+      <button class="btn btn-sm btn-outline-light rounded-3" type="button" onclick="toggleCalculator()" title="เครื่องคิดเลขวิทยาศาสตร์ CASIO fx-350MS">
         <i class="bi bi-calculator"></i> <span class="d-none d-md-inline">เครื่องคิดเลข</span>
       </button>
 
@@ -936,266 +913,269 @@
     </div>
   </div>
 
-  <!-- ==================== เครื่องคิดเลขวิทยาศาสตร์ CASIO fx-991ES PLUS ==================== -->
-  <div id="floatingCalc" class="casio-panel hidden" onmousedown="markCalcInteraction()">
-    <div class="casio-topbar" id="casioDragHandle" title="ลากเพื่อย้ายตำแหน่งเครื่องคิดเลข">
-      <div class="casio-brand-left">
-        <span class="casio-logo">CASIO</span>
-        <span class="casio-model">fx-991ES PLUS</span>
-        <span class="casio-vpam">NATURAL-V.P.A.M.</span>
+  <!-- ==================== เครื่องคิดเลขวิทยาศาสตร์ CASIO fx-350MS ==================== -->
+  <div id="floatingCalc" class="fx350-panel hidden" onmousedown="markCalcInteraction()" ontouchstart="markCalcInteraction()">
+    <div class="fx350-topbar" id="fx350DragHandle" title="ลากเพื่อย้ายตำแหน่งเครื่องคิดเลข">
+      <div class="fx350-brand-row">
+        <div class="fx350-brand-line">
+          <span class="fx350-logo">CASIO</span>
+          <span class="fx350-model">fx-350MS</span>
+        </div>
+        <span class="fx350-svpam">S-V.P.A.M.</span>
       </div>
-      <div class="d-flex flex-column align-items-end gap-1">
-        <div class="casio-solar" title="TWO WAY POWER">
-          <span></span><span></span><span></span><span></span>
-        </div>
-        <div class="casio-win-btns">
-          <button type="button" class="casio-win-btn" tabindex="-1" onclick="toggleCasioConstDrawer()" title="ค่าคงตัวทางวิทยาศาสตร์ (CONST)">C</button>
-          <button type="button" class="casio-win-btn" tabindex="-1" onclick="toggleMinimizeCalculator()" title="ย่อ/ขยาย">−</button>
-          <button type="button" class="casio-win-btn close-btn" tabindex="-1" onclick="toggleCalculator()" title="ปิดเครื่องคิดเลข">×</button>
-        </div>
+      <div class="fx350-win-btns">
+        <button type="button" class="fx350-win-btn" tabindex="-1" onclick="fx350ToggleMinimize()" title="ย่อ/ขยาย">−</button>
+        <button type="button" class="fx350-win-btn close-btn" tabindex="-1" onclick="toggleCalculator()" title="ปิดเครื่องคิดเลข">×</button>
       </div>
     </div>
 
-    <div class="casio-body-wrap">
+    <div class="fx350-body">
       <!-- หน้าจอ LCD 2 บรรทัด -->
-      <div class="casio-lcd-bezel">
-        <div class="casio-lcd-screen">
-          <div class="casio-lcd-indicators">
-            <div class="casio-ind-badges">
-              <span id="casioIndShift" class="casio-ind-pill shift-on">S</span>
-              <span id="casioIndAlpha" class="casio-ind-pill alpha-on">A</span>
-              <span id="casioIndMem" class="casio-ind-pill">M</span>
+      <div class="fx350-lcd-bezel">
+        <div class="fx350-lcd">
+          <div class="fx350-ind-bar">
+            <div class="fx350-ind-group">
+              <span id="fxIndS" class="fx350-pill s-on">S</span>
+              <span id="fxIndA" class="fx350-pill a-on">A</span>
+              <span id="fxIndM" class="fx350-pill">M</span>
+              <span id="fxIndSTO" class="fx350-pill">STO</span>
+              <span id="fxIndRCL" class="fx350-pill">RCL</span>
+              <span id="fxIndHYP" class="fx350-pill">HYP</span>
+              <span id="fxIndOVR" class="fx350-pill">OVR</span>
             </div>
-            <div class="d-flex align-items-center gap-2">
-              <span id="casioIndAngle">DEG</span>
-              <span id="casioIndFmt">NORM</span>
-              <span>MATH</span>
+            <div class="fx350-ind-group">
+              <span id="fxIndAngle">DEG</span>
+              <span id="fxIndFmt">NORM</span>
             </div>
           </div>
-          <div class="casio-lcd-expr" id="casioExprDisplay"><span class="casio-cursor"></span></div>
-          <div class="casio-lcd-result" id="casioResultDisplay">0</div>
+          <div class="fx350-line1" id="fxLine1"><span class="fx350-cursor"></span></div>
+          <div class="fx350-line2" id="fxLine2">0</div>
         </div>
       </div>
 
-      <!-- ลิ้นชักค่าคงตัวทางวิทยาศาสตร์ (CONST: SHIFT + 7) -->
-      <div id="casioConstDrawer" class="casio-const-drawer hidden">
-        <div class="casio-const-title">
-          <span>SCIENTIFIC CONSTANTS (โลก ดาราศาสตร์ฯ)</span>
-          <button type="button" class="btn btn-xs text-warning p-0 border-0" tabindex="-1" style="font-size:11px;" onclick="toggleCasioConstDrawer()">[ปิด]</button>
+      <!-- ส่วนบน: SHIFT, ALPHA, REPLAY ตรงกลาง, MODE/CLR, ON + แถวบนของปุ่มวิทย์ -->
+      <div class="fx350-upper-cluster">
+        <!-- แถว 1 ซ้าย -->
+        <div class="fx350-cell">
+          <div class="fx350-leg"><span class="ls lc">SHIFT</span></div>
+          <button type="button" class="fx350-oval shift-btn" id="fxBtnShift" tabindex="-1" onclick="fx350ToggleShift()">SHIFT</button>
         </div>
-        <div class="casio-const-grid" id="casioConstGrid"></div>
+        <div class="fx350-cell">
+          <div class="fx350-leg"><span class="la lc">ALPHA</span></div>
+          <button type="button" class="fx350-oval alpha-btn" id="fxBtnAlpha" tabindex="-1" onclick="fx350ToggleAlpha()">ALPHA</button>
+        </div>
+
+        <!-- ปุ่ม REPLAY 4 ทิศทางตรงกลาง (คร่อม 2 แถวเหมือนรุ่น fx-350MS จริง) -->
+        <div class="fx350-replay-wrap">
+          <div class="fx350-replay-pad">
+            <span></span>
+            <button type="button" tabindex="-1" onclick="fx350Replay('UP')" title="ประวัติก่อนหน้า">▲</button>
+            <span></span>
+            <button type="button" tabindex="-1" onclick="fx350Replay('LEFT')" title="เลื่อนเคอร์เซอร์ซ้าย">◀</button>
+            <span class="fx350-replay-label">REPLAY</span>
+            <button type="button" tabindex="-1" onclick="fx350Replay('RIGHT')" title="เลื่อนเคอร์เซอร์ขวา">▶</button>
+            <span></span>
+            <button type="button" tabindex="-1" onclick="fx350Replay('DOWN')" title="ประวัติถัดไป">▼</button>
+            <span></span>
+          </div>
+        </div>
+
+        <!-- แถว 1 ขวา -->
+        <div class="fx350-cell">
+          <div class="fx350-leg"><span class="ls lc">CLR</span></div>
+          <button type="button" class="fx350-oval" tabindex="-1" onclick="fx350ModeKey()" title="ตั้งค่าหน่วยมุม/ทศนิยม (SHIFT+MODE เพื่อล้างค่า)">MODE</button>
+        </div>
+        <div class="fx350-cell">
+          <div class="fx350-leg"></div>
+          <button type="button" class="fx350-oval" tabindex="-1" onclick="fx350AC(false)" title="เปิด/ล้างหน้าจอ">ON</button>
+        </div>
+
+        <!-- แถว 2 ซ้าย -->
+        <div class="fx350-cell">
+          <div class="fx350-leg"><span class="ls lc">x!</span></div>
+          <button type="button" class="fx350-sbtn" tabindex="-1" onclick="fx350SciKey('INV')">x⁻¹</button>
+        </div>
+        <div class="fx350-cell">
+          <div class="fx350-leg"><span class="ls lc">nPr</span></div>
+          <button type="button" class="fx350-sbtn" tabindex="-1" onclick="fx350SciKey('NCR')">nCr</button>
+        </div>
+
+        <!-- แถว 2 ขวา -->
+        <div class="fx350-cell">
+          <div class="fx350-leg"><span class="ls lc">Rec(</span></div>
+          <button type="button" class="fx350-sbtn" tabindex="-1" onclick="fx350SciKey('POL')">Pol(</button>
+        </div>
+        <div class="fx350-cell">
+          <div class="fx350-leg"><span class="ls lc">³√</span></div>
+          <button type="button" class="fx350-sbtn" tabindex="-1" onclick="fx350SciKey('CUBE')">x³</button>
+        </div>
       </div>
 
-      <!-- แถวปุ่มควบคุมบนสุด + REPLAY 4 ทิศทาง -->
-      <div class="casio-top-controls">
-        <button type="button" class="casio-oval-btn btn-shift" id="casioBtnShift" tabindex="-1" onclick="casioToggleShift()">SHIFT</button>
-        <button type="button" class="casio-oval-btn btn-alpha" id="casioBtnAlpha" tabindex="-1" onclick="casioToggleAlpha()">ALPHA</button>
-        <div class="casio-replay-pad">
-          <span></span>
-          <button type="button" tabindex="-1" onclick="casioReplay('UP')" title="ประวัติก่อนหน้า">▲</button>
-          <span></span>
-          <button type="button" tabindex="-1" onclick="casioReplay('LEFT')" title="เลื่อนเคอร์เซอร์ซ้าย">◀</button>
-          <span class="casio-replay-center">REPLAY</span>
-          <button type="button" tabindex="-1" onclick="casioReplay('RIGHT')" title="เลื่อนเคอร์เซอร์ขวา">▶</button>
-          <span></span>
-          <button type="button" tabindex="-1" onclick="casioReplay('DOWN')" title="ประวัติถัดไป">▼</button>
-          <span></span>
-        </div>
-        <button type="button" class="casio-oval-btn" tabindex="-1" onclick="casioCycleMode()" title="เปลี่ยนหน่วยมุม DEG / RAD / GRA (หรือ SHIFT+MODE เปลี่ยนรูปแบบตัวเลข)">MODE</button>
-        <button type="button" class="casio-oval-btn" tabindex="-1" onclick="casioAC()">ON</button>
-      </div>
-
-      <!-- แผงปุ่มฟังก์ชันวิทยาศาสตร์ 24 ปุ่ม (4 แถว × 6 คอลัมน์) -->
-      <div class="casio-sci-grid">
-        <!-- แถวที่ 1 -->
-        <div class="casio-key-cell">
-          <div class="casio-key-legends"><span class="leg-s">SOLVE</span><span class="leg-a">=</span></div>
-          <button type="button" class="casio-sci-btn" tabindex="-1" onclick="casioKey('CALC')">CALC</button>
-        </div>
-        <div class="casio-key-cell">
-          <div class="casio-key-legends"><span class="leg-s">d/dx</span><span class="leg-a">:</span></div>
-          <button type="button" class="casio-sci-btn" tabindex="-1" onclick="casioKey('INT')">∫dx</button>
-        </div>
-        <div class="casio-key-cell">
-          <div class="casio-key-legends"><span class="leg-s">CONST</span></div>
-          <button type="button" class="casio-sci-btn" tabindex="-1" onclick="casioKey('CONST')">CONST</button>
-        </div>
-        <div class="casio-key-cell">
-          <div class="casio-key-legends"><span class="leg-s">Abs</span></div>
-          <button type="button" class="casio-sci-btn" tabindex="-1" onclick="casioKey('ABS')">Abs</button>
-        </div>
-        <div class="casio-key-cell">
-          <div class="casio-key-legends"><span class="leg-s">x!</span></div>
-          <button type="button" class="casio-sci-btn" tabindex="-1" onclick="casioKey('INV')">x⁻¹</button>
-        </div>
-        <div class="casio-key-cell">
-          <div class="casio-key-legends"><span class="leg-s">10ˣ</span></div>
-          <button type="button" class="casio-sci-btn" tabindex="-1" onclick="casioKey('LOGBASE')">log□■</button>
-        </div>
-
-        <!-- แถวที่ 2 -->
-        <div class="casio-key-cell">
-          <div class="casio-key-legends"><span class="leg-s">d/c</span></div>
-          <button type="button" class="casio-sci-btn" tabindex="-1" onclick="casioKey('FRAC')">a b/c</button>
-        </div>
-        <div class="casio-key-cell">
-          <div class="casio-key-legends"><span class="leg-s">³√■</span></div>
-          <button type="button" class="casio-sci-btn" tabindex="-1" onclick="casioKey('SQRT')">√■</button>
-        </div>
-        <div class="casio-key-cell">
-          <div class="casio-key-legends"><span class="leg-s">x³</span></div>
-          <button type="button" class="casio-sci-btn" tabindex="-1" onclick="casioKey('SQR')">x²</button>
-        </div>
-        <div class="casio-key-cell">
-          <div class="casio-key-legends"><span class="leg-s">ˣ√■</span></div>
-          <button type="button" class="casio-sci-btn" tabindex="-1" onclick="casioKey('POW')">x^■</button>
-        </div>
-        <div class="casio-key-cell">
-          <div class="casio-key-legends"><span class="leg-s">10^■</span></div>
-          <button type="button" class="casio-sci-btn" tabindex="-1" onclick="casioKey('LOG')">log</button>
-        </div>
-        <div class="casio-key-cell">
-          <div class="casio-key-legends"><span class="leg-s">e^■</span><span class="leg-a">e</span></div>
-          <button type="button" class="casio-sci-btn" tabindex="-1" onclick="casioKey('LN')">ln</button>
-        </div>
-
+      <!-- แผงปุ่มฟังก์ชันวิทยาศาสตร์ 3 แถว × 6 คอลัมน์ (ทุกปุ่มและทุกอักษร SHIFT/ALPHA ใช้งานได้จริง 100%) -->
+      <div class="fx350-sci-grid">
         <!-- แถวที่ 3 -->
-        <div class="casio-key-cell">
-          <div class="casio-key-legends"><span class="leg-s">nPr</span><span class="leg-a">A</span></div>
-          <button type="button" class="casio-sci-btn" tabindex="-1" onclick="casioKey('NEG')">(-)</button>
+        <div class="fx350-cell">
+          <div class="fx350-leg"><span class="ls lc">d/c</span></div>
+          <button type="button" class="fx350-sbtn" tabindex="-1" onclick="fx350SciKey('ABC')">a b/c</button>
         </div>
-        <div class="casio-key-cell">
-          <div class="casio-key-legends"><span class="leg-s">←DMS</span><span class="leg-a">B</span></div>
-          <button type="button" class="casio-sci-btn" tabindex="-1" onclick="casioKey('DMS')">° ' "</button>
+        <div class="fx350-cell">
+          <div class="fx350-leg"></div>
+          <button type="button" class="fx350-sbtn" tabindex="-1" onclick="fx350SciKey('SQRT')">√</button>
         </div>
-        <div class="casio-key-cell">
-          <div class="casio-key-legends"><span class="leg-s">nCr</span><span class="leg-a">C</span></div>
-          <button type="button" class="casio-sci-btn" tabindex="-1" onclick="casioKey('HYP')">hyp</button>
+        <div class="fx350-cell">
+          <div class="fx350-leg"></div>
+          <button type="button" class="fx350-sbtn" tabindex="-1" onclick="fx350SciKey('SQR')">x²</button>
         </div>
-        <div class="casio-key-cell">
-          <div class="casio-key-legends"><span class="leg-s">sin⁻¹</span><span class="leg-a">D</span></div>
-          <button type="button" class="casio-sci-btn" tabindex="-1" onclick="casioKey('SIN')">sin</button>
+        <div class="fx350-cell">
+          <div class="fx350-leg"><span class="ls lc">ˣ√</span></div>
+          <button type="button" class="fx350-sbtn" tabindex="-1" onclick="fx350SciKey('POW')">^</button>
         </div>
-        <div class="casio-key-cell">
-          <div class="casio-key-legends"><span class="leg-s">cos⁻¹</span><span class="leg-a">E</span></div>
-          <button type="button" class="casio-sci-btn" tabindex="-1" onclick="casioKey('COS')">cos</button>
+        <div class="fx350-cell">
+          <div class="fx350-leg"><span class="ls lc">10ˣ</span></div>
+          <button type="button" class="fx350-sbtn" tabindex="-1" onclick="fx350SciKey('LOG')">log</button>
         </div>
-        <div class="casio-key-cell">
-          <div class="casio-key-legends"><span class="leg-s">tan⁻¹</span><span class="leg-a">F</span></div>
-          <button type="button" class="casio-sci-btn" tabindex="-1" onclick="casioKey('TAN')">tan</button>
+        <div class="fx350-cell">
+          <div class="fx350-leg"><span class="ls">eˣ</span><span class="la">e</span></div>
+          <button type="button" class="fx350-sbtn" tabindex="-1" onclick="fx350SciKey('LN')">ln</button>
         </div>
 
         <!-- แถวที่ 4 -->
-        <div class="casio-key-cell">
-          <div class="casio-key-legends"><span class="leg-s">STO</span></div>
-          <button type="button" class="casio-sci-btn" tabindex="-1" onclick="casioKey('RCL')">RCL</button>
+        <div class="fx350-cell">
+          <div class="fx350-leg"><span></span><span class="la">A</span></div>
+          <button type="button" class="fx350-sbtn" tabindex="-1" onclick="fx350SciKey('NEG')">(-)</button>
         </div>
-        <div class="casio-key-cell">
-          <div class="casio-key-legends"><span class="leg-s">←</span></div>
-          <button type="button" class="casio-sci-btn" tabindex="-1" onclick="casioKey('ENG')">ENG</button>
+        <div class="fx350-cell">
+          <div class="fx350-leg"><span class="ls">←</span><span class="la">B</span></div>
+          <button type="button" class="fx350-sbtn" tabindex="-1" onclick="fx350SciKey('DMS')">° ' "</button>
         </div>
-        <div class="casio-key-cell">
-          <div class="casio-key-legends"><span class="leg-s">%</span></div>
-          <button type="button" class="casio-sci-btn" tabindex="-1" onclick="casioKey('LPAREN')">(</button>
+        <div class="fx350-cell">
+          <div class="fx350-leg"><span></span><span class="la">C</span></div>
+          <button type="button" class="fx350-sbtn" tabindex="-1" onclick="fx350SciKey('HYP')">hyp</button>
         </div>
-        <div class="casio-key-cell">
-          <div class="casio-key-legends"><span class="leg-s">,</span><span class="leg-a">X</span></div>
-          <button type="button" class="casio-sci-btn" tabindex="-1" onclick="casioKey('RPAREN')">)</button>
+        <div class="fx350-cell">
+          <div class="fx350-leg"><span class="ls">sin⁻¹</span><span class="la">D</span></div>
+          <button type="button" class="fx350-sbtn" tabindex="-1" onclick="fx350SciKey('SIN')">sin</button>
         </div>
-        <div class="casio-key-cell">
-          <div class="casio-key-legends"><span class="leg-s">a b/c↔</span><span class="leg-a">Y</span></div>
-          <button type="button" class="casio-sci-btn" tabindex="-1" onclick="casioKey('SD')">S⇔D</button>
+        <div class="fx350-cell">
+          <div class="fx350-leg"><span class="ls">cos⁻¹</span><span class="la">E</span></div>
+          <button type="button" class="fx350-sbtn" tabindex="-1" onclick="fx350SciKey('COS')">cos</button>
         </div>
-        <div class="casio-key-cell">
-          <div class="casio-key-legends"><span class="leg-s">M-</span><span class="leg-a">M</span></div>
-          <button type="button" class="casio-sci-btn" tabindex="-1" onclick="casioKey('MPLUS')">M+</button>
+        <div class="fx350-cell">
+          <div class="fx350-leg"><span class="ls">tan⁻¹</span><span class="la">F</span></div>
+          <button type="button" class="fx350-sbtn" tabindex="-1" onclick="fx350SciKey('TAN')">tan</button>
+        </div>
+
+        <!-- แถวที่ 5 -->
+        <div class="fx350-cell">
+          <div class="fx350-leg"><span class="ls lc">STO</span></div>
+          <button type="button" class="fx350-sbtn" tabindex="-1" onclick="fx350SciKey('RCL')">RCL</button>
+        </div>
+        <div class="fx350-cell">
+          <div class="fx350-leg"><span class="ls lc">←</span></div>
+          <button type="button" class="fx350-sbtn" tabindex="-1" onclick="fx350SciKey('ENG')">ENG</button>
+        </div>
+        <div class="fx350-cell">
+          <div class="fx350-leg"></div>
+          <button type="button" class="fx350-sbtn" tabindex="-1" onclick="fx350SciKey('LPAREN')">(</button>
+        </div>
+        <div class="fx350-cell">
+          <div class="fx350-leg"><span></span><span class="la">X</span></div>
+          <button type="button" class="fx350-sbtn" tabindex="-1" onclick="fx350SciKey('RPAREN')">)</button>
+        </div>
+        <div class="fx350-cell">
+          <div class="fx350-leg"><span></span><span class="la">Y</span></div>
+          <button type="button" class="fx350-sbtn" tabindex="-1" onclick="fx350SciKey('COMMA')">,</button>
+        </div>
+        <div class="fx350-cell">
+          <div class="fx350-leg"><span class="ls">M-</span><span class="la">M</span></div>
+          <button type="button" class="fx350-sbtn" tabindex="-1" onclick="fx350SciKey('MPLUS')">M+</button>
         </div>
       </div>
 
-      <!-- แผงปุ่มตัวเลขและเครื่องหมายคำนวณหลัก (4 แถว × 5 คอลัมน์) -->
-      <div class="casio-main-grid">
-        <div class="casio-key-cell">
-          <div class="casio-key-legends"><span class="leg-s leg-center">CONST</span></div>
-          <button type="button" class="casio-num-btn" tabindex="-1" onclick="casioNumKey('7')">7</button>
+      <!-- แผงปุ่มตัวเลขและเครื่องหมายคำนวณหลัก 4 แถว × 5 คอลัมน์ -->
+      <div class="fx350-main-grid">
+        <div class="fx350-cell">
+          <div class="fx350-leg"></div>
+          <button type="button" class="fx350-mbtn" tabindex="-1" onclick="fx350NumKey('7')">7</button>
         </div>
-        <div class="casio-key-cell">
-          <div class="casio-key-legends"><span class="leg-s leg-center">CONV</span></div>
-          <button type="button" class="casio-num-btn" tabindex="-1" onclick="casioNumKey('8')">8</button>
+        <div class="fx350-cell">
+          <div class="fx350-leg"></div>
+          <button type="button" class="fx350-mbtn" tabindex="-1" onclick="fx350NumKey('8')">8</button>
         </div>
-        <div class="casio-key-cell">
-          <div class="casio-key-legends"><span class="leg-s leg-center">CLR</span></div>
-          <button type="button" class="casio-num-btn" tabindex="-1" onclick="casioNumKey('9')">9</button>
+        <div class="fx350-cell">
+          <div class="fx350-leg"></div>
+          <button type="button" class="fx350-mbtn" tabindex="-1" onclick="fx350NumKey('9')">9</button>
         </div>
-        <div class="casio-key-cell">
-          <div class="casio-key-legends"><span class="leg-s leg-center">INS</span></div>
-          <button type="button" class="casio-num-btn del-ac-btn" tabindex="-1" onclick="casioDEL()">DEL</button>
+        <div class="fx350-cell">
+          <div class="fx350-leg"><span class="ls lc">INS</span></div>
+          <button type="button" class="fx350-mbtn del-ac" tabindex="-1" onclick="fx350DelKey()">DEL</button>
         </div>
-        <div class="casio-key-cell">
-          <div class="casio-key-legends"><span class="leg-s leg-center">OFF</span></div>
-          <button type="button" class="casio-num-btn del-ac-btn" tabindex="-1" onclick="casioAC()">AC</button>
-        </div>
-
-        <div class="casio-key-cell">
-          <div class="casio-key-legends"><span class="leg-s leg-center">MATRIX</span></div>
-          <button type="button" class="casio-num-btn" tabindex="-1" onclick="casioNumKey('4')">4</button>
-        </div>
-        <div class="casio-key-cell">
-          <div class="casio-key-legends"><span class="leg-s leg-center">VECTOR</span></div>
-          <button type="button" class="casio-num-btn" tabindex="-1" onclick="casioNumKey('5')">5</button>
-        </div>
-        <div class="casio-key-cell">
-          <div class="casio-key-legends"><span class="leg-s leg-center">STAT</span></div>
-          <button type="button" class="casio-num-btn" tabindex="-1" onclick="casioNumKey('6')">6</button>
-        </div>
-        <div class="casio-key-cell">
-          <div class="casio-key-legends"><span class="leg-s leg-center">nPr</span></div>
-          <button type="button" class="casio-num-btn op-btn" tabindex="-1" onclick="casioOpKey('×')">×</button>
-        </div>
-        <div class="casio-key-cell">
-          <div class="casio-key-legends"><span class="leg-s leg-center">nCr</span></div>
-          <button type="button" class="casio-num-btn op-btn" tabindex="-1" onclick="casioOpKey('÷')">÷</button>
+        <div class="fx350-cell">
+          <div class="fx350-leg"><span class="ls lc">OFF</span></div>
+          <button type="button" class="fx350-mbtn del-ac" tabindex="-1" onclick="fx350AC(true)">AC</button>
         </div>
 
-        <div class="casio-key-cell">
-          <div class="casio-key-legends"><span class="leg-s leg-center">STAT</span></div>
-          <button type="button" class="casio-num-btn" tabindex="-1" onclick="casioNumKey('1')">1</button>
+        <div class="fx350-cell">
+          <div class="fx350-leg"></div>
+          <button type="button" class="fx350-mbtn" tabindex="-1" onclick="fx350NumKey('4')">4</button>
         </div>
-        <div class="casio-key-cell">
-          <div class="casio-key-legends"><span class="leg-s leg-center">CMPLX</span></div>
-          <button type="button" class="casio-num-btn" tabindex="-1" onclick="casioNumKey('2')">2</button>
+        <div class="fx350-cell">
+          <div class="fx350-leg"></div>
+          <button type="button" class="fx350-mbtn" tabindex="-1" onclick="fx350NumKey('5')">5</button>
         </div>
-        <div class="casio-key-cell">
-          <div class="casio-key-legends"><span class="leg-s leg-center">BASE</span></div>
-          <button type="button" class="casio-num-btn" tabindex="-1" onclick="casioNumKey('3')">3</button>
+        <div class="fx350-cell">
+          <div class="fx350-leg"></div>
+          <button type="button" class="fx350-mbtn" tabindex="-1" onclick="fx350NumKey('6')">6</button>
         </div>
-        <div class="casio-key-cell">
-          <div class="casio-key-legends"><span class="leg-s leg-center">Pol</span></div>
-          <button type="button" class="casio-num-btn op-btn" tabindex="-1" onclick="casioOpKey('+')">+</button>
+        <div class="fx350-cell">
+          <div class="fx350-leg"></div>
+          <button type="button" class="fx350-mbtn op" tabindex="-1" onclick="fx350OpKey('×')">×</button>
         </div>
-        <div class="casio-key-cell">
-          <div class="casio-key-legends"><span class="leg-s leg-center">Rec</span></div>
-          <button type="button" class="casio-num-btn op-btn" tabindex="-1" onclick="casioOpKey('−')">−</button>
+        <div class="fx350-cell">
+          <div class="fx350-leg"></div>
+          <button type="button" class="fx350-mbtn op" tabindex="-1" onclick="fx350OpKey('÷')">÷</button>
         </div>
 
-        <div class="casio-key-cell">
-          <div class="casio-key-legends"><span class="leg-s leg-center">Rnd</span></div>
-          <button type="button" class="casio-num-btn" tabindex="-1" onclick="casioNumKey('0')">0</button>
+        <div class="fx350-cell">
+          <div class="fx350-leg"></div>
+          <button type="button" class="fx350-mbtn" tabindex="-1" onclick="fx350NumKey('1')">1</button>
         </div>
-        <div class="casio-key-cell">
-          <div class="casio-key-legends"><span class="leg-s leg-center">Ran#</span></div>
-          <button type="button" class="casio-num-btn" tabindex="-1" onclick="casioNumKey('.')">.</button>
+        <div class="fx350-cell">
+          <div class="fx350-leg"></div>
+          <button type="button" class="fx350-mbtn" tabindex="-1" onclick="fx350NumKey('2')">2</button>
         </div>
-        <div class="casio-key-cell">
-          <div class="casio-key-legends"><span class="leg-s">π</span><span class="leg-a">e</span></div>
-          <button type="button" class="casio-num-btn" tabindex="-1" style="font-size:11px;" onclick="casioKey('EXP')">×10ˣ</button>
+        <div class="fx350-cell">
+          <div class="fx350-leg"></div>
+          <button type="button" class="fx350-mbtn" tabindex="-1" onclick="fx350NumKey('3')">3</button>
         </div>
-        <div class="casio-key-cell">
-          <div class="casio-key-legends"><span class="leg-s leg-center">DRG▶</span></div>
-          <button type="button" class="casio-num-btn" tabindex="-1" style="font-size:11.5px;" onclick="casioKey('ANS')">Ans</button>
+        <div class="fx350-cell">
+          <div class="fx350-leg"></div>
+          <button type="button" class="fx350-mbtn op" tabindex="-1" onclick="fx350OpKey('+')">+</button>
         </div>
-        <div class="casio-key-cell">
-          <div class="casio-key-legends"><span class="leg-s leg-center">≈</span></div>
-          <button type="button" class="casio-num-btn eq-btn" tabindex="-1" onclick="casioEval()">=</button>
+        <div class="fx350-cell">
+          <div class="fx350-leg"></div>
+          <button type="button" class="fx350-mbtn op" tabindex="-1" onclick="fx350OpKey('−')">−</button>
+        </div>
+
+        <div class="fx350-cell">
+          <div class="fx350-leg"><span class="ls lc">Rnd</span></div>
+          <button type="button" class="fx350-mbtn" tabindex="-1" onclick="fx350NumKey('0')">0</button>
+        </div>
+        <div class="fx350-cell">
+          <div class="fx350-leg"><span class="ls lc">Ran#</span></div>
+          <button type="button" class="fx350-mbtn" tabindex="-1" onclick="fx350NumKey('.')">.</button>
+        </div>
+        <div class="fx350-cell">
+          <div class="fx350-leg"><span class="ls lc">π</span></div>
+          <button type="button" class="fx350-mbtn" tabindex="-1" style="font-size:11px;" onclick="fx350SciKey('EXP')">EXP</button>
+        </div>
+        <div class="fx350-cell">
+          <div class="fx350-leg"><span class="ls lc">DRG▶</span></div>
+          <button type="button" class="fx350-mbtn" tabindex="-1" style="font-size:11.5px;" onclick="fx350SciKey('ANS')">Ans</button>
+        </div>
+        <div class="fx350-cell">
+          <div class="fx350-leg"><span class="ls lc">%</span></div>
+          <button type="button" class="fx350-mbtn eq" tabindex="-1" onclick="fx350EqualKey()">=</button>
         </div>
       </div>
     </div>
@@ -1484,7 +1464,7 @@
       });
     }
 
-    initCasioCalculator();
+    initFx350Calculator();
     initAntiCheatListeners();
   });
 
@@ -2022,7 +2002,7 @@
       }
     });
 
-    // 2. ตรวจจับการคลิกออกจากหน้าต่างสอบ (Window Focus Lost) — ยกเว้นการใช้งานเครื่องคิดเลขในหน้าสอบ
+    // 2. ตรวจจับการคลิกออกจากหน้าต่างสอบ (Window Focus Lost) — ยกเว้นการใช้งานเครื่องคิดเลขในหน้าข้อสอบ
     window.addEventListener('blur', () => {
       if (!isExamActive() || isMobileOrTouchDevice() || EXAM_STATE.isConfirmingSubmit) return;
       if (Date.now() - LAST_CALC_INTERACTION_MS < 800) return;
@@ -2465,73 +2445,52 @@
     typesetMath([body]);
   }
 
-  /* ==================== เครื่องคิดเลขวิทยาศาสตร์ CASIO fx-991ES PLUS ==================== */
-  const CASIO_CONSTANTS = [
-    { sym: 'c', name: 'ความเร็วแสง', val: '2.99792458×10^8', unit: 'm/s' },
-    { sym: 'G', name: 'โน้มถ่วงสากล', val: '6.6743×10^-11', unit: 'N·m²/kg²' },
-    { sym: 'g', name: 'แรงโน้มถ่วงโลก', val: '9.80665', unit: 'm/s²' },
-    { sym: 'h', name: 'ค่าคงตัวพลังค์', val: '6.62607015×10^-34', unit: 'J·s' },
-    { sym: 'R', name: 'ค่าคงตัวแก๊ส', val: '8.3144626', unit: 'J/mol·K' },
-    { sym: 'Nₐ', name: 'อาโวกาโดร', val: '6.02214076×10^23', unit: 'mol⁻¹' },
-    { sym: 'σ', name: 'สเตฟาน-โบลต์ซมันน์', val: '5.670374×10^-8', unit: 'W/m²K⁴' },
-    { sym: 'AU', name: 'หน่วยดาราศาสตร์', val: '1.4959787×10^11', unit: 'm' },
-    { sym: 'ly', name: 'ปีแสง (Light-year)', val: '9.46073×10^15', unit: 'm' },
-    { sym: 'pc', name: 'พาร์เซก (Parsec)', val: '3.0856776×10^16', unit: 'm' },
-    { sym: 'M☉', name: 'มวลดวงอาทิตย์', val: '1.9885×10^30', unit: 'kg' },
-    { sym: 'M⊕', name: 'มวลโลก', val: '5.9722×10^24', unit: 'kg' },
-    { sym: 'R⊕', name: 'รัศมีโลกเฉลี่ย', val: '6.371×10^6', unit: 'm' },
-    { sym: 'H₀', name: 'ค่าคงตัวฮับเบิล', val: '70', unit: 'km/s/Mpc' }
-  ];
-
-  const CASIO_STATE = {
+  /* ==================== เครื่องคิดเลขวิทยาศาสตร์ CASIO fx-350MS (ใช้งานได้จริงทุกปุ่ม 100%) ==================== */
+  const FX350 = {
     tokens: [],
     cursor: 0,
     shift: false,
     alpha: false,
+    hyp: false,
     stoPending: false,
     rclPending: false,
-    hyp: false,
-    angleMode: 'DEG',   // DEG | RAD | GRA
-    displayMode: 'NORM', // NORM | SCI | FIX
+    overwriteMode: false,
+    angleMode: 'DEG',    // DEG | RAD | GRA
+    fmtMode: 'NORM',     // NORM | FIX | SCI
+    fixDigits: 4,
+    sciDigits: 5,
+    menu: null,          // null | 'ANGLE' | 'FMT' | 'FIX_N' | 'SCI_N' | 'CLR' | 'DRG'
     ans: 0,
-    lastResult: 0,
-    lastExprText: '',
-    sdMode: 'DEC',       // DEC | FRAC
-    engShift: 0,
-    dmsDisplay: false,
+    lastVal: 0,
+    lastResultKind: 'DEC', // DEC | MIX | IMP | DMS | ENG | PAIR
+    lastPairText: '',
+    engOffset: 0,
+    showingResult: false,
+    headerNote: '',
     history: [],
-    historyIdx: -1,
+    histIdx: -1,
     mem: { A: 0, B: 0, C: 0, D: 0, E: 0, F: 0, X: 0, Y: 0, M: 0 }
   };
 
-  function initCasioCalculator() {
-    const grid = document.getElementById('casioConstGrid');
-    if (grid) {
-      grid.innerHTML = CASIO_CONSTANTS.map((c, idx) =>
-        `<button type="button" class="casio-const-item" tabindex="-1" onclick="casioInsertConstant(${idx})" title="${esc(c.name)} (${esc(c.val)} ${esc(c.unit)})">
-          <span class="fw-bold text-info">${esc(c.sym)}</span>
-          <span class="text-truncate ms-1 opacity-75">${esc(c.name)}</span>
-        </button>`
-      ).join('');
-    }
-    initCasioDraggable();
-    casioRenderScreen();
+  function initFx350Calculator() {
+    initFx350Draggable();
+    fx350Render();
   }
 
-  function initCasioDraggable() {
+  function initFx350Draggable() {
     const panel = document.getElementById('floatingCalc');
-    const handle = document.getElementById('casioDragHandle');
+    const handle = document.getElementById('fx350DragHandle');
     if (!panel || !handle) return;
 
     let dragging = false;
     let startX = 0, startY = 0, origLeft = 0, origTop = 0;
 
-    const onStart = (clientX, clientY) => {
+    const onStart = (cx, cy) => {
       markCalcInteraction();
       const rect = panel.getBoundingClientRect();
       dragging = true;
-      startX = clientX;
-      startY = clientY;
+      startX = cx;
+      startY = cy;
       origLeft = rect.left;
       origTop = rect.top;
       panel.style.right = 'auto';
@@ -2540,15 +2499,13 @@
       panel.style.top = origTop + 'px';
     };
 
-    const onMove = (clientX, clientY) => {
+    const onMove = (cx, cy) => {
       if (!dragging) return;
       markCalcInteraction();
       const maxX = Math.max(4, window.innerWidth - panel.offsetWidth - 4);
       const maxY = Math.max(4, window.innerHeight - panel.offsetHeight - 4);
-      const nextLeft = Math.min(maxX, Math.max(4, origLeft + (clientX - startX)));
-      const nextTop = Math.min(maxY, Math.max(4, origTop + (clientY - startY)));
-      panel.style.left = nextLeft + 'px';
-      panel.style.top = nextTop + 'px';
+      panel.style.left = Math.min(maxX, Math.max(4, origLeft + (cx - startX))) + 'px';
+      panel.style.top = Math.min(maxY, Math.max(4, origTop + (cy - startY))) + 'px';
     };
 
     const onEnd = () => {
@@ -2582,717 +2539,1180 @@
     const panel = document.getElementById('floatingCalc');
     panel.classList.toggle('hidden');
     if (!panel.classList.contains('hidden')) {
-      casioRenderScreen();
+      fx350Render();
     }
   }
 
-  function toggleMinimizeCalculator() {
+  function fx350ToggleMinimize() {
     markCalcInteraction();
     document.getElementById('floatingCalc').classList.toggle('minimized');
   }
 
-  function toggleCasioConstDrawer() {
-    markCalcInteraction();
-    document.getElementById('casioConstDrawer').classList.toggle('hidden');
+  function fx350ClearModes() {
+    FX350.shift = false;
+    FX350.alpha = false;
+    FX350.hyp = false;
+    FX350.stoPending = false;
+    FX350.rclPending = false;
   }
 
-  function casioInsertConstant(idx) {
+  function fx350ToggleShift() {
     markCalcInteraction();
-    const item = CASIO_CONSTANTS[idx];
-    if (!item) return;
-    casioInsertTokens([item.val]);
-    document.getElementById('casioConstDrawer').classList.add('hidden');
+    FX350.shift = !FX350.shift;
+    if (FX350.shift) {
+      FX350.alpha = false;
+      FX350.stoPending = false;
+      FX350.rclPending = false;
+    }
+    fx350Render();
   }
 
-  function casioClearModifiers() {
-    CASIO_STATE.shift = false;
-    CASIO_STATE.alpha = false;
-    CASIO_STATE.hyp = false;
+  function fx350ToggleAlpha() {
+    markCalcInteraction();
+    FX350.alpha = !FX350.alpha;
+    if (FX350.alpha) {
+      FX350.shift = false;
+      FX350.stoPending = false;
+      FX350.rclPending = false;
+    }
+    fx350Render();
   }
 
-  function casioToggleShift() {
+  function fx350ModeKey() {
     markCalcInteraction();
-    CASIO_STATE.shift = !CASIO_STATE.shift;
-    if (CASIO_STATE.shift) CASIO_STATE.alpha = false;
-    casioRenderScreen();
+    if (FX350.shift) {
+      fx350ClearModes();
+      FX350.menu = 'CLR';
+      fx350Render();
+      return;
+    }
+    fx350ClearModes();
+    if (FX350.menu === null) FX350.menu = 'ANGLE';
+    else if (FX350.menu === 'ANGLE') FX350.menu = 'FMT';
+    else FX350.menu = null;
+    fx350Render();
   }
 
-  function casioToggleAlpha() {
-    markCalcInteraction();
-    CASIO_STATE.alpha = !CASIO_STATE.alpha;
-    if (CASIO_STATE.alpha) CASIO_STATE.shift = false;
-    casioRenderScreen();
+  function fx350HandleMenuDigit(d) {
+    const m = FX350.menu;
+    if (m === 'ANGLE') {
+      if (d === '1') FX350.angleMode = 'DEG';
+      else if (d === '2') FX350.angleMode = 'RAD';
+      else if (d === '3') FX350.angleMode = 'GRA';
+      else return;
+      FX350.menu = null;
+      fx350Render();
+      return;
+    }
+    if (m === 'FMT') {
+      if (d === '1') { FX350.menu = 'FIX_N'; fx350Render(); return; }
+      if (d === '2') { FX350.menu = 'SCI_N'; fx350Render(); return; }
+      if (d === '3') { FX350.fmtMode = 'NORM'; FX350.menu = null; fx350Render(); return; }
+      return;
+    }
+    if (m === 'FIX_N') {
+      if (/^[0-9]$/.test(d)) {
+        FX350.fmtMode = 'FIX';
+        FX350.fixDigits = Number(d);
+        FX350.menu = null;
+        fx350Render();
+      }
+      return;
+    }
+    if (m === 'SCI_N') {
+      if (/^[0-9]$/.test(d)) {
+        FX350.fmtMode = 'SCI';
+        FX350.sciDigits = Number(d) === 0 ? 10 : Number(d);
+        FX350.menu = null;
+        fx350Render();
+      }
+      return;
+    }
+    if (m === 'CLR') {
+      if (d === '1') {
+        FX350.mem = { A: 0, B: 0, C: 0, D: 0, E: 0, F: 0, X: 0, Y: 0, M: 0 };
+        FX350.menu = null;
+        FX350.showingResult = true;
+        FX350.headerNote = 'Mem clear';
+        FX350.tokens = [];
+        FX350.cursor = 0;
+        FX350.lastVal = 0;
+        FX350.lastResultKind = 'DEC';
+      } else if (d === '2') {
+        FX350.angleMode = 'DEG';
+        FX350.fmtMode = 'NORM';
+        FX350.menu = null;
+        FX350.showingResult = true;
+        FX350.headerNote = 'Mode clear';
+        FX350.tokens = [];
+        FX350.cursor = 0;
+        FX350.lastVal = 0;
+        FX350.lastResultKind = 'DEC';
+      } else if (d === '3') {
+        FX350.mem = { A: 0, B: 0, C: 0, D: 0, E: 0, F: 0, X: 0, Y: 0, M: 0 };
+        FX350.angleMode = 'DEG';
+        FX350.fmtMode = 'NORM';
+        FX350.ans = 0;
+        FX350.history = [];
+        FX350.histIdx = -1;
+        FX350.menu = null;
+        FX350.showingResult = true;
+        FX350.headerNote = 'Reset All';
+        FX350.tokens = [];
+        FX350.cursor = 0;
+        FX350.lastVal = 0;
+        FX350.lastResultKind = 'DEC';
+      }
+      fx350Render();
+      return;
+    }
+    if (m === 'DRG') {
+      FX350.menu = null;
+      if (d === '1') fx350Insert(['°deg']);
+      else if (d === '2') fx350Insert(['ʳ']);
+      else if (d === '3') fx350Insert(['ᵍ']);
+      else fx350Render();
+    }
   }
 
-  function casioCycleMode() {
-    markCalcInteraction();
-    if (CASIO_STATE.shift) {
-      const fmts = ['NORM', 'SCI', 'FIX'];
-      CASIO_STATE.displayMode = fmts[(fmts.indexOf(CASIO_STATE.displayMode) + 1) % fmts.length];
-      casioClearModifiers();
+  function fx350Insert(toks, continueFromAns) {
+    FX350.menu = null;
+    if (FX350.showingResult) {
+      FX350.showingResult = false;
+      FX350.headerNote = '';
+      if (continueFromAns) {
+        FX350.tokens = ['Ans'];
+        FX350.cursor = 1;
+      } else {
+        FX350.tokens = [];
+        FX350.cursor = 0;
+      }
+    }
+    if (FX350.overwriteMode && FX350.cursor < FX350.tokens.length) {
+      FX350.tokens.splice(FX350.cursor, 1, ...toks);
     } else {
-      const angles = ['DEG', 'RAD', 'GRA'];
-      CASIO_STATE.angleMode = angles[(angles.indexOf(CASIO_STATE.angleMode) + 1) % angles.length];
+      FX350.tokens.splice(FX350.cursor, 0, ...toks);
     }
-    casioRenderScreen();
-    if (CASIO_STATE.tokens.length === 0 && CASIO_STATE.lastResult !== 0) {
-      document.getElementById('casioResultDisplay').innerHTML = casioFormatNumberHTML(CASIO_STATE.lastResult);
-    }
+    FX350.cursor += toks.length;
+    fx350ClearModes();
+    fx350Render();
   }
 
-  function casioInsertTokens(newToks) {
-    // หากเพิ่งกด = และเริ่มพิมพ์ตัวเลข/ฟังก์ชันใหม่ ให้เริ่มนิพจน์ใหม่
-    if (CASIO_STATE.lastExprText && CASIO_STATE.tokens.length === 0) {
-      CASIO_STATE.lastExprText = '';
-    }
-    CASIO_STATE.tokens.splice(CASIO_STATE.cursor, 0, ...newToks);
-    CASIO_STATE.cursor += newToks.length;
-    casioClearModifiers();
-    casioRenderScreen();
-  }
-
-  function casioNumKey(digit) {
+  function fx350NumKey(ch) {
     markCalcInteraction();
-    if (CASIO_STATE.shift) {
-      if (digit === '7') {
-        casioClearModifiers();
-        toggleCasioConstDrawer();
-        casioRenderScreen();
-        return;
-      }
-      if (digit === '9') {
-        // CLR All
-        CASIO_STATE.mem = { A: 0, B: 0, C: 0, D: 0, E: 0, F: 0, X: 0, Y: 0, M: 0 };
-        CASIO_STATE.ans = 0;
-        casioAC();
-        return;
-      }
-      if (digit === '0') {
-        // Rnd(Ans)
-        casioInsertTokens([String(Number(CASIO_STATE.ans.toFixed(4)))]);
-        return;
-      }
-      if (digit === '.') {
-        // Ran# (0.000 - 0.999)
-        casioInsertTokens([String(Number(Math.random().toFixed(3)))]);
-        return;
-      }
+    if (FX350.menu) {
+      fx350HandleMenuDigit(ch);
+      return;
     }
-    casioInsertTokens([digit]);
+    if (FX350.shift) {
+      if (ch === '0') {
+        // Rnd: ปัดเศษผลลัพธ์ปัจจุบันตามโหมด FIX/SCI หรือ 10 นัยสำคัญ
+        fx350ClearModes();
+        const base = FX350.showingResult ? FX350.lastVal : FX350.ans;
+        let rounded = base;
+        if (FX350.fmtMode === 'FIX') rounded = Number(base.toFixed(FX350.fixDigits));
+        else if (FX350.fmtMode === 'SCI') rounded = Number(base.toPrecision(FX350.sciDigits));
+        else rounded = Number(base.toPrecision(10));
+        FX350.ans = rounded;
+        FX350.lastVal = rounded;
+        FX350.lastResultKind = 'DEC';
+        FX350.showingResult = true;
+        FX350.headerNote = 'Rnd(Ans)';
+        FX350.tokens = [];
+        FX350.cursor = 0;
+        fx350Render();
+        return;
+      }
+      if (ch === '.') {
+        // Ran#: สุ่มเลขทศนิยม 3 ตำแหน่ง (0.000 - 0.999)
+        const rStr = Math.random().toFixed(3);
+        fx350Insert(rStr.split(''));
+        return;
+      }
+      fx350ClearModes();
+    }
+    fx350Insert([ch]);
   }
 
-  function casioOpKey(op) {
+  function fx350OpKey(op) {
     markCalcInteraction();
-    // หากนิพจน์ว่างเปล่าแต่มีผลลัพธ์ก่อนหน้า ให้ดึง Ans มาต่ออัตโนมัติ (เหมือน Casio จริง)
-    if (CASIO_STATE.tokens.length === 0 && CASIO_STATE.lastExprText) {
-      CASIO_STATE.lastExprText = '';
-      CASIO_STATE.tokens = ['Ans'];
-      CASIO_STATE.cursor = 1;
-    }
-    if (CASIO_STATE.shift) {
-      if (op === '×') { casioInsertTokens(['nPr']); return; }
-      if (op === '÷') { casioInsertTokens(['nCr']); return; }
-      if (op === '+') { casioInsertTokens(['Pol(']); return; }
-      if (op === '−') { casioInsertTokens(['Rec(']); return; }
-    }
-    casioInsertTokens([op]);
+    if (FX350.menu) { FX350.menu = null; }
+    fx350Insert([op], true);
   }
 
-  function casioHandleVarAccess(varName) {
-    if (CASIO_STATE.stoPending) {
-      CASIO_STATE.stoPending = false;
-      const val = Number.isFinite(CASIO_STATE.lastResult) ? CASIO_STATE.lastResult : CASIO_STATE.ans;
-      CASIO_STATE.mem[varName] = val;
-      casioClearModifiers();
-      document.getElementById('casioExprDisplay').textContent = `Ans → ${varName}`;
-      document.getElementById('casioResultDisplay').innerHTML = casioFormatNumberHTML(val);
-      casioRenderIndicators();
+  function fx350DelKey() {
+    markCalcInteraction();
+    if (FX350.menu) {
+      FX350.menu = null;
+      fx350Render();
+      return;
+    }
+    if (FX350.shift) {
+      FX350.shift = false;
+      FX350.overwriteMode = !FX350.overwriteMode;
+      fx350Render();
+      return;
+    }
+    fx350ClearModes();
+    if (FX350.showingResult) {
+      if (FX350.history.length > 0) {
+        FX350.tokens = FX350.history[FX350.history.length - 1].tokens.slice();
+        FX350.cursor = FX350.tokens.length;
+        FX350.showingResult = false;
+        FX350.headerNote = '';
+      } else {
+        return;
+      }
+    }
+    if (FX350.cursor > 0 && FX350.tokens.length > 0) {
+      FX350.tokens.splice(FX350.cursor - 1, 1);
+      FX350.cursor -= 1;
+    }
+    fx350Render();
+  }
+
+  function fx350AC(allowOff) {
+    markCalcInteraction();
+    if (allowOff && FX350.shift) {
+      fx350ClearModes();
+      FX350.menu = null;
+      document.getElementById('floatingCalc').classList.add('hidden');
+      return;
+    }
+    FX350.tokens = [];
+    FX350.cursor = 0;
+    FX350.menu = null;
+    FX350.showingResult = false;
+    FX350.headerNote = '';
+    FX350.lastVal = 0;
+    FX350.lastResultKind = 'DEC';
+    FX350.engOffset = 0;
+    FX350.overwriteMode = false;
+    fx350ClearModes();
+    fx350Render();
+  }
+
+  function fx350Replay(dir) {
+    markCalcInteraction();
+    if (FX350.menu) {
+      FX350.menu = null;
+      fx350Render();
+      return;
+    }
+    if (dir === 'LEFT') {
+      if (FX350.showingResult && FX350.history.length > 0) {
+        FX350.tokens = FX350.history[FX350.history.length - 1].tokens.slice();
+        FX350.cursor = FX350.tokens.length;
+        FX350.showingResult = false;
+        FX350.headerNote = '';
+      } else if (FX350.cursor > 0) {
+        FX350.cursor -= 1;
+      }
+    } else if (dir === 'RIGHT') {
+      if (FX350.showingResult && FX350.history.length > 0) {
+        FX350.tokens = FX350.history[FX350.history.length - 1].tokens.slice();
+        FX350.cursor = 0;
+        FX350.showingResult = false;
+        FX350.headerNote = '';
+      } else if (FX350.cursor < FX350.tokens.length) {
+        FX350.cursor += 1;
+      }
+    } else if (dir === 'UP') {
+      if (FX350.history.length > 0) {
+        if (FX350.histIdx < 0) FX350.histIdx = FX350.history.length - 1;
+        else if (FX350.histIdx > 0) FX350.histIdx -= 1;
+        const h = FX350.history[FX350.histIdx];
+        FX350.tokens = h.tokens.slice();
+        FX350.cursor = FX350.tokens.length;
+        FX350.showingResult = false;
+        FX350.headerNote = '';
+        FX350.lastVal = h.val;
+        FX350.lastResultKind = h.kind;
+        FX350.lastPairText = h.pairText || '';
+      }
+    } else if (dir === 'DOWN') {
+      if (FX350.history.length > 0 && FX350.histIdx >= 0) {
+        if (FX350.histIdx < FX350.history.length - 1) {
+          FX350.histIdx += 1;
+          const h = FX350.history[FX350.histIdx];
+          FX350.tokens = h.tokens.slice();
+          FX350.cursor = FX350.tokens.length;
+          FX350.showingResult = false;
+          FX350.headerNote = '';
+          FX350.lastVal = h.val;
+          FX350.lastResultKind = h.kind;
+          FX350.lastPairText = h.pairText || '';
+        } else {
+          FX350.histIdx = -1;
+          fx350AC(false);
+          return;
+        }
+      }
+    }
+    fx350Render();
+  }
+
+  function fx350VarOperation(varName) {
+    if (FX350.stoPending) {
+      FX350.stoPending = false;
+      let val = FX350.lastVal;
+      let label = 'Ans';
+      if (!FX350.showingResult && FX350.tokens.length > 0) {
+        try {
+          const ev = fx350EvaluateTokens(FX350.tokens);
+          val = ev.val;
+          label = fx350TokensToPlain(FX350.tokens);
+        } catch (err) {
+          fx350ShowError(err.message);
+          return true;
+        }
+      }
+      FX350.mem[varName] = val;
+      FX350.ans = val;
+      FX350.lastVal = val;
+      FX350.lastResultKind = 'DEC';
+      FX350.showingResult = true;
+      FX350.headerNote = `${label}→${varName}`;
+      FX350.tokens = [];
+      FX350.cursor = 0;
+      fx350ClearModes();
+      fx350Render();
       return true;
     }
-    if (CASIO_STATE.rclPending) {
-      CASIO_STATE.rclPending = false;
-      const val = CASIO_STATE.mem[varName] || 0;
-      casioClearModifiers();
-      document.getElementById('casioExprDisplay').textContent = `${varName} =`;
-      document.getElementById('casioResultDisplay').innerHTML = casioFormatNumberHTML(val);
-      casioRenderIndicators();
+    if (FX350.rclPending) {
+      FX350.rclPending = false;
+      const val = FX350.mem[varName] || 0;
+      FX350.ans = val;
+      FX350.lastVal = val;
+      FX350.lastResultKind = 'DEC';
+      FX350.showingResult = true;
+      FX350.headerNote = `${varName}=`;
+      FX350.tokens = [];
+      FX350.cursor = 0;
+      fx350ClearModes();
+      fx350Render();
       return true;
     }
     return false;
   }
 
-  function casioKey(code) {
+  function fx350SciKey(code) {
     markCalcInteraction();
-    const S = CASIO_STATE.shift;
-    const A = CASIO_STATE.alpha;
+    if (FX350.menu) FX350.menu = null;
 
-    // ตรวจสอบปุ่มที่มีตัวแปร ALPHA (A, B, C, D, E, F, X, Y, M)
-    const alphaVarMap = { NEG: 'A', DMS: 'B', HYP: 'C', SIN: 'D', COS: 'E', TAN: 'F', RPAREN: 'X', SD: 'Y', MPLUS: 'M' };
-    if ((A || CASIO_STATE.stoPending || CASIO_STATE.rclPending) && alphaVarMap[code]) {
-      const vName = alphaVarMap[code];
-      if (casioHandleVarAccess(vName)) return;
-      casioInsertTokens([vName]);
+    const S = FX350.shift;
+    const A = FX350.alpha;
+    const H = FX350.hyp;
+
+    const varKeyMap = {
+      NEG: 'A', DMS: 'B', HYP: 'C', SIN: 'D', COS: 'E', TAN: 'F',
+      RPAREN: 'X', COMMA: 'Y', MPLUS: 'M'
+    };
+
+    if ((FX350.stoPending || FX350.rclPending) && varKeyMap[code]) {
+      fx350VarOperation(varKeyMap[code]);
       return;
     }
-    CASIO_STATE.stoPending = false;
-    CASIO_STATE.rclPending = false;
+    if (A && varKeyMap[code]) {
+      fx350Insert([varKeyMap[code]]);
+      return;
+    }
+    if (A && code === 'LN') {
+      fx350Insert(['e']);
+      return;
+    }
+
+    FX350.stoPending = false;
+    FX350.rclPending = false;
 
     switch (code) {
-      case 'CONST':
-        casioClearModifiers();
-        toggleCasioConstDrawer();
-        break;
-      case 'ABS':
-        casioInsertTokens(['Abs(']);
-        break;
       case 'INV':
-        if (CASIO_STATE.tokens.length === 0 && CASIO_STATE.lastExprText) {
-          CASIO_STATE.lastExprText = '';
-          CASIO_STATE.tokens = ['Ans'];
-          CASIO_STATE.cursor = 1;
+        fx350Insert([S ? '!' : '⁻¹'], true);
+        break;
+      case 'NCR':
+        fx350Insert([S ? 'nPr' : 'nCr'], true);
+        break;
+      case 'POL':
+        fx350Insert([S ? 'Rec(' : 'Pol(']);
+        break;
+      case 'CUBE':
+        if (S) fx350Insert(['³√(']);
+        else fx350Insert(['³'], true);
+        break;
+      case 'ABC':
+        if (FX350.showingResult) {
+          fx350ClearModes();
+          if (S) {
+            // d/c: สลับเศษเกิน <-> จำนวนคละ
+            FX350.lastResultKind = (FX350.lastResultKind === 'IMP') ? 'MIX' : 'IMP';
+          } else {
+            // a b/c: สลับเศษส่วน <-> ทศนิยม
+            FX350.lastResultKind = (FX350.lastResultKind === 'MIX' || FX350.lastResultKind === 'IMP') ? 'DEC' : 'MIX';
+          }
+          fx350Render();
+        } else {
+          fx350Insert(['⌟']);
         }
-        casioInsertTokens([S ? '!' : '⁻¹']);
-        break;
-      case 'LOGBASE':
-        casioInsertTokens(S ? ['10^('] : ['log(', ',']);
-        if (!S) CASIO_STATE.cursor -= 1; // วางเคอร์เซอร์ที่ฐานของ log(ฐาน, ค่า)
-        break;
-      case 'FRAC':
-        casioInsertTokens(['/']);
         break;
       case 'SQRT':
-        casioInsertTokens([S ? '³√(' : '√(']);
+        fx350Insert(['√(']);
         break;
       case 'SQR':
-        if (CASIO_STATE.tokens.length === 0 && CASIO_STATE.lastExprText) {
-          CASIO_STATE.lastExprText = '';
-          CASIO_STATE.tokens = ['Ans'];
-          CASIO_STATE.cursor = 1;
-        }
-        casioInsertTokens([S ? '³' : '²']);
+        fx350Insert(['²'], true);
         break;
       case 'POW':
-        if (CASIO_STATE.tokens.length === 0 && CASIO_STATE.lastExprText) {
-          CASIO_STATE.lastExprText = '';
-          CASIO_STATE.tokens = ['Ans'];
-          CASIO_STATE.cursor = 1;
-        }
-        casioInsertTokens([S ? 'ˣ√' : '^']);
+        fx350Insert([S ? 'ˣ√' : '^'], true);
         break;
       case 'LOG':
-        casioInsertTokens([S ? '10^(' : 'log(']);
+        fx350Insert([S ? '10^(' : 'log(']);
         break;
       case 'LN':
-        if (A) { casioInsertTokens(['e']); return; }
-        casioInsertTokens([S ? 'e^(' : 'ln(']);
+        fx350Insert([S ? 'e^(' : 'ln(']);
         break;
       case 'NEG':
-        if (S) { casioInsertTokens(['nPr']); return; }
-        casioInsertTokens(['-']);
+        fx350Insert(['-']);
         break;
       case 'DMS':
-        if (S) {
-          CASIO_STATE.dmsDisplay = !CASIO_STATE.dmsDisplay;
-          casioClearModifiers();
-          if (CASIO_STATE.tokens.length === 0) {
-            document.getElementById('casioResultDisplay').innerHTML = casioFormatNumberHTML(CASIO_STATE.lastResult);
-          }
+        if (FX350.showingResult) {
+          fx350ClearModes();
+          if (S) FX350.lastResultKind = 'DEC';
+          else FX350.lastResultKind = (FX350.lastResultKind === 'DMS') ? 'DEC' : 'DMS';
+          fx350Render();
         } else {
-          casioInsertTokens(['°']);
+          fx350Insert(['°dms']);
         }
         break;
       case 'HYP':
-        if (S) { casioInsertTokens(['nCr']); return; }
-        CASIO_STATE.hyp = !CASIO_STATE.hyp;
-        CASIO_STATE.shift = false;
-        CASIO_STATE.alpha = false;
+        FX350.hyp = !FX350.hyp;
+        FX350.shift = false;
+        FX350.alpha = false;
+        fx350Render();
         break;
       case 'SIN':
-        casioInsertTokens([CASIO_STATE.hyp ? (S ? 'sinh⁻¹(' : 'sinh(') : (S ? 'sin⁻¹(' : 'sin(')]);
+        fx350Insert([H ? (S ? 'sinh⁻¹(' : 'sinh(') : (S ? 'sin⁻¹(' : 'sin(')]);
         break;
       case 'COS':
-        casioInsertTokens([CASIO_STATE.hyp ? (S ? 'cosh⁻¹(' : 'cosh(') : (S ? 'cos⁻¹(' : 'cos(')]);
+        fx350Insert([H ? (S ? 'cosh⁻¹(' : 'cosh(') : (S ? 'cos⁻¹(' : 'cos(')]);
         break;
       case 'TAN':
-        casioInsertTokens([CASIO_STATE.hyp ? (S ? 'tanh⁻¹(' : 'tanh(') : (S ? 'tan⁻¹(' : 'tan(')]);
+        fx350Insert([H ? (S ? 'tanh⁻¹(' : 'tanh(') : (S ? 'tan⁻¹(' : 'tan(')]);
         break;
       case 'RCL':
+        FX350.alpha = false;
+        FX350.hyp = false;
         if (S) {
-          CASIO_STATE.stoPending = true;
-          CASIO_STATE.shift = false;
+          FX350.shift = false;
+          FX350.stoPending = true;
+          FX350.rclPending = false;
         } else {
-          CASIO_STATE.rclPending = true;
+          FX350.rclPending = true;
+          FX350.stoPending = false;
         }
+        fx350Render();
         break;
       case 'ENG':
-        if (CASIO_STATE.tokens.length === 0) {
-          CASIO_STATE.engShift += (S ? -1 : 1);
-          casioClearModifiers();
-          document.getElementById('casioResultDisplay').innerHTML = casioFormatEngHTML(CASIO_STATE.lastResult, CASIO_STATE.engShift);
-          casioRenderIndicators();
-          return;
+        fx350ClearModes();
+        if (FX350.showingResult) {
+          if (FX350.lastResultKind !== 'ENG') {
+            FX350.lastResultKind = 'ENG';
+            FX350.engOffset = S ? -1 : 0;
+          } else {
+            FX350.engOffset += (S ? -1 : 1);
+          }
+          fx350Render();
         }
-        casioClearModifiers();
         break;
       case 'LPAREN':
-        casioInsertTokens([S ? '%' : '(']);
+        fx350Insert(['(']);
         break;
       case 'RPAREN':
-        casioInsertTokens([S ? ',' : ')']);
+        fx350Insert([')']);
         break;
-      case 'SD':
-        casioClearModifiers();
-        if (CASIO_STATE.tokens.length === 0) {
-          CASIO_STATE.sdMode = (CASIO_STATE.sdMode === 'DEC') ? 'FRAC' : 'DEC';
-          document.getElementById('casioResultDisplay').innerHTML = casioFormatNumberHTML(CASIO_STATE.lastResult);
-        }
+      case 'COMMA':
+        fx350Insert([',']);
         break;
       case 'MPLUS': {
-        const curVal = CASIO_STATE.tokens.length > 0 ? casioTryCompute() : CASIO_STATE.lastResult;
-        if (Number.isFinite(curVal)) {
-          CASIO_STATE.mem.M += (S ? -curVal : curVal);
-          CASIO_STATE.ans = curVal;
-          CASIO_STATE.lastResult = curVal;
-          CASIO_STATE.lastExprText = (CASIO_STATE.tokens.join('') || 'Ans') + (S ? ' → M-' : ' → M+');
-          CASIO_STATE.tokens = [];
-          CASIO_STATE.cursor = 0;
-          casioClearModifiers();
-          casioRenderScreen();
-          return;
+        let val = FX350.lastVal;
+        let label = 'Ans';
+        if (!FX350.showingResult && FX350.tokens.length > 0) {
+          try {
+            const ev = fx350EvaluateTokens(FX350.tokens);
+            val = ev.val;
+            label = fx350TokensToPlain(FX350.tokens);
+          } catch (err) {
+            fx350ShowError(err.message);
+            return;
+          }
         }
-        casioClearModifiers();
+        FX350.mem.M += (S ? -val : val);
+        FX350.ans = val;
+        FX350.lastVal = val;
+        FX350.lastResultKind = 'DEC';
+        FX350.showingResult = true;
+        FX350.headerNote = `${label} ${S ? 'M-' : 'M+'}`;
+        FX350.tokens = [];
+        FX350.cursor = 0;
+        fx350ClearModes();
+        fx350Render();
         break;
       }
       case 'EXP':
-        if (A) { casioInsertTokens(['e']); return; }
-        if (S) { casioInsertTokens(['π']); return; }
-        casioInsertTokens(['×10^']);
+        if (S) fx350Insert(['π']);
+        else fx350Insert(['EXP']);
         break;
       case 'ANS':
         if (S) {
-          casioCycleMode();
-          return;
-        }
-        casioInsertTokens(['Ans']);
-        break;
-      case 'INT':
-        // อินทิกรัลจำกัดเขต ∫(f(X), a, b) หรืออนุพันธ์ d/dx(f(X), x0)
-        casioInsertTokens(S ? ['d/dx(', ',', ')'] : ['∫(', ',', ',', ')']);
-        CASIO_STATE.cursor -= (S ? 2 : 3);
-        break;
-      case 'CALC':
-        casioInsertTokens(['X']);
-        break;
-    }
-    casioRenderScreen();
-  }
-
-  function casioDEL() {
-    markCalcInteraction();
-    casioClearModifiers();
-    if (CASIO_STATE.cursor > 0 && CASIO_STATE.tokens.length > 0) {
-      CASIO_STATE.tokens.splice(CASIO_STATE.cursor - 1, 1);
-      CASIO_STATE.cursor -= 1;
-    }
-    casioRenderScreen();
-  }
-
-  function casioAC() {
-    markCalcInteraction();
-    CASIO_STATE.tokens = [];
-    CASIO_STATE.cursor = 0;
-    CASIO_STATE.lastExprText = '';
-    CASIO_STATE.sdMode = 'DEC';
-    CASIO_STATE.engShift = 0;
-    CASIO_STATE.dmsDisplay = false;
-    CASIO_STATE.stoPending = false;
-    CASIO_STATE.rclPending = false;
-    casioClearModifiers();
-    casioRenderScreen();
-    document.getElementById('casioResultDisplay').textContent = '0';
-  }
-
-  function casioReplay(dir) {
-    markCalcInteraction();
-    if (dir === 'LEFT') {
-      if (CASIO_STATE.tokens.length === 0 && CASIO_STATE.history.length > 0) {
-        CASIO_STATE.tokens = CASIO_STATE.history[CASIO_STATE.history.length - 1].tokens.slice();
-        CASIO_STATE.cursor = CASIO_STATE.tokens.length;
-        CASIO_STATE.lastExprText = '';
-      } else if (CASIO_STATE.cursor > 0) {
-        CASIO_STATE.cursor -= 1;
-      }
-    } else if (dir === 'RIGHT') {
-      if (CASIO_STATE.tokens.length === 0 && CASIO_STATE.history.length > 0) {
-        CASIO_STATE.tokens = CASIO_STATE.history[CASIO_STATE.history.length - 1].tokens.slice();
-        CASIO_STATE.cursor = 0;
-        CASIO_STATE.lastExprText = '';
-      } else if (CASIO_STATE.cursor < CASIO_STATE.tokens.length) {
-        CASIO_STATE.cursor += 1;
-      }
-    } else if (dir === 'UP') {
-      if (CASIO_STATE.history.length > 0) {
-        if (CASIO_STATE.historyIdx < 0) CASIO_STATE.historyIdx = CASIO_STATE.history.length - 1;
-        else if (CASIO_STATE.historyIdx > 0) CASIO_STATE.historyIdx -= 1;
-        const h = CASIO_STATE.history[CASIO_STATE.historyIdx];
-        CASIO_STATE.tokens = h.tokens.slice();
-        CASIO_STATE.cursor = CASIO_STATE.tokens.length;
-        CASIO_STATE.lastExprText = '';
-        document.getElementById('casioResultDisplay').innerHTML = casioFormatNumberHTML(h.result);
-      }
-    } else if (dir === 'DOWN') {
-      if (CASIO_STATE.history.length > 0 && CASIO_STATE.historyIdx >= 0) {
-        if (CASIO_STATE.historyIdx < CASIO_STATE.history.length - 1) {
-          CASIO_STATE.historyIdx += 1;
-          const h = CASIO_STATE.history[CASIO_STATE.historyIdx];
-          CASIO_STATE.tokens = h.tokens.slice();
-          CASIO_STATE.cursor = CASIO_STATE.tokens.length;
-          CASIO_STATE.lastExprText = '';
-          document.getElementById('casioResultDisplay').innerHTML = casioFormatNumberHTML(h.result);
+          fx350ClearModes();
+          FX350.menu = 'DRG';
+          fx350Render();
         } else {
-          CASIO_STATE.historyIdx = -1;
-          casioAC();
-          return;
+          fx350Insert(['Ans']);
         }
-      }
+        break;
     }
-    casioRenderScreen();
   }
 
-  function casioRenderIndicators() {
-    document.getElementById('casioIndShift').classList.toggle('active', CASIO_STATE.shift || CASIO_STATE.stoPending);
-    document.getElementById('casioIndAlpha').classList.toggle('active', CASIO_STATE.alpha);
-    document.getElementById('casioIndMem').classList.toggle('active', Math.abs(CASIO_STATE.mem.M) > 1e-15);
-    document.getElementById('casioIndAngle').textContent = CASIO_STATE.angleMode;
-    document.getElementById('casioIndFmt').textContent = CASIO_STATE.displayMode;
-    document.getElementById('casioBtnShift').classList.toggle('active', CASIO_STATE.shift);
-    document.getElementById('casioBtnAlpha').classList.toggle('active', CASIO_STATE.alpha);
-  }
-
-  function casioRenderScreen() {
-    casioRenderIndicators();
-    const exprEl = document.getElementById('casioExprDisplay');
-    if (CASIO_STATE.tokens.length === 0 && CASIO_STATE.lastExprText) {
-      exprEl.textContent = CASIO_STATE.lastExprText;
+  function fx350EqualKey() {
+    markCalcInteraction();
+    if (FX350.menu) {
+      FX350.menu = null;
+      fx350Render();
       return;
     }
-    const before = CASIO_STATE.tokens.slice(0, CASIO_STATE.cursor).join('');
-    const after = CASIO_STATE.tokens.slice(CASIO_STATE.cursor).join('');
-    exprEl.innerHTML = `${esc(before)}<span class="casio-cursor"></span>${esc(after)}`;
-  }
-
-  /* ==================== ตัวประมวลผลทางคณิตศาสตร์ของ CASIO fx-991ES PLUS ==================== */
-  function casioToRad(x) {
-    if (CASIO_STATE.angleMode === 'DEG') return (x * Math.PI) / 180;
-    if (CASIO_STATE.angleMode === 'GRA') return (x * Math.PI) / 200;
-    return x;
-  }
-  function casioFromRad(r) {
-    if (CASIO_STATE.angleMode === 'DEG') return (r * 180) / Math.PI;
-    if (CASIO_STATE.angleMode === 'GRA') return (r * 200) / Math.PI;
-    return r;
-  }
-  function casioCleanZero(v) {
-    return Math.abs(v) < 1e-13 ? 0 : v;
-  }
-  function casioSin(x) {
-    if (CASIO_STATE.angleMode === 'DEG' && Math.abs(x % 180) < 1e-12) return 0;
-    return casioCleanZero(Math.sin(casioToRad(x)));
-  }
-  function casioCos(x) {
-    if (CASIO_STATE.angleMode === 'DEG' && Math.abs((Math.abs(x) - 90) % 180) < 1e-12) return 0;
-    return casioCleanZero(Math.cos(casioToRad(x)));
-  }
-  function casioTan(x) {
-    if (CASIO_STATE.angleMode === 'DEG' && Math.abs((Math.abs(x) - 90) % 180) < 1e-12) throw new Error('Math ERROR');
-    const c = Math.cos(casioToRad(x));
-    if (Math.abs(c) < 1e-14) throw new Error('Math ERROR');
-    return casioCleanZero(Math.sin(casioToRad(x)) / c);
-  }
-  function casioAsin(x) {
-    if (x < -1 || x > 1) throw new Error('Math ERROR');
-    return casioCleanZero(casioFromRad(Math.asin(x)));
-  }
-  function casioAcos(x) {
-    if (x < -1 || x > 1) throw new Error('Math ERROR');
-    return casioCleanZero(casioFromRad(Math.acos(x)));
-  }
-  function casioAtan(x) {
-    return casioCleanZero(casioFromRad(Math.atan(x)));
-  }
-  function casioFact(n) {
-    if (!Number.isInteger(n) || n < 0 || n > 170) throw new Error('Math ERROR');
-    let r = 1;
-    for (let i = 2; i <= n; i++) r *= i;
-    return r;
-  }
-  function casioNPR(n, r) {
-    if (!Number.isInteger(n) || !Number.isInteger(r) || n < 0 || r < 0 || r > n) throw new Error('Math ERROR');
-    return casioFact(n) / casioFact(n - r);
-  }
-  function casioNCR(n, r) {
-    if (!Number.isInteger(n) || !Number.isInteger(r) || n < 0 || r < 0 || r > n) throw new Error('Math ERROR');
-    return casioFact(n) / (casioFact(r) * casioFact(n - r));
-  }
-  function casioLog(a, b) {
-    if (b === undefined) {
-      if (a <= 0) throw new Error('Math ERROR');
-      return Math.log10(a);
+    if (FX350.shift) {
+      fx350Insert(['%'], true);
+      return;
     }
-    if (a <= 0 || a === 1 || b <= 0) throw new Error('Math ERROR');
-    return Math.log(b) / Math.log(a);
-  }
-  function casioLn(x) {
-    if (x <= 0) throw new Error('Math ERROR');
-    return Math.log(x);
-  }
-  function casioSqrt(x) {
-    if (x < 0) throw new Error('Math ERROR');
-    return Math.sqrt(x);
-  }
-  function casioNthRoot(n, x) {
-    if (n === 0) throw new Error('Math ERROR');
-    if (x < 0 && Math.abs(n % 2) === 1) return -Math.pow(-x, 1 / n);
-    if (x < 0) throw new Error('Math ERROR');
-    return Math.pow(x, 1 / n);
-  }
+    fx350ClearModes();
 
-  function casioBuildJsExpr(rawStr, overrideX) {
-    let s = String(rawStr || '').trim();
-    if (!s) return '0';
-
-    // เติมวงเล็บปิดให้อัตโนมัติหากเปิดไว้ไม่ครบ (เหมือนเครื่องคิดเลข Casio)
-    const openCount = (s.match(/\(/g) || []).length;
-    const closeCount = (s.match(/\)/g) || []).length;
-    if (openCount > closeCount) s += ')'.repeat(openCount - closeCount);
-
-    // จัดการสัญกรณ์ DMS เช่น 23°26°21.4° -> (23 + 26/60 + 21.4/3600)
-    s = s.replace(/(\d+(?:\.\d+)?)°(\d+(?:\.\d+)?)°(\d+(?:\.\d+)?)°/g, '($1+($2)/60+($3)/3600)');
-    s = s.replace(/(\d+(?:\.\d+)?)°(\d+(?:\.\d+)?)°/g, '($1+($2)/60)');
-    s = s.replace(/(\d+(?:\.\d+)?)°/g, '($1)');
-
-    // แทนที่สัญลักษณ์พื้นฐาน
-    s = s.replace(/×10\^/g, '*10**')
-         .replace(/×/g, '*')
-         .replace(/÷/g, '/')
-         .replace(/−/g, '-');
-
-    // แทนที่ค่าคงตัวและตัวแปร
-    s = s.replace(/\bAns\b/g, `(${CASIO_STATE.ans})`)
-         .replace(/π/g, `(${Math.PI})`)
-         .replace(/(?<![a-zA-Z0-9_])e(?![a-zA-Z0-9_])/g, `(${Math.E})`);
-
-    ['A', 'B', 'C', 'D', 'E', 'F', 'X', 'Y', 'M'].forEach(v => {
-      const val = (v === 'X' && overrideX !== undefined) ? overrideX : (CASIO_STATE.mem[v] || 0);
-      const re = new RegExp(`(?<![a-zA-Z0-9_])${v}(?![a-zA-Z0-9_])`, 'g');
-      s = s.replace(re, `(${val})`);
-    });
-
-    // การคูณแบบละเครื่องหมาย (Implicit Multiplication)
-    s = s.replace(/(\d|\))(\()/g, '$1*$2');
-    s = s.replace(/(\))(\d)/g, '$1*$2');
-    s = s.replace(/(\d|\))(sinh⁻¹|cosh⁻¹|tanh⁻¹|sin⁻¹|cos⁻¹|tan⁻¹|sinh|cosh|tanh|sin|cos|tan|log|ln|³√|√|Abs|Pol|Rec)/g, '$1*$2');
-
-    // ตัวดำเนินการด้านหลัง (Postfix): !, %, ⁻¹, ², ³
-    s = s.replace(/(\d+(?:\.\d+)?|\([^()]+\))!/g, 'casioFact($1)');
-    s = s.replace(/(\d+(?:\.\d+)?|\([^()]+\))%/g, '(($1)/100)');
-    s = s.replace(/(\d+(?:\.\d+)?|\([^()]+\))⁻¹/g, '(1/($1))');
-    s = s.replace(/(\d+(?:\.\d+)?|\([^()]+\))²/g, '(($1)**2)');
-    s = s.replace(/(\d+(?:\.\d+)?|\([^()]+\))³/g, '(($1)**3)');
-
-    // ตัวดำเนินการทวิภาค: nPr, nCr, ˣ√, ^
-    s = s.replace(/(\d+(?:\.\d+)?|\([^()]+\))nPr(\d+(?:\.\d+)?|\([^()]+\))/g, 'casioNPR($1,$2)');
-    s = s.replace(/(\d+(?:\.\d+)?|\([^()]+\))nCr(\d+(?:\.\d+)?|\([^()]+\))/g, 'casioNCR($1,$2)');
-    s = s.replace(/(\d+(?:\.\d+)?|\([^()]+\))ˣ√(\d+(?:\.\d+)?|\([^()]+\))/g, 'casioNthRoot($1,$2)');
-    s = s.replace(/\^/g, '**');
-
-    // แปลงชื่อฟังก์ชันคณิตศาสตร์
-    s = s.replace(/sinh⁻¹\(/g, 'Math.asinh(')
-         .replace(/cosh⁻¹\(/g, 'Math.acosh(')
-         .replace(/tanh⁻¹\(/g, 'Math.atanh(')
-         .replace(/sin⁻¹\(/g, 'casioAsin(')
-         .replace(/cos⁻¹\(/g, 'casioAcos(')
-         .replace(/tan⁻¹\(/g, 'casioAtan(')
-         .replace(/sinh\(/g, 'Math.sinh(')
-         .replace(/cosh\(/g, 'Math.cosh(')
-         .replace(/tanh\(/g, 'Math.tanh(')
-         .replace(/sin\(/g, 'casioSin(')
-         .replace(/cos\(/g, 'casioCos(')
-         .replace(/tan\(/g, 'casioTan(')
-         .replace(/log\(/g, 'casioLog(')
-         .replace(/ln\(/g, 'casioLn(')
-         .replace(/³√\(/g, 'Math.cbrt(')
-         .replace(/√\(/g, 'casioSqrt(')
-         .replace(/Abs\(/g, 'Math.abs(')
-         .replace(/Pol\(/g, 'Math.hypot(')
-         .replace(/Rec\(/g, 'casioRec(');
-
-    return s;
-  }
-
-  function casioRec(r, theta) {
-    return r * casioCos(theta);
-  }
-
-  function casioIntegrate(exprStr, a, b) {
-    const n = 200;
-    const h = (b - a) / n;
-    const f = (x) => {
-      const js = casioBuildJsExpr(exprStr, x);
-      return Function('casioFact', 'casioNPR', 'casioNCR', 'casioNthRoot', 'casioAsin', 'casioAcos', 'casioAtan', 'casioSin', 'casioCos', 'casioTan', 'casioLog', 'casioLn', 'casioSqrt', 'casioRec', `"use strict"; return (${js});`)(
-        casioFact, casioNPR, casioNCR, casioNthRoot, casioAsin, casioAcos, casioAtan, casioSin, casioCos, casioTan, casioLog, casioLn, casioSqrt, casioRec
-      );
-    };
-    let sum = f(a) + f(b);
-    for (let i = 1; i < n; i++) {
-      sum += (i % 2 === 0 ? 2 : 4) * f(a + i * h);
-    }
-    return (h / 3) * sum;
-  }
-
-  function casioDifferentiate(exprStr, x0) {
-    const h = 1e-6;
-    const f = (x) => {
-      const js = casioBuildJsExpr(exprStr, x);
-      return Function('casioFact', 'casioNPR', 'casioNCR', 'casioNthRoot', 'casioAsin', 'casioAcos', 'casioAtan', 'casioSin', 'casioCos', 'casioTan', 'casioLog', 'casioLn', 'casioSqrt', 'casioRec', `"use strict"; return (${js});`)(
-        casioFact, casioNPR, casioNCR, casioNthRoot, casioAsin, casioAcos, casioAtan, casioSin, casioCos, casioTan, casioLog, casioLn, casioSqrt, casioRec
-      );
-    };
-    return (f(x0 + h) - f(x0 - h)) / (2 * h);
-  }
-
-  function casioTryCompute() {
-    const raw = CASIO_STATE.tokens.join('');
-    if (!raw.trim()) return CASIO_STATE.lastResult;
-
-    // รองรับ ∫(expr, a, b) และ d/dx(expr, x0)
-    const intMatch = raw.match(/^∫\((.+),([^,]+),([^,)]+)\)?$/);
-    if (intMatch) {
-      const a = casioEvalRaw(intMatch[2]);
-      const b = casioEvalRaw(intMatch[3]);
-      return casioIntegrate(intMatch[1], a, b);
-    }
-    const diffMatch = raw.match(/^d\/dx\((.+),([^,)]+)\)?$/);
-    if (diffMatch) {
-      const x0 = casioEvalRaw(diffMatch[2]);
-      return casioDifferentiate(diffMatch[1], x0);
+    if (FX350.showingResult || FX350.tokens.length === 0) {
+      fx350Render();
+      return;
     }
 
-    return casioEvalRaw(raw);
+    try {
+      const ev = fx350EvaluateTokens(FX350.tokens);
+      const val = ev.val;
+      FX350.ans = val;
+      FX350.lastVal = val;
+      FX350.engOffset = 0;
+      if (ev.pairText) {
+        FX350.lastResultKind = 'PAIR';
+        FX350.lastPairText = ev.pairText;
+      } else if (ev.usedDMS) {
+        FX350.lastResultKind = 'DMS';
+      } else if (ev.usedFrac && fx350ValToFrac(val, false)) {
+        FX350.lastResultKind = 'MIX';
+      } else {
+        FX350.lastResultKind = 'DEC';
+      }
+
+      FX350.history.push({
+        tokens: FX350.tokens.slice(),
+        val: FX350.lastVal,
+        kind: FX350.lastResultKind,
+        pairText: FX350.lastPairText
+      });
+      if (FX350.history.length > 30) FX350.history.shift();
+      FX350.histIdx = -1;
+
+      FX350.headerNote = fx350TokensToPlain(FX350.tokens);
+      FX350.showingResult = true;
+      FX350.tokens = [];
+      FX350.cursor = 0;
+      fx350Render();
+    } catch (err) {
+      fx350ShowError(err && err.message ? err.message : 'Syntax ERROR');
+    }
   }
 
-  function casioEvalRaw(rawStr) {
-    const js = casioBuildJsExpr(rawStr);
-    const val = Function('casioFact', 'casioNPR', 'casioNCR', 'casioNthRoot', 'casioAsin', 'casioAcos', 'casioAtan', 'casioSin', 'casioCos', 'casioTan', 'casioLog', 'casioLn', 'casioSqrt', 'casioRec', `"use strict"; return (${js});`)(
-      casioFact, casioNPR, casioNCR, casioNthRoot, casioAsin, casioAcos, casioAtan, casioSin, casioCos, casioTan, casioLog, casioLn, casioSqrt, casioRec
-    );
-    if (typeof val !== 'number' || Number.isNaN(val)) throw new Error('Syntax ERROR');
-    if (!Number.isFinite(val)) throw new Error('Math ERROR');
-    return Math.abs(val) < 1e-13 ? 0 : Number(val.toPrecision(12));
+  function fx350ShowError(msg) {
+    fx350ClearModes();
+    const l1 = document.getElementById('fxLine1');
+    const l2 = document.getElementById('fxLine2');
+    l1.textContent = FX350.tokens.length ? fx350TokensToPlain(FX350.tokens) : (FX350.headerNote || '');
+    l2.className = 'fx350-line2';
+    l2.textContent = (msg === 'Math ERROR') ? 'Math ERROR' : 'Syntax ERROR';
   }
 
-  function casioToFraction(val) {
-    if (!Number.isFinite(val) || Math.abs(val) > 1e6) return null;
-    if (Number.isInteger(val)) return String(val);
+  /* ==================== แปลงโทเค็นเป็นข้อความและแสดงผลบนหน้าจอ LCD ==================== */
+  function fx350TokenToHTML(tok) {
+    if (tok === 'EXP') return '<span class="fx350-small-e">E</span>';
+    if (tok === '°dms' || tok === '°deg') return '°';
+    if (tok === 'nCr') return 'C';
+    if (tok === 'nPr') return 'P';
+    return esc(tok);
+  }
+
+  function fx350TokensToPlain(toks) {
+    return toks.map(t => {
+      if (t === 'EXP') return 'E';
+      if (t === '°dms' || t === '°deg') return '°';
+      if (t === 'nCr') return 'C';
+      if (t === 'nPr') return 'P';
+      return t;
+    }).join('');
+  }
+
+  function fx350Render() {
+    document.getElementById('fxIndS').classList.toggle('on', FX350.shift);
+    document.getElementById('fxIndA').classList.toggle('on', FX350.alpha);
+    document.getElementById('fxIndM').classList.toggle('on', Math.abs(FX350.mem.M) > 1e-15);
+    document.getElementById('fxIndSTO').classList.toggle('on', FX350.stoPending);
+    document.getElementById('fxIndRCL').classList.toggle('on', FX350.rclPending);
+    document.getElementById('fxIndHYP').classList.toggle('on', FX350.hyp);
+    document.getElementById('fxIndOVR').classList.toggle('on', FX350.overwriteMode);
+    document.getElementById('fxIndAngle').textContent = FX350.angleMode;
+    document.getElementById('fxIndFmt').textContent =
+      FX350.fmtMode === 'FIX' ? `FIX${FX350.fixDigits}` :
+      FX350.fmtMode === 'SCI' ? `SCI${FX350.sciDigits}` : 'NORM';
+
+    document.getElementById('fxBtnShift').classList.toggle('active', FX350.shift);
+    document.getElementById('fxBtnAlpha').classList.toggle('active', FX350.alpha);
+
+    const l1 = document.getElementById('fxLine1');
+    const l2 = document.getElementById('fxLine2');
+
+    // แสดงเมนู LCD (เหมือนเครื่องคิดเลข fx-350MS จริง)
+    if (FX350.menu) {
+      l2.className = 'fx350-line2 menu-line';
+      if (FX350.menu === 'ANGLE') {
+        l1.textContent = 'Deg   Rad   Gra';
+        l2.textContent = ' 1     2     3';
+      } else if (FX350.menu === 'FMT') {
+        l1.textContent = 'Fix   Sci   Norm';
+        l2.textContent = ' 1     2     3';
+      } else if (FX350.menu === 'FIX_N') {
+        l1.textContent = 'Fix 0~9?';
+        l2.textContent = 'กดเลข 0 - 9';
+      } else if (FX350.menu === 'SCI_N') {
+        l1.textContent = 'Sci 0~9?';
+        l2.textContent = 'กดเลข 0 - 9';
+      } else if (FX350.menu === 'CLR') {
+        l1.textContent = 'Mcl   Mode  All';
+        l2.textContent = ' 1     2     3';
+      } else if (FX350.menu === 'DRG') {
+        l1.textContent = ' D     R     G';
+        l2.textContent = ' 1     2     3';
+      }
+      return;
+    }
+
+    // แสดงบรรทัดที่ 1 (นิพจน์และเคอร์เซอร์)
+    if (FX350.showingResult) {
+      l1.textContent = FX350.headerNote || '';
+    } else {
+      let html = '';
+      for (let i = 0; i < FX350.tokens.length; i++) {
+        if (i === FX350.cursor) {
+          if (FX350.overwriteMode) {
+            html += `<span class="fx350-cursor-ovr">${fx350TokenToHTML(FX350.tokens[i])}</span>`;
+            continue;
+          } else {
+            html += '<span class="fx350-cursor"></span>';
+          }
+        }
+        html += fx350TokenToHTML(FX350.tokens[i]);
+      }
+      if (FX350.cursor >= FX350.tokens.length) {
+        html += '<span class="fx350-cursor"></span>';
+      }
+      l1.innerHTML = html;
+      l1.scrollLeft = l1.scrollWidth;
+    }
+
+    // แสดงบรรทัดที่ 2 (ผลลัพธ์)
+    if (FX350.lastResultKind === 'PAIR' && FX350.showingResult) {
+      l2.className = 'fx350-line2 pair-line';
+      l2.textContent = FX350.lastPairText;
+    } else {
+      l2.className = 'fx350-line2';
+      l2.innerHTML = fx350FormatResultHTML(FX350.lastVal);
+    }
+  }
+
+  /* ==================== จัดรูปแบบผลลัพธ์ (ทศนิยม, เศษส่วน, DMS, ENG, FIX, SCI) ==================== */
+  function fx350ValToFrac(val, improper) {
+    if (!Number.isFinite(val) || Math.abs(val) > 1e7) return null;
+    if (Math.abs(val - Math.round(val)) < 1e-11) return String(Math.round(val));
     const sign = val < 0 ? '-' : '';
     const x = Math.abs(val);
-    let bestNum = 1, bestDen = 1, bestErr = Math.abs(x - 1);
-    for (let den = 2; den <= 1000; den++) {
-      const num = Math.round(x * den);
-      const err = Math.abs(x - num / den);
+    let bestN = 1, bestD = 1, bestErr = Math.abs(x - 1);
+    for (let d = 2; d <= 2000; d++) {
+      const n = Math.round(x * d);
+      const err = Math.abs(x - n / d);
       if (err < bestErr) {
         bestErr = err;
-        bestNum = num;
-        bestDen = den;
+        bestN = n;
+        bestD = d;
         if (err < 1e-10) break;
       }
     }
-    if (bestErr < 1e-8 && bestDen > 1) {
-      if (bestNum > bestDen) {
-        const whole = Math.floor(bestNum / bestDen);
-        const rem = bestNum % bestDen;
-        return `${sign}${whole}⌟${rem}⌟${bestDen}`;
+    if (bestErr < 1e-8 && bestD > 1) {
+      if (!improper && bestN > bestD) {
+        const w = Math.floor(bestN / bestD);
+        const r = bestN % bestD;
+        return `${sign}${w}⌟${r}⌟${bestD}`;
       }
-      return `${sign}${bestNum}⌟${bestDen}`;
+      return `${sign}${bestN}⌟${bestD}`;
     }
     return null;
   }
 
-  function casioFormatEngHTML(val, step) {
+  function fx350FormatSciHTML(val, sigFigs) {
+    if (val === 0) return '0';
+    const digits = Math.max(0, Math.min(9, sigFigs - 1));
+    const [m, e] = val.toExponential(digits).split('e');
+    return `${m}×10<sup>${Number(e)}</sup>`;
+  }
+
+  function fx350FormatEngHTML(val, step) {
     if (!Number.isFinite(val) || val === 0) return '0';
     const baseExp = Math.floor(Math.log10(Math.abs(val)) / 3) * 3;
     const targetExp = baseExp - (step * 3);
-    const mantissa = Number((val / Math.pow(10, targetExp)).toPrecision(10));
-    if (targetExp === 0) return String(mantissa);
-    return `${mantissa}×10<sup>${targetExp}</sup>`;
+    const mant = Number((val / Math.pow(10, targetExp)).toPrecision(10));
+    return `${mant}×10<sup>${targetExp}</sup>`;
   }
 
-  function casioFormatNumberHTML(val) {
+  function fx350FormatResultHTML(val) {
     if (!Number.isFinite(val)) return 'Math ERROR';
-    if (val === 0) return '0';
+    if (Math.abs(val) < 1e-13) val = 0;
 
-    if (CASIO_STATE.dmsDisplay) {
+    if (FX350.lastResultKind === 'DMS') {
       const sign = val < 0 ? '-' : '';
-      const absV = Math.abs(val);
-      const deg = Math.floor(absV);
-      const minFloat = (absV - deg) * 60;
-      const min = Math.floor(minFloat);
-      const sec = Number(((minFloat - min) * 60).toFixed(2));
+      const a = Math.abs(val);
+      let deg = Math.floor(a);
+      const minF = (a - deg) * 60;
+      let min = Math.floor(minF);
+      let sec = Number(((minF - min) * 60).toFixed(2));
+      if (sec >= 60) { sec = 0; min += 1; }
+      if (min >= 60) { min = 0; deg += 1; }
       return `${sign}${deg}°${min}'${sec}"`;
     }
 
-    if (CASIO_STATE.sdMode === 'FRAC') {
-      const frac = casioToFraction(val);
-      if (frac) return esc(frac);
+    if (FX350.lastResultKind === 'MIX') {
+      const f = fx350ValToFrac(val, false);
+      if (f) return esc(f);
+    }
+    if (FX350.lastResultKind === 'IMP') {
+      const f = fx350ValToFrac(val, true);
+      if (f) return esc(f);
+    }
+    if (FX350.lastResultKind === 'ENG') {
+      return fx350FormatEngHTML(val, FX350.engOffset);
     }
 
-    if (CASIO_STATE.displayMode === 'FIX') {
-      return val.toFixed(4);
+    if (FX350.fmtMode === 'FIX') {
+      return val.toFixed(FX350.fixDigits);
     }
-    if (CASIO_STATE.displayMode === 'SCI' || Math.abs(val) >= 1e10 || (Math.abs(val) > 0 && Math.abs(val) < 1e-4)) {
-      const expStr = val.toExponential(6);
-      const [m, e] = expStr.split('e');
-      const cleanM = Number(m);
-      const cleanE = Number(e);
-      return `${cleanM}×10<sup>${cleanE}</sup>`;
+    if (FX350.fmtMode === 'SCI') {
+      return fx350FormatSciHTML(val, FX350.sciDigits);
+    }
+
+    if (val === 0) return '0';
+    if (Math.abs(val) >= 1e10 || Math.abs(val) < 1e-4) {
+      const [m, e] = val.toExponential(6).split('e');
+      return `${Number(m)}×10<sup>${Number(e)}</sup>`;
     }
     return String(Number(val.toPrecision(10)));
   }
 
-  function casioEval() {
-    markCalcInteraction();
-    casioClearModifiers();
-    const resEl = document.getElementById('casioResultDisplay');
-    const exprEl = document.getElementById('casioExprDisplay');
+  /* ==================== ตัวแยกวิเคราะห์และคำนวณทางคณิตศาสตร์ (Recursive-Descent Parser) ==================== */
+  function fx350ToRad(x) {
+    if (FX350.angleMode === 'DEG') return (x * Math.PI) / 180;
+    if (FX350.angleMode === 'GRA') return (x * Math.PI) / 200;
+    return x;
+  }
+  function fx350FromRad(r) {
+    if (FX350.angleMode === 'DEG') return (r * 180) / Math.PI;
+    if (FX350.angleMode === 'GRA') return (r * 200) / Math.PI;
+    return r;
+  }
+  function fx350ConvertAngleUnit(val, fromUnit) {
+    // แปลงค่ามุมจากหน่วยที่ระบุ (D/R/G) ให้เป็นหน่วยมุมปัจจุบันของเครื่อง
+    let rad = val;
+    if (fromUnit === '°deg') rad = (val * Math.PI) / 180;
+    else if (fromUnit === 'ʳ') rad = val;
+    else if (fromUnit === 'ᵍ') rad = (val * Math.PI) / 200;
+    return fx350FromRad(rad);
+  }
+  function fx350Fact(n) {
+    if (!Number.isInteger(n) || n < 0 || n > 170) throw new Error('Math ERROR');
+    let res = 1;
+    for (let i = 2; i <= n; i++) res *= i;
+    return res;
+  }
+  function fx350NPR(n, r) {
+    if (!Number.isInteger(n) || !Number.isInteger(r) || n < 0 || r < 0 || r > n) throw new Error('Math ERROR');
+    let res = 1;
+    for (let i = 0; i < r; i++) res *= (n - i);
+    return res;
+  }
+  function fx350NCR(n, r) {
+    if (!Number.isInteger(n) || !Number.isInteger(r) || n < 0 || r < 0 || r > n) throw new Error('Math ERROR');
+    const k = Math.min(r, n - r);
+    let res = 1;
+    for (let i = 1; i <= k; i++) res = (res * (n - k + i)) / i;
+    return Math.round(res);
+  }
 
-    if (CASIO_STATE.tokens.length === 0) {
-      resEl.innerHTML = casioFormatNumberHTML(CASIO_STATE.lastResult);
-      casioRenderIndicators();
-      return;
+  function fx350Lex(rawTokens) {
+    const out = [];
+    let i = 0;
+    const isDigit = t => /^[0-9]$/.test(t);
+    const funcSet = new Set([
+      'sin(', 'cos(', 'tan(', 'sin⁻¹(', 'cos⁻¹(', 'tan⁻¹(',
+      'sinh(', 'cosh(', 'tanh(', 'sinh⁻¹(', 'cosh⁻¹(', 'tanh⁻¹(',
+      'log(', 'ln(', '10^(', 'e^(', '√(', '³√(', 'Pol(', 'Rec('
+    ]);
+    const varSet = new Set(['π', 'e', 'Ans', 'A', 'B', 'C', 'D', 'E', 'F', 'X', 'Y', 'M']);
+    const postfixSet = new Set(['²', '³', '⁻¹', '!', '%', '°deg', 'ʳ', 'ᵍ']);
+
+    while (i < rawTokens.length) {
+      const t = rawTokens[i];
+
+      // อ่านตัวเลข (รวมทศนิยม และสัญกรณ์วิทยาศาสตร์ EXP)
+      if (isDigit(t) || t === '.' || t === 'EXP') {
+        let numStr = '';
+        let hasDot = false;
+        if (t === 'EXP') {
+          numStr = '1';
+        } else {
+          while (i < rawTokens.length && (isDigit(rawTokens[i]) || rawTokens[i] === '.')) {
+            if (rawTokens[i] === '.') {
+              if (hasDot) throw new Error('Syntax ERROR');
+              hasDot = true;
+            }
+            numStr += rawTokens[i];
+            i++;
+          }
+          if (numStr === '.') throw new Error('Syntax ERROR');
+        }
+
+        // รองรับ EXP เช่น 6.02E23 หรือ 6.67E-11 หรือ E3
+        if (i < rawTokens.length && rawTokens[i] === 'EXP') {
+          i++;
+          let expSign = '';
+          if (i < rawTokens.length && (rawTokens[i] === '-' || rawTokens[i] === '−' || rawTokens[i] === '+')) {
+            expSign = (rawTokens[i] === '+') ? '+' : '-';
+            i++;
+          }
+          let expDigits = '';
+          while (i < rawTokens.length && isDigit(rawTokens[i])) {
+            expDigits += rawTokens[i];
+            i++;
+          }
+          if (!expDigits) throw new Error('Syntax ERROR');
+          numStr += 'e' + expSign + expDigits;
+        }
+        const v = Number(numStr);
+        if (!Number.isFinite(v)) throw new Error('Math ERROR');
+        out.push({ type: 'NUM', val: v });
+        continue;
+      }
+
+      if (funcSet.has(t)) { out.push({ type: 'FUNC', val: t }); i++; continue; }
+      if (varSet.has(t)) { out.push({ type: 'VAR', val: t }); i++; continue; }
+      if (postfixSet.has(t)) { out.push({ type: 'POST', val: t }); i++; continue; }
+      if (t === '⌟' || t === '°dms' || t === '(' || t === ')' || t === ',' ||
+          t === '+' || t === '−' || t === '-' || t === '×' || t === '÷' ||
+          t === '^' || t === 'ˣ√' || t === 'nCr' || t === 'nPr') {
+        out.push({ type: t, val: t });
+        i++;
+        continue;
+      }
+      throw new Error('Syntax ERROR');
+    }
+    return out;
+  }
+
+  function fx350EvaluateTokens(rawTokens) {
+    const items = fx350Lex(rawTokens);
+    if (!items.length) return { val: 0, usedFrac: false, usedDMS: false, pairText: '' };
+
+    let pos = 0;
+    let usedFrac = false;
+    let usedDMS = false;
+    let pairText = '';
+
+    const peek = () => items[pos] || null;
+    const consume = () => items[pos++];
+
+    const isImplicitFactorStart = (tok) => {
+      if (!tok) return false;
+      return tok.type === 'NUM' || tok.type === 'VAR' || tok.type === 'FUNC' || tok.type === '(';
+    };
+
+    function parseAddSub() {
+      let left = parseMulDiv();
+      while (peek() && (peek().type === '+' || peek().type === '−' || peek().type === '-')) {
+        const op = consume().type;
+        const right = parseMulDiv();
+        left = (op === '+') ? (left + right) : (left - right);
+      }
+      return left;
     }
 
-    const exprStr = CASIO_STATE.tokens.join('');
-    try {
-      const result = casioTryCompute();
-      CASIO_STATE.ans = result;
-      CASIO_STATE.lastResult = result;
-      CASIO_STATE.sdMode = 'DEC';
-      CASIO_STATE.engShift = 0;
-      CASIO_STATE.dmsDisplay = false;
-      CASIO_STATE.history.push({ tokens: CASIO_STATE.tokens.slice(), result });
-      if (CASIO_STATE.history.length > 25) CASIO_STATE.history.shift();
-      CASIO_STATE.historyIdx = -1;
-
-      CASIO_STATE.lastExprText = exprStr + ' =';
-      CASIO_STATE.tokens = [];
-      CASIO_STATE.cursor = 0;
-      exprEl.textContent = CASIO_STATE.lastExprText;
-      resEl.innerHTML = casioFormatNumberHTML(result);
-    } catch (err) {
-      exprEl.textContent = exprStr;
-      resEl.textContent = (err && err.message === 'Math ERROR') ? 'Math ERROR' : 'Syntax ERROR';
+    function parseMulDiv() {
+      let left = parseCombPerm();
+      while (peek() && (peek().type === '×' || peek().type === '÷')) {
+        const op = consume().type;
+        const right = parseCombPerm();
+        if (op === '÷') {
+          if (Math.abs(right) === 0) throw new Error('Math ERROR');
+          left = left / right;
+        } else {
+          left = left * right;
+        }
+      }
+      return left;
     }
-    casioRenderIndicators();
+
+    function parseCombPerm() {
+      let left = parseUnary();
+      while (peek() && (peek().type === 'nCr' || peek().type === 'nPr')) {
+        const op = consume().type;
+        const right = parseUnary();
+        left = (op === 'nCr') ? fx350NCR(left, right) : fx350NPR(left, right);
+      }
+      return left;
+    }
+
+    function parseUnary() {
+      if (peek() && (peek().type === '-' || peek().type === '−' || peek().type === '+')) {
+        const op = consume().type;
+        const v = parseUnary();
+        return (op === '+') ? v : -v;
+      }
+      return parseImplicitMul();
+    }
+
+    function parseImplicitMul() {
+      let left = parsePow();
+      while (isImplicitFactorStart(peek())) {
+        left = left * parsePow();
+      }
+      return left;
+    }
+
+    function parsePowRight() {
+      if (peek() && (peek().type === '-' || peek().type === '−' || peek().type === '+')) {
+        const op = consume().type;
+        const v = parsePowRight();
+        return (op === '+') ? v : -v;
+      }
+      return parsePow();
+    }
+
+    function parsePow() {
+      let left = parsePostfix();
+      if (peek() && (peek().type === '^' || peek().type === 'ˣ√')) {
+        const op = consume().type;
+        const right = parsePowRight();
+        if (op === '^') {
+          const res = Math.pow(left, right);
+          if (!Number.isFinite(res)) throw new Error('Math ERROR');
+          left = res;
+        } else {
+          if (left === 0) throw new Error('Math ERROR');
+          if (right < 0) {
+            if (Number.isInteger(left) && Math.abs(left % 2) === 1) {
+              left = -Math.pow(-right, 1 / left);
+            } else {
+              throw new Error('Math ERROR');
+            }
+          } else {
+            left = Math.pow(right, 1 / left);
+          }
+        }
+      }
+      return left;
+    }
+
+    function parsePostfix() {
+      let val = parseAtom();
+      while (peek() && peek().type === 'POST') {
+        const op = consume().val;
+        if (op === '²') val = val * val;
+        else if (op === '³') val = val * val * val;
+        else if (op === '⁻¹') {
+          if (val === 0) throw new Error('Math ERROR');
+          val = 1 / val;
+        } else if (op === '!') val = fx350Fact(val);
+        else if (op === '%') val = val / 100;
+        else if (op === '°deg' || op === 'ʳ' || op === 'ᵍ') {
+          val = fx350ConvertAngleUnit(val, op);
+        }
+      }
+      return val;
+    }
+
+    function parseAtom() {
+      const tok = peek();
+      if (!tok) throw new Error('Syntax ERROR');
+
+      if (tok.type === 'NUM') {
+        consume();
+        let val = tok.val;
+
+        // รองรับเศษส่วน a⌟b และจำนวนคละ a⌟b⌟c
+        if (peek() && peek().type === '⌟') {
+          usedFrac = true;
+          consume();
+          const t2 = peek();
+          if (!t2 || t2.type !== 'NUM') throw new Error('Syntax ERROR');
+          consume();
+          const n2 = t2.val;
+          if (peek() && peek().type === '⌟') {
+            consume();
+            const t3 = peek();
+            if (!t3 || t3.type !== 'NUM') throw new Error('Syntax ERROR');
+            consume();
+            const n3 = t3.val;
+            if (peek() && peek().type === '⌟') throw new Error('Syntax ERROR');
+            if (n3 === 0) throw new Error('Math ERROR');
+            val = val + (n2 / n3);
+          } else {
+            if (n2 === 0) throw new Error('Math ERROR');
+            val = val / n2;
+          }
+          return val;
+        }
+
+        // รองรับองศา-ลิปดา-ฟิลิปดา (DMS) เช่น 23°26°21.4°
+        if (peek() && peek().type === '°dms') {
+          usedDMS = true;
+          consume();
+          let deg = val, min = 0, sec = 0;
+          if (peek() && peek().type === 'NUM') {
+            min = consume().val;
+            if (peek() && peek().type === '°dms') consume();
+            if (peek() && peek().type === 'NUM') {
+              sec = consume().val;
+              if (peek() && peek().type === '°dms') consume();
+            }
+          }
+          return deg + (min / 60) + (sec / 3600);
+        }
+
+        return val;
+      }
+
+      if (tok.type === 'VAR') {
+        consume();
+        if (tok.val === 'π') return Math.PI;
+        if (tok.val === 'e') return Math.E;
+        if (tok.val === 'Ans') return FX350.ans;
+        return FX350.mem[tok.val] || 0;
+      }
+
+      if (tok.type === '(') {
+        consume();
+        const v = parseAddSub();
+        if (peek() && peek().type === ')') consume();
+        return v;
+      }
+
+      if (tok.type === 'FUNC') {
+        const fn = consume().val;
+
+        if (fn === 'Pol(' || fn === 'Rec(') {
+          const a = parseAddSub();
+          if (!peek() || peek().type !== ',') throw new Error('Syntax ERROR');
+          consume();
+          const b = parseAddSub();
+          if (peek() && peek().type === ')') consume();
+
+          if (fn === 'Pol(') {
+            const r = Math.hypot(a, b);
+            const theta = fx350FromRad(Math.atan2(b, a));
+            FX350.mem.E = r;
+            FX350.mem.F = theta;
+            const rDisp = Number(r.toPrecision(6));
+            const tDisp = Number((Math.abs(theta) < 1e-12 ? 0 : theta).toPrecision(6));
+            pairText = `r=${rDisp}  θ=${tDisp}`;
+            return r;
+          } else {
+            const rad = fx350ToRad(b);
+            let x = a * Math.cos(rad);
+            let y = a * Math.sin(rad);
+            if (Math.abs(x) < 1e-13) x = 0;
+            if (Math.abs(y) < 1e-13) y = 0;
+            FX350.mem.E = x;
+            FX350.mem.F = y;
+            pairText = `x=${Number(x.toPrecision(6))}  y=${Number(y.toPrecision(6))}`;
+            return x;
+          }
+        }
+
+        const arg = parseAddSub();
+        if (peek() && peek().type === ')') consume();
+
+        switch (fn) {
+          case 'sin(': {
+            if (FX350.angleMode === 'DEG' && Math.abs(arg % 180) < 1e-12) return 0;
+            const v = Math.sin(fx350ToRad(arg));
+            return Math.abs(v) < 1e-13 ? 0 : v;
+          }
+          case 'cos(': {
+            if (FX350.angleMode === 'DEG' && Math.abs((Math.abs(arg) - 90) % 180) < 1e-12) return 0;
+            const v = Math.cos(fx350ToRad(arg));
+            return Math.abs(v) < 1e-13 ? 0 : v;
+          }
+          case 'tan(': {
+            if (FX350.angleMode === 'DEG' && Math.abs((Math.abs(arg) - 90) % 180) < 1e-12) throw new Error('Math ERROR');
+            const c = Math.cos(fx350ToRad(arg));
+            if (Math.abs(c) < 1e-14) throw new Error('Math ERROR');
+            const v = Math.sin(fx350ToRad(arg)) / c;
+            return Math.abs(v) < 1e-13 ? 0 : v;
+          }
+          case 'sin⁻¹(':
+            if (arg < -1 || arg > 1) throw new Error('Math ERROR');
+            return fx350FromRad(Math.asin(arg));
+          case 'cos⁻¹(':
+            if (arg < -1 || arg > 1) throw new Error('Math ERROR');
+            return fx350FromRad(Math.acos(arg));
+          case 'tan⁻¹(':
+            return fx350FromRad(Math.atan(arg));
+          case 'sinh(': return Math.sinh(arg);
+          case 'cosh(': return Math.cosh(arg);
+          case 'tanh(': return Math.tanh(arg);
+          case 'sinh⁻¹(': return Math.asinh(arg);
+          case 'cosh⁻¹(':
+            if (arg < 1) throw new Error('Math ERROR');
+            return Math.acosh(arg);
+          case 'tanh⁻¹(':
+            if (arg <= -1 || arg >= 1) throw new Error('Math ERROR');
+            return Math.atanh(arg);
+          case 'log(':
+            if (arg <= 0) throw new Error('Math ERROR');
+            return Math.log10(arg);
+          case 'ln(':
+            if (arg <= 0) throw new Error('Math ERROR');
+            return Math.log(arg);
+          case '10^(': return Math.pow(10, arg);
+          case 'e^(': return Math.exp(arg);
+          case '√(':
+            if (arg < 0) throw new Error('Math ERROR');
+            return Math.sqrt(arg);
+          case '³√(': return Math.cbrt(arg);
+          default: throw new Error('Syntax ERROR');
+        }
+      }
+
+      throw new Error('Syntax ERROR');
+    }
+
+    const finalVal = parseAddSub();
+    if (pos < items.length) throw new Error('Syntax ERROR');
+    if (!Number.isFinite(finalVal)) throw new Error('Math ERROR');
+
+    return {
+      val: Math.abs(finalVal) < 1e-13 ? 0 : Number(finalVal.toPrecision(12)),
+      usedFrac,
+      usedDMS,
+      pairText
+    };
   }
 </script>
 </body>
