@@ -1,0 +1,1102 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>สร้างข้อสอบปรนัย 4 ตัวเลือกอัตโนมัติ - คลังข้อสอบโลก ดาราศาสตร์และอวกาศ</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+  <script>
+    window.MathJax = {
+      tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$'], ['\\[', '\\]']] },
+      svg: { scale: 0.94, fontCache: 'local' }
+    };
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js" async></script>
+  <script src="config.js"></script>
+  <style>
+    :root {
+      --bg-app: #F8FAFC;
+      --bg-surface: #FFFFFF;
+      --bg-subtle: #F1F5F9;
+      --border-soft: #E2E8F0;
+      --text-main: #0F172A;
+      --text-muted: #64748B;
+      --brand-primary: #2563EB;
+      --brand-primary-soft: #EFF6FF;
+      --brand-teal: #0D9488;
+      --brand-amber: #D97706;
+      --ui-font: 'IBM Plex Sans Thai', 'Sarabun', sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      font-family: var(--ui-font);
+      font-size: 14.5px;
+      background-color: var(--bg-app);
+      color: var(--text-main);
+      margin: 0;
+    }
+    .hidden { display: none !important; }
+
+    /* Login */
+    .login-wrapper {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+      background: radial-gradient(circle at 15% 15%, #DBEAFE 0%, transparent 45%),
+                  radial-gradient(circle at 85% 85%, #CCFBF1 0%, transparent 45%),
+                  #F8FAFC;
+    }
+    .login-card {
+      width: 100%;
+      max-width: 420px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-soft);
+      border-radius: 16px;
+      padding: 2rem;
+      box-shadow: 0 20px 40px -15px rgba(15, 23, 42, 0.12);
+    }
+
+    /* Top Header */
+    .topbar {
+      background: #0F172A;
+      color: #F8FAFC;
+      padding: 0.75rem 1.25rem;
+      position: sticky;
+      top: 0;
+      z-index: 1030;
+      box-shadow: 0 2px 12px rgba(15, 23, 42, 0.18);
+    }
+    .card-panel {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-soft);
+      border-radius: 14px;
+      box-shadow: 0 4px 16px -6px rgba(15, 23, 42, 0.06);
+    }
+    .section-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin-bottom: 0.75rem;
+    }
+
+    /* Multi-select Indicator Box */
+    .indicator-list {
+      max-height: 310px;
+      overflow-y: auto;
+      border: 1px solid var(--border-soft);
+      border-radius: 10px;
+      background: #FFFFFF;
+      padding: 0.45rem;
+    }
+    .indicator-group-header {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #1D4ED8;
+      background: #EFF6FF;
+      padding: 0.35rem 0.65rem;
+      border-radius: 6px;
+      margin: 0.35rem 0;
+    }
+    .indicator-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.55rem;
+      padding: 0.45rem 0.55rem;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.12s;
+      border: 1px solid transparent;
+    }
+    .indicator-item:hover { background: #F8FAFC; }
+    .indicator-item.selected {
+      background: #EFF6FF;
+      border-color: #BFDBFE;
+    }
+    .indicator-item input[type="checkbox"] {
+      margin-top: 0.25rem;
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+    .ind-code {
+      font-weight: 700;
+      color: #0F172A;
+      font-size: 0.84rem;
+    }
+    .ind-desc {
+      font-size: 0.82rem;
+      color: #475569;
+      line-height: 1.4;
+    }
+
+    /* Generated Question Cards */
+    .q-draft-card {
+      border: 1.5px solid var(--border-soft);
+      border-radius: 12px;
+      background: #FFFFFF;
+      padding: 1rem 1.15rem;
+      margin-bottom: 1rem;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    .q-draft-card.selected-card {
+      border-color: #93C5FD;
+      box-shadow: 0 6px 18px -8px rgba(37, 99, 235, 0.2);
+    }
+    .q-draft-card.deselected-card {
+      opacity: 0.6;
+      background: #F8FAFC;
+    }
+    .choice-row {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin-bottom: 0.45rem;
+    }
+    .choice-badge {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 0.82rem;
+      background: #F1F5F9;
+      color: #334155;
+      flex-shrink: 0;
+      cursor: pointer;
+      border: 1px solid #CBD5E1;
+    }
+    .choice-badge.is-correct {
+      background: #0D9488;
+      color: #FFFFFF;
+      border-color: #0F766E;
+    }
+    .math-preview-box {
+      background: #F8FAFC;
+      border: 1px dashed #CBD5E1;
+      border-radius: 8px;
+      padding: 0.6rem 0.85rem;
+      font-size: 0.88rem;
+      margin-top: 0.45rem;
+    }
+    .sticky-save-bar {
+      position: sticky;
+      bottom: 12px;
+      z-index: 1020;
+      background: rgba(15, 23, 42, 0.95);
+      color: #FFFFFF;
+      border-radius: 14px;
+      padding: 0.8rem 1.1rem;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 14px 32px rgba(15, 23, 42, 0.28);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ==================== หน้าจอล็อกอิน (Session เดียวกับระบบคลังข้อสอบ) ==================== -->
+  <div id="loginScreen" class="login-wrapper">
+    <div class="login-card">
+      <div class="text-center mb-4">
+        <div class="d-inline-flex align-items-center justify-content-center rounded-circle mb-2" style="width:54px;height:54px;background:#EFF6FF;color:#2563EB;">
+          <i class="bi bi-stars fs-3"></i>
+        </div>
+        <h5 class="fw-bold mb-1">สร้างข้อสอบปรนัย 4 ตัวเลือก</h5>
+        <div class="text-muted small">เข้าสู่ระบบด้วยบัญชีครูผู้ดูแลคลังข้อสอบ (Supabase)</div>
+      </div>
+      <form onsubmit="handleLogin(event)">
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">อีเมลผู้ดูแลระบบ</label>
+          <input type="email" id="loginEmail" class="form-control" required placeholder="teacher@school.ac.th">
+        </div>
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">รหัสผ่าน</label>
+          <input type="password" id="loginPass" class="form-control" required placeholder="••••••••">
+        </div>
+        <div id="loginErr" class="text-danger small mb-2"></div>
+        <button type="submit" id="btnLogin" class="btn btn-primary w-100 fw-semibold">
+          <i class="bi bi-box-arrow-in-right me-1"></i> เข้าสู่ระบบ
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== หน้าจอหลัก ==================== -->
+  <div id="mainApp" class="hidden">
+    <header class="topbar d-flex flex-wrap align-items-center justify-content-between gap-2">
+      <div class="d-flex align-items-center gap-2">
+        <a href="admin.html" class="btn btn-outline-light btn-sm" title="กลับหน้าคลังข้อสอบหลัก">
+          <i class="bi bi-arrow-left me-1"></i> คลังข้อสอบหลัก
+        </a>
+        <div class="ms-1">
+          <div class="fw-bold" style="font-size:1rem;">
+            <i class="bi bi-magic text-info me-1"></i> เครื่องมือสร้างข้อสอบปรนัย 4 ตัวเลือกเข้าคลังข้อสอบ
+          </div>
+          <div class="small text-secondary" style="font-size:0.78rem;">วิชาโลก ดาราศาสตร์ และอวกาศ (หลักสูตรแกนกลางฯ ฉบับปรับปรุง 2560)</div>
+        </div>
+      </div>
+      <div class="d-flex align-items-center gap-2">
+        <span class="badge bg-secondary-subtle text-dark fw-normal px-2 py-1" id="userEmailBadge"></span>
+        <button type="button" class="btn btn-sm btn-outline-warning" data-bs-toggle="modal" data-bs-target="#apiConfigModal">
+          <i class="bi bi-key me-1"></i> ตั้งค่า Gemini API
+        </button>
+        <button type="button" class="btn btn-sm btn-outline-danger" onclick="handleLogout()">
+          <i class="bi bi-box-arrow-right"></i>
+        </button>
+      </div>
+    </header>
+
+    <main class="container-fluid py-3 px-3 px-lg-4">
+      <div class="row g-3">
+
+        <!-- ==================== คอลัมน์ซ้าย: ตั้งค่าสเปกข้อสอบ ==================== -->
+        <div class="col-lg-5 col-xl-4">
+          <div class="card-panel p-3 mb-3">
+            <div class="section-title">
+              <i class="bi bi-sliders text-primary"></i> 1. กำหนดขอบเขตหลักสูตรและตัวชี้วัด
+            </div>
+
+            <div class="row g-2 mb-2">
+              <div class="col-6">
+                <label class="form-label small fw-semibold mb-1">ประเภทวิชา</label>
+                <select id="selCourseType" class="form-select form-select-sm" onchange="renderIndicatorList()">
+                  <option value="พื้นฐาน">พื้นฐาน (โลก ดาราศาสตร์ฯ)</option>
+                  <option value="เพิ่มเติม" selected>เพิ่มเติม (สาระโลก ดาราศาสตร์ฯ)</option>
+                </select>
+              </div>
+              <div class="col-6">
+                <label class="form-label small fw-semibold mb-1">ระดับชั้น</label>
+                <select id="selGrade" class="form-select form-select-sm" onchange="renderIndicatorList()">
+                  <option value="ม.4">ม.4</option>
+                  <option value="ม.5">ม.5</option>
+                  <option value="ม.6">ม.6</option>
+                  <option value="ALL">ทุกระดับชั้น (ม.4–ม.6)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="d-flex align-items-center justify-content-between mb-1 mt-2">
+              <label class="form-label small fw-semibold mb-0">
+                ผลการเรียนรู้ / ตัวชี้วัด <span class="badge bg-primary rounded-pill ms-1" id="badgeSelectedCount">เลือก 0 ข้อ</span>
+              </label>
+              <div class="btn-group btn-group-sm">
+                <button type="button" class="btn btn-outline-primary py-0 px-2" style="font-size:0.75rem;" onclick="selectAllVisibleIndicators(true)">เลือกทั้งหมด</button>
+                <button type="button" class="btn btn-outline-secondary py-0 px-2" style="font-size:0.75rem;" onclick="selectAllVisibleIndicators(false)">ล้าง</button>
+              </div>
+            </div>
+
+            <input type="text" id="txtSearchInd" class="form-control form-control-sm mb-2" placeholder="ค้นหารหัสหรือคำสำคัญ เช่น แผ่นธรณี, ดาวฤกษ์, ฟอสซิล..." oninput="renderIndicatorList()">
+
+            <div id="indicatorListBox" class="indicator-list">
+              <div class="text-center text-muted small py-4">กำลังโหลดตัวชี้วัดจาก Supabase...</div>
+            </div>
+            <div class="form-text" style="font-size:0.76rem;">
+              ติ๊กเลือกได้ทีละหลายข้อ ระบบจะกระจายจำนวนข้อสอบให้ครอบคลุมทุกตัวชี้วัดที่เลือก
+            </div>
+          </div>
+
+          <div class="card-panel p-3">
+            <div class="section-title">
+              <i class="bi bi-ui-checks-grid text-success"></i> 2. กำหนดความยากง่ายและจำนวนข้อ
+            </div>
+
+            <div class="row g-2 mb-2">
+              <div class="col-7">
+                <label class="form-label small fw-semibold mb-1">ระดับความยากง่าย</label>
+                <select id="selDifficulty" class="form-select form-select-sm">
+                  <option value="คละระดับ">คละระดับ (ง่าย 30% : ปานกลาง 50% : ยาก 20%)</option>
+                  <option value="ง่าย">ง่าย (ทุกข้อ)</option>
+                  <option value="ปานกลาง" selected>ปานกลาง (ทุกข้อ)</option>
+                  <option value="ยาก">ยาก (ทุกข้อ)</option>
+                  <option value="ท้าทาย (โอลิมปิก/แข่งขัน)">ท้าทาย (โอลิมปิก/แข่งขัน)</option>
+                </select>
+              </div>
+              <div class="col-5">
+                <label class="form-label small fw-semibold mb-1">จำนวนข้อที่สร้าง</label>
+                <input type="number" id="inpCount" class="form-control form-control-sm" min="1" max="30" value="5">
+              </div>
+            </div>
+
+            <div class="mb-2">
+              <label class="form-label small fw-semibold mb-1">ระดับพฤติกรรมการคิด (Bloom's Taxonomy)</label>
+              <select id="selBloom" class="form-select form-select-sm">
+                <option value="คละตามความเหมาะสม" selected>คละตามความเหมาะสมของตัวชี้วัด</option>
+                <option value="1. จำ (Remembering)">1. จำ (Remembering)</option>
+                <option value="2. เข้าใจ (Understanding)">2. เข้าใจ (Understanding)</option>
+                <option value="3. ประยุกต์ใช้ (Applying)">3. ประยุกต์ใช้ (Applying)</option>
+                <option value="4. วิเคราะห์ (Analyzing)">4. วิเคราะห์ (Analyzing)</option>
+                <option value="5. ประเมินค่า (Evaluating)">5. ประเมินค่า (Evaluating)</option>
+                <option value="6. สร้างสรรค์ (Creating)">6. สร้างสรรค์ (Creating)</option>
+              </select>
+            </div>
+
+            <div class="mb-3">
+              <label class="form-label small fw-semibold mb-1">คำแนะนำเพิ่มเติมสำหรับโจทย์ (ไม่บังคับ)</label>
+              <textarea id="txtExtraNote" class="form-control form-control-sm" rows="2" placeholder="เช่น เน้นสถานการณ์จำลองในประเทศไทย, มีโจทย์คำนวณที่ใช้ LaTeX, หลีกเลี่ยงโจทย์ถามจำตรงๆ"></textarea>
+            </div>
+
+            <div class="d-grid gap-2">
+              <button type="button" id="btnGenerateAI" class="btn btn-primary fw-semibold" onclick="generateWithGemini()">
+                <i class="bi bi-stars me-1"></i> สร้างข้อสอบอัตโนมัติด้วย AI (Gemini)
+              </button>
+              <div class="row g-2">
+                <div class="col-6">
+                  <button type="button" class="btn btn-outline-secondary btn-sm w-100" onclick="copyPromptForExternalAI()">
+                    <i class="bi bi-clipboard-check me-1"></i> คัดลอก Prompt
+                  </button>
+                </div>
+                <div class="col-6">
+                  <button type="button" class="btn btn-outline-teal btn-sm w-100" style="border-color:#0D9488;color:#0D9488;" data-bs-toggle="modal" data-bs-target="#importJsonModal">
+                    <i class="bi bi-filetype-json me-1"></i> วาง JSON นำเข้า
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div id="genStatusBox" class="alert alert-light border small mt-2 mb-0 hidden"></div>
+          </div>
+        </div>
+
+        <!-- ==================== คอลัมน์ขวา: พื้นที่ตรวจทาน แก้ไข และบันทึกลงคลัง ==================== -->
+        <div class="col-lg-7 col-xl-8">
+          <div class="card-panel p-3 mb-3">
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+              <div class="section-title mb-0">
+                <i class="bi bi-card-checklist text-primary"></i> 3. ตรวจสอบและแก้ไขข้อสอบก่อนนำเข้าคลัง
+                <span class="badge bg-dark rounded-pill ms-1" id="badgeDraftTotal">0 ข้อ</span>
+              </div>
+              <div class="d-flex flex-wrap gap-2">
+                <button type="button" class="btn btn-sm btn-outline-primary" onclick="addBlankDraftQuestion()">
+                  <i class="bi bi-plus-lg me-1"></i> เพิ่มข้อสอบเอง
+                </button>
+                <button type="button" class="btn btn-sm btn-outline-secondary" onclick="toggleSelectAllDrafts(true)">เลือกทั้งหมด</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary" onclick="exportDraftsJSON()">
+                  <i class="bi bi-download me-1"></i> ส่งออก JSON
+                </button>
+                <button type="button" class="btn btn-sm btn-outline-danger" onclick="clearAllDrafts()">ล้างรายการ</button>
+              </div>
+            </div>
+
+            <div id="draftContainer">
+              <div class="text-center py-5 text-muted">
+                <i class="bi bi-journal-plus display-5 d-block mb-2 text-secondary opacity-50"></i>
+                <div class="fw-semibold mb-1">ยังไม่มีข้อสอบในรายการตรวจทาน</div>
+                <div class="small">เลือกประเภทวิชา ระดับชั้น ผลการเรียนรู้/ตัวชี้วัด และจำนวนข้อทางด้านซ้าย<br>แล้วกดปุ่ม <strong>"สร้างข้อสอบอัตโนมัติด้วย AI"</strong> หรือ <strong>"คัดลอก Prompt / วาง JSON นำเข้า"</strong></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- แถบบันทึกลง Supabase -->
+          <div id="stickySaveBar" class="sticky-save-bar d-flex flex-wrap align-items-center justify-content-between gap-2 hidden">
+            <div class="small">
+              เลือกพร้อมนำเข้าคลังข้อสอบ: <strong class="text-warning fs-6" id="saveSelectedCount">0</strong> ข้อ
+              <span class="text-secondary ms-2">(บันทึกเข้าตาราง <code>questions</code> สถานะ Active ทันที)</span>
+            </div>
+            <button type="button" id="btnSaveToBank" class="btn btn-success fw-semibold px-4" onclick="saveSelectedToSupabase()">
+              <i class="bi bi-cloud-arrow-up-fill me-1"></i> บันทึกข้อสอบที่เลือกลงคลังข้อสอบ
+            </button>
+          </div>
+        </div>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- ==================== Modal: ตั้งค่า Gemini API Key ==================== -->
+  <div class="modal fade" id="apiConfigModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h6 class="modal-title fw-bold"><i class="bi bi-key text-warning me-1"></i> ตั้งค่า Gemini API Key</h6>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">Gemini API Key (จาก Google AI Studio)</label>
+            <input type="password" id="inpApiKey" class="form-control form-control-sm" placeholder="AIzaSy...">
+            <div class="form-text">API Key จะถูกเก็บไว้ในเบราว์เซอร์เครื่องนี้เท่านั้น (localStorage) ไม่มีการส่งไปยังเซิร์ฟเวอร์อื่น</div>
+          </div>
+          <div class="mb-2">
+            <label class="form-label small fw-semibold">รุ่นโมเดล Gemini</label>
+            <select id="selGeminiModel" class="form-select form-select-sm">
+              <option value="gemini-2.5-flash" selected>gemini-2.5-flash (แนะนำ: เร็วและแม่นยำ)</option>
+              <option value="gemini-2.5-pro">gemini-2.5-pro (วิเคราะห์ลึก เหมาะกับข้อสอบยาก/โอลิมปิก)</option>
+              <option value="gemini-2.0-flash">gemini-2.0-flash</option>
+            </select>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-sm btn-outline-danger me-auto" onclick="clearApiKey()">ลบ Key</button>
+          <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">ปิด</button>
+          <button type="button" class="btn btn-sm btn-primary" onclick="saveApiKey()">บันทึกการตั้งค่า</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== Modal: วาง JSON นำเข้าข้อสอบ ==================== -->
+  <div class="modal fade" id="importJsonModal" tabindex="-1">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h6 class="modal-title fw-bold"><i class="bi bi-filetype-json text-success me-1"></i> วาง JSON ข้อสอบเพื่อนำเข้าตรวจสอบ</h6>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div class="small text-muted mb-2">วางโค้ด JSON Array ที่ได้จาก Gemini / ChatGPT (รองรับทั้งคีย์ <code>choice_a..d</code> หรือ <code>options: [...]</code> และ <code>correct_answer</code> 1–4 หรือ ก–ง)</div>
+          <textarea id="txtImportJson" class="form-control font-monospace small" rows="10" placeholder='[ { "standard_code": "...", "question_text": "...", "choice_a": "...", "choice_b": "...", "choice_c": "...", "choice_d": "...", "correct_answer": "1", "solution_text": "..." } ]'></textarea>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">ยกเลิก</button>
+          <button type="button" class="btn btn-sm btn-success" onclick="importFromJsonText()">นำเข้าสู่รายการตรวจทาน</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+  const BLOOM_OPTIONS = [
+    '1. จำ (Remembering)',
+    '2. เข้าใจ (Understanding)',
+    '3. ประยุกต์ใช้ (Applying)',
+    '4. วิเคราะห์ (Analyzing)',
+    '5. ประเมินค่า (Evaluating)',
+    '6. สร้างสรรค์ (Creating)'
+  ];
+  const DIFF_OPTIONS = [
+    'ง่าย',
+    'ปานกลาง',
+    'ยาก',
+    'ท้าทาย (โอลิมปิก/แข่งขัน)'
+  ];
+
+  let CURRICULUM = [];
+  let SELECTED_IND_KEYS = new Set();
+  let DRAFTS = [];
+
+  /* ==================== Helper มาตรฐานเดียวกับ admin.html ==================== */
+  function normCourse(v) {
+    const s = String(v || '').trim();
+    if (s.includes('พื้นฐาน')) return 'พื้นฐาน';
+    if (s.includes('เพิ่มเติม')) return 'เพิ่มเติม';
+    return s;
+  }
+
+  function normGrade(v) {
+    let s = String(v || '').trim().split('/')[0].replace(/\s+/g, '');
+    if (/^(ม\.?4-6|ม\.?4-ม\.?6|4-6)$/i.test(s)) return 'ม.4-6';
+    s = s.replace(/^ม\.?/, 'ม.');
+    if (/^\d+$/.test(s)) s = 'ม.' + s;
+    return s;
+  }
+
+  function gradeMatches(itemGrade, selectedGrade) {
+    if (!selectedGrade || selectedGrade === 'ALL') return true;
+    if (!itemGrade) return true;
+    if (itemGrade === selectedGrade) return true;
+    if (itemGrade === 'ม.4-6' && ['ม.4', 'ม.5', 'ม.6'].includes(selectedGrade)) return true;
+    return false;
+  }
+
+  function escHtml(str) {
+    return String(str ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+  }
+
+  /* ==================== การเข้าสู่ระบบ Supabase ==================== */
+  document.addEventListener('DOMContentLoaded', async () => {
+    loadApiSettingsUI();
+    const { data: { session } } = await sb.auth.getSession();
+    applyAuthUI(session);
+    sb.auth.onAuthStateChange((_e, sess) => applyAuthUI(sess));
+  });
+
+  function applyAuthUI(session) {
+    const loginEl = document.getElementById('loginScreen');
+    const appEl = document.getElementById('mainApp');
+    if (session) {
+      loginEl.classList.add('hidden');
+      appEl.classList.remove('hidden');
+      document.getElementById('userEmailBadge').textContent = session.user.email;
+      loadCurriculum();
+    } else {
+      loginEl.classList.remove('hidden');
+      appEl.classList.add('hidden');
+    }
+  }
+
+  async function handleLogin(e) {
+    e.preventDefault();
+    const btn = document.getElementById('btnLogin');
+    const errEl = document.getElementById('loginErr');
+    btn.disabled = true; errEl.textContent = '';
+    const { error } = await sb.auth.signInWithPassword({
+      email: document.getElementById('loginEmail').value.trim(),
+      password: document.getElementById('loginPass').value
+    });
+    btn.disabled = false;
+    if (error) errEl.textContent = 'เข้าสู่ระบบไม่สำเร็จ: ' + error.message;
+  }
+
+  async function handleLogout() {
+    await sb.auth.signOut();
+  }
+
+  /* ==================== โหลดและเลือกตัวชี้วัดแบบ Multi-Select ==================== */
+  async function loadCurriculum() {
+    const box = document.getElementById('indicatorListBox');
+    box.innerHTML = '<div class="text-center text-muted small py-4"><span class="spinner-border spinner-border-sm me-2"></span>กำลังโหลดตัวชี้วัดจากฐานข้อมูล...</div>';
+    try {
+      const { data, error } = await sb.from('curriculum').select('*');
+      if (error) throw error;
+      CURRICULUM = (data || []).map((r, idx) => ({
+        key: `${normCourse(r.course_type)}||${normGrade(r.grade_level)}||${String(r.code || '').trim()}`,
+        courseType: normCourse(r.course_type),
+        grade: normGrade(r.grade_level),
+        group: String(r.standard_group || 'มาตรฐานและตัวชี้วัด').trim(),
+        code: String(r.code || '').trim(),
+        desc: String(r.description || '').trim(),
+        sortOrder: r.sort_order != null ? Number(r.sort_order) : idx
+      })).filter(c => c.code || c.desc)
+        .sort((a, b) => (a.sortOrder - b.sortOrder) || a.code.localeCompare(b.code, 'th', { numeric: true }));
+
+      renderIndicatorList();
+    } catch (err) {
+      box.innerHTML = `<div class="text-danger small p-3">โหลดตาราง curriculum ไม่สำเร็จ: ${escHtml(err.message)}</div>`;
+    }
+  }
+
+  function getFilteredIndicators() {
+    const course = document.getElementById('selCourseType').value;
+    const grade = document.getElementById('selGrade').value;
+    const kw = document.getElementById('txtSearchInd').value.trim().toLowerCase();
+
+    let list = CURRICULUM.filter(c => c.courseType === course && gradeMatches(c.grade, grade));
+    // กรณีวิชาพื้นฐานเก็บไว้ที่ ม.6 แต่ครูเลือก ม.4 หรือ ม.5 ให้แสดงรายการของวิชาพื้นฐานทั้งหมดพร้อมแจ้งเตือน
+    let fallbackNote = '';
+    if (list.length === 0 && course === 'พื้นฐาน' && grade !== 'ALL') {
+      list = CURRICULUM.filter(c => c.courseType === course);
+      if (list.length > 0) fallbackNote = `รายวิชาพื้นฐานในฐานข้อมูลจัดเก็บไว้ระดับชั้น ${list[0].grade} (แสดงตัวชี้วัดทั้งหมดของรายวิชาพื้นฐาน)`;
+    }
+
+    if (kw) {
+      list = list.filter(c =>
+        c.code.toLowerCase().includes(kw) ||
+        c.desc.toLowerCase().includes(kw) ||
+        c.group.toLowerCase().includes(kw)
+      );
+    }
+    return { list, fallbackNote };
+  }
+
+  function renderIndicatorList() {
+    const box = document.getElementById('indicatorListBox');
+    const { list, fallbackNote } = getFilteredIndicators();
+
+    if (list.length === 0) {
+      box.innerHTML = '<div class="text-center text-muted small py-4">ไม่พบตัวชี้วัด/ผลการเรียนรู้ตามเงื่อนไขที่เลือก</div>';
+      updateSelectedIndicatorCount();
+      return;
+    }
+
+    const groups = new Map();
+    list.forEach(item => {
+      if (!groups.has(item.group)) groups.set(item.group, []);
+      groups.get(item.group).push(item);
+    });
+
+    let html = fallbackNote ? `<div class="alert alert-warning py-1 px-2 small mb-2">${escHtml(fallbackNote)}</div>` : '';
+    groups.forEach((items, groupName) => {
+      html += `<div class="indicator-group-header">${escHtml(groupName)}</div>`;
+      items.forEach(it => {
+        const checked = SELECTED_IND_KEYS.has(it.key);
+        html += `
+          <label class="indicator-item ${checked ? 'selected' : ''}">
+            <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleIndicator('${encodeURIComponent(it.key)}', this.checked)">
+            <div>
+              <div class="ind-code">${escHtml(it.code)} <span class="badge bg-light text-secondary border ms-1">${escHtml(it.grade)}</span></div>
+              <div class="ind-desc">${escHtml(it.desc)}</div>
+            </div>
+          </label>
+        `;
+      });
+    });
+
+    box.innerHTML = html;
+    updateSelectedIndicatorCount();
+  }
+
+  function toggleIndicator(encodedKey, isChecked) {
+    const key = decodeURIComponent(encodedKey);
+    if (isChecked) SELECTED_IND_KEYS.add(key);
+    else SELECTED_IND_KEYS.delete(key);
+    renderIndicatorList();
+  }
+
+  function selectAllVisibleIndicators(selectAll) {
+    const { list } = getFilteredIndicators();
+    list.forEach(it => {
+      if (selectAll) SELECTED_IND_KEYS.add(it.key);
+      else SELECTED_IND_KEYS.delete(it.key);
+    });
+    renderIndicatorList();
+  }
+
+  function getSelectedIndicators() {
+    return CURRICULUM.filter(c => SELECTED_IND_KEYS.has(c.key));
+  }
+
+  function updateSelectedIndicatorCount() {
+    document.getElementById('badgeSelectedCount').textContent = `เลือก ${SELECTED_IND_KEYS.size} ข้อ`;
+  }
+
+  /* ==================== จัดการ Gemini API Key ==================== */
+  function loadApiSettingsUI() {
+    document.getElementById('inpApiKey').value = localStorage.getItem('es_gemini_api_key') || '';
+    document.getElementById('selGeminiModel').value = localStorage.getItem('es_gemini_model') || 'gemini-2.5-flash';
+  }
+  function saveApiKey() {
+    localStorage.setItem('es_gemini_api_key', document.getElementById('inpApiKey').value.trim());
+    localStorage.setItem('es_gemini_model', document.getElementById('selGeminiModel').value);
+    bootstrap.Modal.getInstance(document.getElementById('apiConfigModal')).hide();
+    showGenStatus('บันทึกการตั้งค่า Gemini API เรียบร้อยแล้ว', 'success');
+  }
+  function clearApiKey() {
+    localStorage.removeItem('es_gemini_api_key');
+    document.getElementById('inpApiKey').value = '';
+    showGenStatus('ลบ Gemini API Key ออกจากเบราว์เซอร์แล้ว', 'warning');
+  }
+
+  function showGenStatus(msg, type = 'info') {
+    const el = document.getElementById('genStatusBox');
+    el.className = `alert alert-${type} small mt-2 mb-0`;
+    el.innerHTML = msg;
+  }
+
+  /* ==================== สร้าง Prompt มาตรฐานหลักสูตรแกนกลางฯ 2560 ==================== */
+  function buildGenerationPrompt() {
+    const selected = getSelectedIndicators();
+    if (selected.length === 0) {
+      throw new Error('กรุณาติ๊กเลือกผลการเรียนรู้ / ตัวชี้วัดอย่างน้อย 1 ข้อก่อนสร้างข้อสอบ');
+    }
+
+    const courseType = document.getElementById('selCourseType').value;
+    const gradeSel = document.getElementById('selGrade').value;
+    const diffSel = document.getElementById('selDifficulty').value;
+    const bloomSel = document.getElementById('selBloom').value;
+    const count = Math.max(1, Math.min(30, parseInt(document.getElementById('inpCount').value, 10) || 5));
+    const extraNote = document.getElementById('txtExtraNote').value.trim();
+
+    const indLines = selected.map((c, i) =>
+      `${i + 1}. รหัส: "${c.code}" | ระดับชั้น: "${c.grade}" | รายละเอียด: ${c.desc}`
+    ).join('\n');
+
+    const diffInstruction = diffSel === 'คละระดับ'
+      ? 'คละระดับความยากตามสัดส่วน ง่าย ~30%, ปานกลาง ~50%, ยาก ~20% (ใช้ค่าได้เฉพาะ: "ง่าย", "ปานกลาง", "ยาก")'
+      : `กำหนด difficulty_level ทุกข้อเป็น "${diffSel}"`;
+
+    const bloomInstruction = bloomSel === 'คละตามความเหมาะสม'
+      ? `เลือก bloom_level ให้สอดคล้องกับพฤติกรรมของตัวชี้วัด จากรายการนี้เท่านั้น: ${BLOOM_OPTIONS.map(x => `"${x}"`).join(', ')}`
+      : `กำหนด bloom_level ทุกข้อเป็น "${bloomSel}"`;
+
+    return `คุณคือผู้เชี่ยวชาญการออกข้อสอบวิชาโลก ดาราศาสตร์ และอวกาศ ตามหลักสูตรแกนกลางการศึกษาขั้นพื้นฐาน พ.ศ. 2551 (ฉบับปรับปรุง พ.ศ. 2560)
+
+จงสร้างข้อสอบชนิด "ปรนัย 4 ตัวเลือก" จำนวน ${count} ข้อ ตามเงื่อนไขต่อไปนี้:
+- ประเภทวิชา: ${courseType}
+- ระดับชั้นที่เน้น: ${gradeSel === 'ALL' ? 'ตามระดับชั้นของแต่ละตัวชี้วัด' : gradeSel}
+- ${diffInstruction}
+- ${bloomInstruction}
+- กระจายข้อสอบให้ครอบคลุมผลการเรียนรู้/ตัวชี้วัดที่เลือกต่อไปนี้อย่างสมดุล:
+${indLines}
+${extraNote ? `- คำแนะนำเพิ่มเติมจากครูผู้สอน: ${extraNote}` : ''}
+
+ข้อกำหนดคุณภาพข้อสอบ:
+1. เนื้อหาถูกต้องแม่นยำตามหลักวิชาการโลก ดาราศาสตร์ และอวกาศ
+2. ตัวเลือกทั้ง 4 ข้อ (choice_a, choice_b, choice_c, choice_d) ต้องมีความยาวและโครงสร้างภาษาใกล้เคียงกัน ตัวลวงสมเหตุสมผล ห้ามใช้คำว่า "ถูกทุกข้อ" หรือ "ผิดทุกข้อ"
+3. หากมีสมการ สูตรเคมี หรือสัญกรณ์วิทยาศาสตร์ ให้เขียนด้วย LaTeX ครอบด้วย $...$ (เช่น $6.67 \\times 10^{-11}$)
+4. คำอธิบายเฉลย (solution_text) ต้องอธิบายเหตุผลทางวิทยาศาสตร์อย่างชัดเจนและกระชับ
+5. ค่า correct_answer ต้องเป็นสตริงเลข "1", "2", "3", หรือ "4" เท่านั้น (1=ก/choice_a, 2=ข/choice_b, 3=ค/choice_c, 4=ง/choice_d)
+
+ตอบกลับเป็น JSON Array เท่านั้น ห้ามมีข้อความอื่นนอก JSON โดยมีโครงสร้างดังนี้:
+[
+  {
+    "course_type": "${courseType}",
+    "grade_level": "ม.4",
+    "standard_code": "คัดลอกรหัสตัวชี้วัดตรงตามรายการด้านบน",
+    "indicator_text": "รายละเอียดตัวชี้วัด",
+    "bloom_level": "2. เข้าใจ (Understanding)",
+    "difficulty_level": "ปานกลาง",
+    "question_text": "ข้อความโจทย์คำถาม",
+    "choice_a": "ตัวเลือกที่ 1",
+    "choice_b": "ตัวเลือกที่ 2",
+    "choice_c": "ตัวเลือกที่ 3",
+    "choice_d": "ตัวเลือกที่ 4",
+    "correct_answer": "1",
+    "solution_text": "คำอธิบายเฉลยอย่างชัดเจน"
+  }
+]`;
+  }
+
+  /* ==================== สร้างข้อสอบผ่าน Gemini API ==================== */
+  async function generateWithGemini() {
+    let prompt;
+    try {
+      prompt = buildGenerationPrompt();
+    } catch (e) {
+      alert(e.message);
+      return;
+    }
+
+    const apiKey = (localStorage.getItem('es_gemini_api_key') || '').trim();
+    const model = localStorage.getItem('es_gemini_model') || 'gemini-2.5-flash';
+    if (!apiKey) {
+      new bootstrap.Modal(document.getElementById('apiConfigModal')).show();
+      showGenStatus('กรุณากรอก Gemini API Key ก่อนใช้งาน (หรือใช้ปุ่ม "คัดลอก Prompt" เพื่อนำไปสร้างข้อสอบโดยไม่ใช้ API Key)', 'warning');
+      return;
+    }
+
+    const btn = document.getElementById('btnGenerateAI');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>กำลังสร้างข้อสอบด้วย Gemini AI...';
+    showGenStatus('<span class="spinner-border spinner-border-sm me-2"></span>กำลังสื่อสารกับ Gemini AI เพื่อสร้างข้อสอบตามตัวชี้วัดที่เลือก...', 'info');
+
+    try {
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: {
+            temperature: 0.7,
+            responseMimeType: 'application/json'
+          }
+        })
+      });
+
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data?.error?.message || `HTTP ${res.status}`);
+      }
+
+      const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+      const addedCount = parseAndAppendQuestions(rawText);
+      showGenStatus(`<i class="bi bi-check-circle-fill me-1"></i>สร้างข้อสอบสำเร็จจำนวน <strong>${addedCount}</strong> ข้อ กรุณาตรวจสอบด้านขวาก่อนกดบันทึกลงคลังข้อสอบ`, 'success');
+    } catch (err) {
+      showGenStatus(`<i class="bi bi-exclamation-triangle-fill me-1"></i>เกิดข้อผิดพลาด: ${escHtml(err.message)}`, 'danger');
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = '<i class="bi bi-stars me-1"></i> สร้างข้อสอบอัตโนมัติด้วย AI (Gemini)';
+    }
+  }
+
+  /* ==================== โหมดคัดลอก Prompt / นำเข้า JSON ==================== */
+  async function copyPromptForExternalAI() {
+    try {
+      const prompt = buildGenerationPrompt();
+      await navigator.clipboard.writeText(prompt);
+      showGenStatus('<i class="bi bi-clipboard-check me-1"></i>คัดลอก Prompt สำเร็จรูปแล้ว! นำไปวางใน AI ที่ใช้งาน แล้วคัดลอก JSON กลับมาวางที่ปุ่ม <strong>"วาง JSON นำเข้า"</strong>', 'success');
+    } catch (e) {
+      alert(e.message);
+    }
+  }
+
+  function importFromJsonText() {
+    const raw = document.getElementById('txtImportJson').value.trim();
+    if (!raw) return;
+    try {
+      const added = parseAndAppendQuestions(raw);
+      bootstrap.Modal.getInstance(document.getElementById('importJsonModal')).hide();
+      document.getElementById('txtImportJson').value = '';
+      showGenStatus(`นำเข้าข้อสอบจาก JSON สำเร็จ ${added} ข้อ`, 'success');
+    } catch (e) {
+      alert('รูปแบบ JSON ไม่ถูกต้อง: ' + e.message);
+    }
+  }
+
+  function normalizeAnswerNumber(rawAns, ansIdx) {
+    if (ansIdx != null && ansIdx >= 0 && ansIdx <= 3) return String(Number(ansIdx) + 1);
+    const s = String(rawAns || '').trim().toUpperCase();
+    const map = { '1': '1', '2': '2', '3': '3', '4': '4', 'ก': '1', 'ข': '2', 'ค': '3', 'ง': '4', 'A': '1', 'B': '2', 'C': '3', 'D': '4' };
+    return map[s] || '1';
+  }
+
+  function normalizeBloom(val) {
+    const s = String(val || '').trim();
+    const exact = BLOOM_OPTIONS.find(b => b === s || b.includes(s));
+    return exact || '2. เข้าใจ (Understanding)';
+  }
+
+  function normalizeDifficulty(val) {
+    const s = String(val || '').trim();
+    if (s === 'กลาง') return 'ปานกลาง';
+    const exact = DIFF_OPTIONS.find(d => d === s || d.includes(s));
+    return exact || 'ปานกลาง';
+  }
+
+  function parseAndAppendQuestions(rawText) {
+    let cleaned = rawText.trim();
+    const fence = cleaned.match(/```(?:json)?\s*([\s\S]*?)```/i);
+    if (fence) cleaned = fence[1].trim();
+    const firstBracket = cleaned.indexOf('[');
+    const lastBracket = cleaned.lastIndexOf(']');
+    if (firstBracket !== -1 && lastBracket !== -1) {
+      cleaned = cleaned.slice(firstBracket, lastBracket + 1);
+    }
+
+    const arr = JSON.parse(cleaned);
+    if (!Array.isArray(arr) || arr.length === 0) throw new Error('ไม่พบรายการข้อสอบใน JSON Array');
+
+    const fallbackCourse = document.getElementById('selCourseType').value;
+    const fallbackGrade = document.getElementById('selGrade').value === 'ALL' ? 'ม.4' : document.getElementById('selGrade').value;
+    const selectedInds = getSelectedIndicators();
+
+    arr.forEach((item, idx) => {
+      const code = String(item.standard_code || item.indicator || (selectedInds[idx % Math.max(1, selectedInds.length)]?.code) || '').trim();
+      const matchedInd = CURRICULUM.find(c => c.code === code) || selectedInds[idx % Math.max(1, selectedInds.length)];
+      const opts = Array.isArray(item.options) ? item.options : [];
+
+      DRAFTS.push({
+        uid: 'd_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+        selected: true,
+        course_type: normCourse(item.course_type || matchedInd?.courseType || fallbackCourse),
+        grade_level: normGrade(item.grade_level || item.grade || matchedInd?.grade || fallbackGrade),
+        standard_code: code || matchedInd?.code || '',
+        indicator_text: String(item.indicator_text || matchedInd?.desc || '').trim(),
+        bloom_level: normalizeBloom(item.bloom_level),
+        question_type: 'ปรนัย 4 ตัวเลือก',
+        difficulty_level: normalizeDifficulty(item.difficulty_level || item.difficulty),
+        question_text: String(item.question_text || item.question || '').trim(),
+        choice_a: String(item.choice_a ?? opts[0] ?? '').trim(),
+        choice_b: String(item.choice_b ?? opts[1] ?? '').trim(),
+        choice_c: String(item.choice_c ?? opts[2] ?? '').trim(),
+        choice_d: String(item.choice_d ?? opts[3] ?? '').trim(),
+        correct_answer: normalizeAnswerNumber(item.correct_answer || item.answer, item.answer_index),
+        solution_text: String(item.solution_text || item.explanation || '').trim()
+      });
+    });
+
+    renderDrafts();
+    return arr.length;
+  }
+
+  /* ==================== แสดงผลและแก้ไขรายการข้อสอบร่าง ==================== */
+  function addBlankDraftQuestion() {
+    const selectedInds = getSelectedIndicators();
+    const ind = selectedInds[0];
+    DRAFTS.push({
+      uid: 'd_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+      selected: true,
+      course_type: document.getElementById('selCourseType').value,
+      grade_level: ind?.grade || (document.getElementById('selGrade').value === 'ALL' ? 'ม.4' : document.getElementById('selGrade').value),
+      standard_code: ind?.code || '',
+      indicator_text: ind?.desc || '',
+      bloom_level: '2. เข้าใจ (Understanding)',
+      question_type: 'ปรนัย 4 ตัวเลือก',
+      difficulty_level: document.getElementById('selDifficulty').value === 'คละระดับ' ? 'ปานกลาง' : document.getElementById('selDifficulty').value,
+      question_text: '',
+      choice_a: '', choice_b: '', choice_c: '', choice_d: '',
+      correct_answer: '1',
+      solution_text: ''
+    });
+    renderDrafts();
+  }
+
+  function renderDrafts() {
+    const container = document.getElementById('draftContainer');
+    const saveBar = document.getElementById('stickySaveBar');
+    document.getElementById('badgeDraftTotal').textContent = `${DRAFTS.length} ข้อ`;
+
+    if (DRAFTS.length === 0) {
+      saveBar.classList.add('hidden');
+      container.innerHTML = `
+        <div class="text-center py-5 text-muted">
+          <i class="bi bi-journal-plus display-5 d-block mb-2 text-secondary opacity-50"></i>
+          <div class="fw-semibold mb-1">ยังไม่มีข้อสอบในรายการตรวจทาน</div>
+          <div class="small">เลือกประเภทวิชา ระดับชั้น ผลการเรียนรู้/ตัวชี้วัด และจำนวนข้อทางด้านซ้าย แล้วกดสร้างข้อสอบ</div>
+        </div>`;
+      return;
+    }
+
+    saveBar.classList.remove('hidden');
+    container.innerHTML = DRAFTS.map((q, idx) => `
+      <div class="q-draft-card ${q.selected ? 'selected-card' : 'deselected-card'}" id="card_${q.uid}">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2 pb-2 border-bottom">
+          <div class="d-flex align-items-center gap-2">
+            <input type="checkbox" class="form-check-input mt-0" ${q.selected ? 'checked' : ''} onchange="updateDraftField(${idx}, 'selected', this.checked)">
+            <span class="badge bg-primary">ข้อที่ ${idx + 1}</span>
+            <span class="badge bg-light text-dark border">${escHtml(q.course_type)} • ${escHtml(q.grade_level)}</span>
+            <span class="badge bg-info-subtle text-dark border">${escHtml(q.standard_code || 'ไม่ระบุตัวชี้วัด')}</span>
+          </div>
+          <div class="d-flex align-items-center gap-1">
+            <select class="form-select form-select-sm" style="width:auto;" onchange="updateDraftField(${idx}, 'difficulty_level', this.value)">
+              ${DIFF_OPTIONS.map(d => `<option value="${escHtml(d)}" ${q.difficulty_level === d ? 'selected' : ''}>${escHtml(d)}</option>`).join('')}
+            </select>
+            <select class="form-select form-select-sm" style="width:auto;max-width:170px;" onchange="updateDraftField(${idx}, 'bloom_level', this.value)">
+              ${BLOOM_OPTIONS.map(b => `<option value="${escHtml(b)}" ${q.bloom_level === b ? 'selected' : ''}>${escHtml(b)}</option>`).join('')}
+            </select>
+            <button type="button" class="btn btn-sm btn-outline-danger" onclick="removeDraft(${idx})" title="ลบข้อนี้"><i class="bi bi-trash"></i></button>
+          </div>
+        </div>
+
+        <div class="mb-2">
+          <label class="form-label small fw-semibold mb-1">คำถาม (รองรับ LaTeX เช่น <code>$F = G\\frac{m_1 m_2}{r^2}$</code>)</label>
+          <textarea class="form-control form-control-sm" rows="2" onchange="updateDraftField(${idx}, 'question_text', this.value, true)">${escHtml(q.question_text)}</textarea>
+          ${q.question_text.includes('$') ? `<div class="math-preview-box">${escHtml(q.question_text)}</div>` : ''}
+        </div>
+
+        <div class="mb-2">
+          <div class="small fw-semibold mb-1 text-muted">ตัวเลือก 1–4 <span class="fw-normal">(คลิกที่เลขหน้าตัวเลือกเพื่อกำหนดเฉลยที่ถูกต้อง)</span></div>
+          ${['a', 'b', 'c', 'd'].map((ch, cIdx) => {
+            const num = String(cIdx + 1);
+            const isAns = q.correct_answer === num;
+            return `
+              <div class="choice-row">
+                <button type="button" class="choice-badge ${isAns ? 'is-correct' : ''}" onclick="updateDraftField(${idx}, 'correct_answer', '${num}', true)" title="คลิกเพื่อตั้งเป็นคำตอบที่ถูกต้อง">${num}</button>
+                <input type="text" class="form-control form-control-sm ${isAns ? 'border-success bg-success-subtle' : ''}" value="${escHtml(q['choice_' + ch])}" placeholder="ตัวเลือกที่ ${num}" onchange="updateDraftField(${idx}, 'choice_${ch}', this.value)">
+              </div>
+            `;
+          }).join('')}
+        </div>
+
+        <div>
+          <label class="form-label small fw-semibold mb-1">คำอธิบายเฉลย (เฉลยข้อ ${escHtml(q.correct_answer)})</label>
+          <textarea class="form-control form-control-sm" rows="2" onchange="updateDraftField(${idx}, 'solution_text', this.value)">${escHtml(q.solution_text)}</textarea>
+        </div>
+      </div>
+    `).join('');
+
+    updateSaveCount();
+    if (window.MathJax && window.MathJax.typesetPromise) {
+      window.MathJax.typesetPromise([container]).catch(() => {});
+    }
+  }
+
+  function updateDraftField(idx, field, val, rerender = false) {
+    if (!DRAFTS[idx]) return;
+    DRAFTS[idx][field] = val;
+    if (field === 'selected') {
+      const card = document.getElementById('card_' + DRAFTS[idx].uid);
+      if (card) {
+        card.classList.toggle('selected-card', !!val);
+        card.classList.toggle('deselected-card', !val);
+      }
+      updateSaveCount();
+    } else if (rerender) {
+      renderDrafts();
+    }
+  }
+
+  function removeDraft(idx) {
+    DRAFTS.splice(idx, 1);
+    renderDrafts();
+  }
+
+  function toggleSelectAllDrafts(flag) {
+    DRAFTS.forEach(d => d.selected = flag);
+    renderDrafts();
+  }
+
+  function clearAllDrafts() {
+    if (DRAFTS.length > 0 && !confirm('ต้องการล้างรายการข้อสอบร่างทั้งหมดใช่หรือไม่?')) return;
+    DRAFTS = [];
+    renderDrafts();
+  }
+
+  function updateSaveCount() {
+    const cnt = DRAFTS.filter(d => d.selected).length;
+    document.getElementById('saveSelectedCount').textContent = cnt;
+    document.getElementById('btnSaveToBank').disabled = cnt === 0;
+  }
+
+  /* ==================== บันทึกลงตาราง questions ใน Supabase ==================== */
+  async function saveSelectedToSupabase() {
+    const targets = DRAFTS.filter(d => d.selected);
+    if (targets.length === 0) return;
+
+    const invalid = targets.findIndex(q => !q.question_text.trim() || !q.choice_a.trim() || !q.choice_b.trim() || !q.choice_c.trim() || !q.choice_d.trim());
+    if (invalid !== -1) {
+      alert(`ข้อสอบที่เลือกข้อที่ ${invalid + 1} ยังกรอกโจทย์หรือตัวเลือกไม่ครบ กรุณาตรวจสอบก่อนบันทึก`);
+      return;
+    }
+
+    const btn = document.getElementById('btnSaveToBank');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>กำลังบันทึกลงคลังข้อสอบ...';
+
+    try {
+      const now = new Date();
+      const pad = n => String(n).padStart(2, '0');
+      const stamp = `${String(now.getFullYear()).slice(-2)}${pad(now.getMonth() + 1)}${pad(now.getDate())}-${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
+      const isoNow = now.toISOString();
+
+      const rows = targets.map((q, i) => ({
+        question_id: `ES-${stamp}-${pad(i + 1)}`,
+        course_type: q.course_type,
+        grade_level: q.grade_level,
+        standard_code: q.standard_code,
+        indicator_text: q.indicator_text,
+        bloom_level: q.bloom_level,
+        question_type: 'ปรนัย 4 ตัวเลือก',
+        difficulty_level: q.difficulty_level,
+        question_text: q.question_text.trim(),
+        question_img: '',
+        choice_a: q.choice_a.trim(),
+        choice_a_img: '',
+        choice_b: q.choice_b.trim(),
+        choice_b_img: '',
+        choice_c: q.choice_c.trim(),
+        choice_c_img: '',
+        choice_d: q.choice_d.trim(),
+        choice_d_img: '',
+        choice_e: '',
+        choice_e_img: '',
+        correct_answer: String(q.correct_answer || '1'),
+        solution_text: q.solution_text.trim(),
+        p_value: null,
+        r_value: null,
+        status: 'Active',
+        updated_at: isoNow
+      }));
+
+      const { error } = await sb.from('questions').insert(rows);
+      if (error) throw error;
+
+      // นำข้อที่บันทึกแล้วออกจากรายการร่าง
+      DRAFTS = DRAFTS.filter(d => !d.selected);
+      renderDrafts();
+      showGenStatus(`<i class="bi bi-cloud-check-fill me-1"></i>บันทึกข้อสอบจำนวน <strong>${rows.length}</strong> ข้อ เข้าสู่คลังข้อสอบเรียบร้อยแล้ว!`, 'success');
+      alert(`บันทึกข้อสอบจำนวน ${rows.length} ข้อ เข้าสู่คลังข้อสอบ (Supabase) เรียบร้อยแล้ว`);
+    } catch (err) {
+      alert('บันทึกข้อสอบไม่สำเร็จ: ' + err.message);
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = '<i class="bi bi-cloud-arrow-up-fill me-1"></i> บันทึกข้อสอบที่เลือกลงคลังข้อสอบ';
+      updateSaveCount();
+    }
+  }
+
+  function exportDraftsJSON() {
+    if (DRAFTS.length === 0) return;
+    const blob = new Blob([JSON.stringify(DRAFTS, null, 2)], { type: 'application/json;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `earth-space-questions-${Date.now()}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+</script>
+</body>
+</html>
