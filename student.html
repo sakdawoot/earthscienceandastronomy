@@ -888,6 +888,273 @@
       color: #fff;
       cursor: not-allowed;
     }
+
+    /* ==================== ข้อสอบ ถูก-ผิด / จับคู่ / เรียงลำดับเหตุการณ์ ==================== */
+    .qtype-badge {
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 0.35rem 0.7rem;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+    }
+    .qtype-badge-mcq { background: #EFF6FF; color: #1D4ED8; border: 1px solid #BFDBFE; }
+    .qtype-badge-tf { background: #ECFDF5; color: #047857; border: 1px solid #A7F3D0; }
+    .qtype-badge-match { background: #FFFBEB; color: #B45309; border: 1px solid #FDE68A; }
+    .qtype-badge-order { background: #F5F3FF; color: #6D28D9; border: 1px solid #DDD6FE; }
+
+    .q-nav-btn.partial {
+      background: #E0F2FE;
+      border-color: #7DD3FC;
+      color: #0369A1;
+    }
+
+    /* 1. ข้อสอบถูก-ผิด (True / False) */
+    .tf-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 1rem;
+    }
+    @media (max-width: 576px) {
+      .tf-grid { grid-template-columns: 1fr; }
+    }
+    .tf-card {
+      border: 2px solid #E2E8F0;
+      border-radius: 16px;
+      padding: 1.35rem 1.15rem;
+      background: #FFFFFF;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.85rem;
+      font-size: calc(var(--exam-choice-size) + 2px);
+      font-weight: 700;
+      color: #334155;
+      transition: all 0.15s ease;
+      text-align: center;
+    }
+    .tf-card:hover {
+      border-color: #93C5FD;
+      background: #F8FAFC;
+      transform: translateY(-1px);
+    }
+    .tf-card .tf-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.35rem;
+      background: #F1F5F9;
+      color: #64748B;
+      flex-shrink: 0;
+    }
+    .tf-card.tf-true.selected {
+      border-color: #16A34A;
+      background: #F0FDF4;
+      color: #15803D;
+      box-shadow: 0 6px 16px -6px rgba(22, 163, 74, 0.35);
+    }
+    .tf-card.tf-true.selected .tf-icon { background: #16A34A; color: #FFFFFF; }
+    .tf-card.tf-false.selected {
+      border-color: #DC2626;
+      background: #FEF2F2;
+      color: #B91C1C;
+      box-shadow: 0 6px 16px -6px rgba(220, 38, 38, 0.35);
+    }
+    .tf-card.tf-false.selected .tf-icon { background: #DC2626; color: #FFFFFF; }
+
+    /* 2. ข้อสอบจับคู่ (Matching) */
+    .matching-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-bottom: 0.85rem;
+      padding: 0.6rem 0.9rem;
+      border-radius: 11px;
+      background: #FFFBEB;
+      border: 1px solid #FDE68A;
+      font-size: 13.5px;
+      color: #92400E;
+    }
+    .matching-board {
+      display: grid;
+      grid-template-columns: 1.25fr 0.95fr;
+      gap: 1rem;
+      align-items: start;
+    }
+    @media (max-width: 768px) {
+      .matching-board { grid-template-columns: 1fr; }
+    }
+    .match-row {
+      border: 1.5px solid #E2E8F0;
+      border-radius: 13px;
+      padding: 0.85rem 0.95rem;
+      margin-bottom: 0.7rem;
+      background: #FFFFFF;
+      transition: all 0.14s ease;
+      cursor: pointer;
+    }
+    .match-row:hover { border-color: #93C5FD; }
+    .match-row.active-target {
+      border-color: #2563EB;
+      background: #EFF6FF;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+    }
+    .match-row.matched { border-color: #86EFAC; background: #F0FDF4; }
+    .match-row.active-target.matched { border-color: #2563EB; background: #EFF6FF; }
+    .match-left-header {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.65rem;
+      font-size: var(--exam-choice-size);
+      margin-bottom: 0.6rem;
+    }
+    .match-num-badge {
+      min-width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: #1E293B;
+      color: #FFFFFF;
+      font-size: 13.5px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .match-control-row { display: flex; align-items: center; gap: 0.45rem; }
+    .match-select { font-size: 14.5px; border-radius: 9px; border-color: #CBD5E1; }
+    .match-bank-card {
+      background: #F8FAFC;
+      border: 1px solid #E2E8F0;
+      border-radius: 14px;
+      padding: 0.9rem;
+    }
+    .match-bank-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #334155;
+      margin-bottom: 0.65rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .match-bank-item {
+      border: 1.5px solid #E2E8F0;
+      border-radius: 10px;
+      padding: 0.6rem 0.75rem;
+      margin-bottom: 0.5rem;
+      background: #FFFFFF;
+      cursor: pointer;
+      display: flex;
+      align-items: flex-start;
+      gap: 0.6rem;
+      font-size: calc(var(--exam-choice-size) - 0.5px);
+      transition: all 0.12s ease;
+    }
+    .match-bank-item:last-child { margin-bottom: 0; }
+    .match-bank-item:hover { border-color: #2563EB; background: #EFF6FF; }
+    .match-bank-item.used { background: #F1F5F9; border-color: #CBD5E1; color: #475569; }
+    .match-letter-badge {
+      min-width: 26px;
+      height: 26px;
+      border-radius: 7px;
+      background: #FEF3C7;
+      color: #92400E;
+      border: 1px solid #FCD34D;
+      font-weight: 700;
+      font-size: 13.5px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .match-bank-item.used .match-letter-badge {
+      background: #DCFCE7;
+      color: #166534;
+      border-color: #86EFAC;
+    }
+
+    /* 3. ข้อสอบเรียงลำดับเหตุการณ์ (Ordering) */
+    .order-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-bottom: 0.85rem;
+      padding: 0.65rem 0.9rem;
+      border-radius: 11px;
+      background: #F5F3FF;
+      border: 1px solid #DDD6FE;
+      font-size: 13.5px;
+      color: #5B21B6;
+    }
+    .order-item {
+      border: 1.5px solid #E2E8F0;
+      border-radius: 13px;
+      padding: 0.8rem 0.95rem;
+      margin-bottom: 0.65rem;
+      background: #FFFFFF;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      font-size: var(--exam-choice-size);
+      transition: all 0.14s ease;
+      cursor: grab;
+    }
+    .order-item:active { cursor: grabbing; }
+    .order-item.confirmed { border-color: #C4B5FD; background: #FAF5FF; }
+    .order-item.dragging { opacity: 0.45; border-style: dashed; border-color: #7C3AED; }
+    .order-item.drag-over {
+      border-color: #2563EB;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.18);
+      transform: scale(1.01);
+    }
+    .order-drag-handle { color: #94A3B8; font-size: 1.15rem; flex-shrink: 0; cursor: grab; }
+    .order-rank-badge {
+      min-width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: #6D28D9;
+      color: #FFFFFF;
+      font-weight: 700;
+      font-size: 15px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .order-controls { display: flex; align-items: center; gap: 0.3rem; flex-shrink: 0; }
+    .order-rank-select { width: 66px; font-size: 13px; font-weight: 600; padding: 0.25rem 0.4rem; border-radius: 8px; }
+    .order-move-btn {
+      width: 32px;
+      height: 32px;
+      padding: 0;
+      border-radius: 8px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .order-footer-bar {
+      margin-top: 0.85rem;
+      padding: 0.75rem 0.95rem;
+      border-radius: 12px;
+      border: 1px solid #E2E8F0;
+      background: #F8FAFC;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.65rem;
+    }
+    .order-footer-bar.is-saved { background: #F0FDF4; border-color: #BBF7D0; }
   </style>
 </head>
 <body>
@@ -1091,8 +1358,9 @@
           </div>
 
           <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
-            <div class="d-flex align-items-center gap-2">
+            <div class="d-flex align-items-center gap-2 flex-wrap">
               <span class="badge bg-primary fs-6 px-3 py-2 rounded-3" id="qNumberBadge">ข้อที่ 1 / 10</span>
+              <span class="qtype-badge qtype-badge-mcq" id="qTypeBadge"><i class="bi bi-ui-radios"></i> ปรนัย</span>
               <span class="badge bg-light text-secondary border" id="qCodeBadge">-</span>
             </div>
             <div class="d-flex align-items-center gap-1">
@@ -1139,6 +1407,7 @@
 
           <div class="d-flex flex-wrap gap-2 small text-muted border-top pt-2 mb-3">
             <span><span class="badge bg-success bg-opacity-25 text-success border border-success">เขียว</span> ตอบแล้ว</span>
+            <span><span class="badge bg-info bg-opacity-25 text-primary border border-info">ฟ้า</span> ทำบางส่วน</span>
             <span><span class="badge bg-light text-dark border">ขาว</span> ยังไม่ตอบ</span>
             <span><span class="badge bg-warning text-dark">จุดส้ม</span> ทบทวน</span>
           </div>
@@ -2194,6 +2463,484 @@
     return a;
   }
 
+  /* ==================== ตัวจัดการข้อสอบครบทั้ง 4 รูปแบบ (ปรนัย / ถูก-ผิด / จับคู่ / เรียงลำดับเหตุการณ์) ==================== */
+  const THAI_RIGHT_LABELS = ['ก', 'ข', 'ค', 'ง', 'จ', 'ฉ', 'ช', 'ซ', 'ฌ', 'ญ', 'ฎ', 'ฏ', 'ฐ', 'ฑ', 'ฒ', 'ณ', 'ด', 'ต', 'ถ', 'ท'];
+  let ACTIVE_MATCH_LEFT = {};
+  let ORDER_DRAG_SRC = null;
+
+  function markInteractiveWidgetUse() {
+    LAST_CALC_INTERACTION_MS = Date.now();
+  }
+
+  function parseQuestionDataObj(q) {
+    if (!q || q.question_data == null) return {};
+    if (typeof q.question_data === 'object') return q.question_data;
+    if (typeof q.question_data === 'string' && q.question_data.trim()) {
+      try {
+        const parsed = JSON.parse(q.question_data);
+        return (parsed && typeof parsed === 'object') ? parsed : {};
+      } catch (_) {
+        return {};
+      }
+    }
+    return {};
+  }
+
+  function normalizeTFAnswerCanonical(val) {
+    const s = String(val == null ? '' : val).trim().toLowerCase();
+    if (!s) return '';
+    if (['ผิด', 'false', 'f', '2', 'ข', 'ข.', 'b', '0', 'เท็จ', 'ไม่ถูกต้อง', 'ไม่ใช่'].includes(s)) return 'ผิด';
+    if (['ถูก', 'true', 't', '1', 'ก', 'ก.', 'a', 'จริง', 'ถูกต้อง', 'ใช่'].includes(s)) return 'ถูก';
+    return '';
+  }
+
+  function detectQuestionKind(q) {
+    const raw = String(q?.question_type || '').trim();
+    const low = raw.toLowerCase();
+    const qd = parseQuestionDataObj(q);
+
+    if (raw.includes('เรียง') || low.includes('order') || low.includes('sequenc') || Array.isArray(qd.order_items)) {
+      return 'ORDERING';
+    }
+    if (raw.includes('จับคู่') || low.includes('match') || Array.isArray(qd.match_left) || Array.isArray(qd.pairs)) {
+      return 'MATCHING';
+    }
+    if (raw.includes('ถูก') || raw.includes('จริง') || low.includes('true') || low.includes('t/f') || low === 'tf' || low.includes('boolean')) {
+      return 'TRUE_FALSE';
+    }
+    const noCDE = !String(q?.choice_c || '').trim() && !String(q?.choice_d || '').trim() && !String(q?.choice_e || '').trim();
+    const cA = String(q?.choice_a || '').trim().toLowerCase();
+    const cB = String(q?.choice_b || '').trim().toLowerCase();
+    if (noCDE && ((cA === 'ถูก' && cB === 'ผิด') || (cA === 'true' && cB === 'false') || (cA === 'จริง' && cB === 'เท็จ'))) {
+      return 'TRUE_FALSE';
+    }
+    return 'MCQ';
+  }
+
+  function getQuestionTypeMeta(kind, q) {
+    if (kind === 'TRUE_FALSE') return { label: 'ถูก / ผิด', cls: 'qtype-badge-tf', icon: 'bi-check2-square' };
+    if (kind === 'MATCHING') return { label: 'จับคู่', cls: 'qtype-badge-match', icon: 'bi-diagram-2' };
+    if (kind === 'ORDERING') return { label: 'เรียงลำดับเหตุการณ์', cls: 'qtype-badge-order', icon: 'bi-list-ol' };
+    return { label: q?.question_type || 'ปรนัย', cls: 'qtype-badge-mcq', icon: 'bi-ui-radios' };
+  }
+
+  function normalizeMatchLabel(raw, maxLen) {
+    const cap = Math.max(1, Math.min(THAI_RIGHT_LABELS.length, maxLen || THAI_RIGHT_LABELS.length));
+    const s = String(raw == null ? '' : raw).trim().replace(/\.$/, '');
+    if (!s) return '';
+    const tIdx = THAI_RIGHT_LABELS.indexOf(s);
+    if (tIdx >= 0 && tIdx < cap) return THAI_RIGHT_LABELS[tIdx];
+    const up = s.toUpperCase();
+    if (/^[A-T]$/.test(up)) {
+      const eIdx = up.charCodeAt(0) - 65;
+      if (eIdx >= 0 && eIdx < cap) return THAI_RIGHT_LABELS[eIdx];
+    }
+    if (/^\d+$/.test(s)) {
+      const nIdx = parseInt(s, 10) - 1;
+      if (nIdx >= 0 && nIdx < cap) return THAI_RIGHT_LABELS[nIdx];
+    }
+    return '';
+  }
+
+  function formatMatchingAnswerString(mapObj, leftItems) {
+    if (!mapObj || !Array.isArray(leftItems)) return '';
+    return leftItems
+      .map(l => mapObj[l.key] ? `${l.key}-${mapObj[l.key]}` : '')
+      .filter(Boolean)
+      .join(', ');
+  }
+
+  function formatOrderAnswerString(orderArr) {
+    return (orderArr || [])
+      .map(num => THAI_RIGHT_LABELS[Math.max(0, Math.min(THAI_RIGHT_LABELS.length - 1, Number(num) - 1))])
+      .join(' → ');
+  }
+
+  function splitPairOutsideMath(str) {
+    const s = String(str || '').trim();
+    if (!s) return null;
+    const delims = ['|||', '::', '->', '=>', '↔', '⇔', '|', ' = '];
+    for (const d of delims) {
+      let inMath = false;
+      for (let i = 0; i <= s.length - d.length; i++) {
+        if (s[i] === '$') inMath = !inMath;
+        if (!inMath && s.slice(i, i + d.length) === d) {
+          const left = s.slice(0, i).trim();
+          const right = s.slice(i + d.length).trim();
+          if (left && right) return [left, right];
+        }
+      }
+    }
+    return null;
+  }
+
+  function parseMatchingCorrectMap(rawAns, leftCount, rightCount) {
+    const map = {};
+    if (!rawAns) return map;
+    if (Array.isArray(rawAns)) {
+      rawAns.forEach((val, idx) => {
+        const lbl = normalizeMatchLabel(val, rightCount);
+        if (lbl) map[String(idx + 1)] = lbl;
+      });
+      return map;
+    }
+    if (typeof rawAns === 'object') {
+      Object.entries(rawAns).forEach(([k, v]) => {
+        const numKey = String(k).replace(/[^\d]/g, '') || String(k).trim();
+        const lbl = normalizeMatchLabel(v, rightCount);
+        if (numKey && lbl) map[numKey] = lbl;
+      });
+      return map;
+    }
+    const str = String(rawAns).trim();
+    if (str.startsWith('{') || str.startsWith('[')) {
+      try { return parseMatchingCorrectMap(JSON.parse(str), leftCount, rightCount); } catch (_) {}
+    }
+    const parts = str.split(/[,;\n]+/).map(x => x.trim()).filter(Boolean);
+    parts.forEach((p, idx) => {
+      const m = p.match(/^(\d+)\s*[-:=→>]\s*(.+)$/);
+      if (m) {
+        const lbl = normalizeMatchLabel(m[2], rightCount);
+        if (lbl) map[m[1]] = lbl;
+      } else {
+        const lbl = normalizeMatchLabel(p, rightCount);
+        if (lbl && idx < leftCount) map[String(idx + 1)] = lbl;
+      }
+    });
+    return map;
+  }
+
+  function parseOrderSequence(rawOrder, itemCount) {
+    const n = Math.max(1, itemCount || 0);
+    let tokens = [];
+    if (Array.isArray(rawOrder)) {
+      tokens = rawOrder;
+    } else if (typeof rawOrder === 'string' && rawOrder.trim()) {
+      const s = rawOrder.trim();
+      if (s.startsWith('[')) {
+        try {
+          const arr = JSON.parse(s);
+          if (Array.isArray(arr)) tokens = arr;
+        } catch (_) {}
+      }
+      if (!tokens.length) {
+        tokens = s.split(/[→⇒\->,;\s|]+/).filter(Boolean);
+        if (tokens.length === 1 && tokens[0].length === n) {
+          tokens = tokens[0].split('');
+        }
+      }
+    }
+
+    const parsed = [];
+    const seen = new Set();
+    tokens.forEach(tok => {
+      const s = String(tok == null ? '' : tok).trim().replace(/\.$/, '');
+      let num = null;
+      if (/^\d+$/.test(s)) {
+        num = parseInt(s, 10);
+      } else {
+        const tIdx = THAI_RIGHT_LABELS.indexOf(s);
+        if (tIdx >= 0) num = tIdx + 1;
+        else if (/^[A-Ta-t]$/.test(s)) num = s.toUpperCase().charCodeAt(0) - 64;
+      }
+      if (num != null && num >= 1 && num <= n && !seen.has(num)) {
+        seen.add(num);
+        parsed.push(num);
+      }
+    });
+    return parsed;
+  }
+
+  function prepareQuestionItem(q, savedChoiceOrder, shuffleChoices) {
+    const kind = detectQuestionKind(q);
+    const qd = parseQuestionDataObj(q);
+
+    // 1. ข้อสอบถูก-ผิด
+    if (kind === 'TRUE_FALSE') {
+      const tfChoices = [
+        { origKey: 'ถูก', canonical: 'ถูก', text: String(q.choice_a || '').trim() || 'ถูก', img: q.choice_a_img || '' },
+        { origKey: 'ผิด', canonical: 'ผิด', text: String(q.choice_b || '').trim() || 'ผิด', img: q.choice_b_img || '' }
+      ];
+      return {
+        ...q,
+        qKind: 'TRUE_FALSE',
+        stemText: q.question_text || '',
+        tfChoices,
+        canonicalCorrect: normalizeTFAnswerCanonical(q.correct_answer) || 'ถูก',
+        choiceOrderKeys: ['ถูก', 'ผิด']
+      };
+    }
+
+    // 2. ข้อสอบจับคู่
+    if (kind === 'MATCHING') {
+      let instruction = String(qd.instruction || '').trim();
+      let leftTexts = Array.isArray(qd.match_left) ? qd.match_left.map(x => String(x || '').trim()).filter(Boolean) : [];
+      let rightTexts = Array.isArray(qd.match_right) ? qd.match_right.map(x => String(x || '').trim()).filter(Boolean) : [];
+      let rightImgs = [];
+      let correctMap = {};
+      let forceShuffleRight = Boolean(shuffleChoices);
+
+      if (!leftTexts.length && Array.isArray(qd.pairs) && qd.pairs.length) {
+        qd.pairs.forEach((p, idx) => {
+          leftTexts.push(String(p.left ?? p.prompt ?? '').trim());
+          rightTexts.push(String(p.right ?? p.match ?? '').trim());
+          correctMap[String(idx + 1)] = THAI_RIGHT_LABELS[idx];
+        });
+        forceShuffleRight = true;
+      }
+
+      if (!leftTexts.length || !rightTexts.length) {
+        const rawChoices = [
+          { text: q.choice_a, img: q.choice_a_img },
+          { text: q.choice_b, img: q.choice_b_img },
+          { text: q.choice_c, img: q.choice_c_img },
+          { text: q.choice_d, img: q.choice_d_img },
+          { text: q.choice_e, img: q.choice_e_img }
+        ].filter(c => String(c.text || '').trim() || c.img);
+
+        const pairSplits = rawChoices.map(c => splitPairOutsideMath(c.text));
+        if (rawChoices.length >= 2 && pairSplits.every(Boolean)) {
+          leftTexts = pairSplits.map(p => p[0]);
+          rightTexts = pairSplits.map(p => p[1]);
+          leftTexts.forEach((_, idx) => { correctMap[String(idx + 1)] = THAI_RIGHT_LABELS[idx]; });
+          forceShuffleRight = true;
+        } else {
+          const lines = String(q.question_text || '').split('\n').map(l => l.trim()).filter(Boolean);
+          const numbered = lines.filter(l => /^\d+[\.\)]\s*/.test(l));
+          if (!instruction) {
+            instruction = lines.filter(l => !/^\d+[\.\)]\s*/.test(l)).join('\n') || 'จงจับคู่ข้อความฝั่งซ้ายกับตัวเลือกฝั่งขวาให้สัมพันธ์กัน';
+          }
+          if (!leftTexts.length && numbered.length) {
+            leftTexts = numbered.map(l => l.replace(/^\d+[\.\)]\s*/, '').trim());
+          }
+          if (!rightTexts.length && rawChoices.length) {
+            rightTexts = rawChoices.map(c => String(c.text || '').trim());
+            rightImgs = rawChoices.map(c => c.img || '');
+          }
+        }
+      }
+
+      if (!instruction) {
+        instruction = String(q.question_text || '').split('\n')[0].trim() || 'จงจับคู่ข้อความฝั่งซ้ายกับตัวเลือกฝั่งขวาให้สัมพันธ์กัน';
+      }
+
+      const leftItems = leftTexts.map((text, idx) => ({ key: String(idx + 1), text }));
+      const rightItems = rightTexts.map((text, idx) => ({
+        origLabel: THAI_RIGHT_LABELS[idx] || String(idx + 1),
+        origIdx: idx,
+        text,
+        img: rightImgs[idx] || ''
+      }));
+
+      if (!Object.keys(correctMap).length) {
+        if (Array.isArray(qd.match_answers) && qd.match_answers.length) {
+          correctMap = parseMatchingCorrectMap(qd.match_answers, leftItems.length, rightItems.length);
+        } else {
+          correctMap = parseMatchingCorrectMap(q.correct_answer, leftItems.length, rightItems.length);
+        }
+      }
+      if (!Object.keys(correctMap).length) {
+        leftItems.forEach((l, idx) => {
+          if (rightItems[idx]) correctMap[l.key] = rightItems[idx].origLabel;
+        });
+      }
+
+      let orderedRight = rightItems.slice();
+      if (Array.isArray(savedChoiceOrder) && savedChoiceOrder.length === rightItems.length) {
+        const mapped = savedChoiceOrder.map(lbl => rightItems.find(r => r.origLabel === lbl)).filter(Boolean);
+        if (mapped.length === rightItems.length) orderedRight = mapped;
+      } else if (forceShuffleRight && orderedRight.length > 1) {
+        orderedRight = shuffleArray(orderedRight);
+      }
+
+      const displayRightOptions = orderedRight.map((r, idx) => ({
+        ...r,
+        displayLabel: THAI_RIGHT_LABELS[idx] || String(idx + 1)
+      }));
+
+      return {
+        ...q,
+        qKind: 'MATCHING',
+        stemText: instruction,
+        matchData: { instruction, leftItems, rightItems, displayRightOptions, correctMap },
+        choiceOrderKeys: displayRightOptions.map(r => r.origLabel)
+      };
+    }
+
+    // 3. ข้อสอบเรียงลำดับเหตุการณ์
+    if (kind === 'ORDERING') {
+      let instruction = String(qd.instruction || '').trim();
+      const direction = String(qd.order_direction || 'จากก่อนไปหลัง (เก่า → ใหม่)').trim();
+      let rawItems = Array.isArray(qd.order_items)
+        ? qd.order_items.map((x, idx) => ({
+            origNum: idx + 1,
+            origLabel: THAI_RIGHT_LABELS[idx] || String(idx + 1),
+            text: typeof x === 'object' ? String(x.text || '').trim() : String(x || '').trim(),
+            img: typeof x === 'object' ? (x.img || '') : ''
+          })).filter(it => it.text || it.img)
+        : [];
+
+      if (!rawItems.length) {
+        const fallbackChoices = [
+          { text: q.choice_a, img: q.choice_a_img },
+          { text: q.choice_b, img: q.choice_b_img },
+          { text: q.choice_c, img: q.choice_c_img },
+          { text: q.choice_d, img: q.choice_d_img },
+          { text: q.choice_e, img: q.choice_e_img }
+        ].filter(c => String(c.text || '').trim() || c.img);
+
+        if (fallbackChoices.length >= 2) {
+          rawItems = fallbackChoices.map((c, idx) => ({
+            origNum: idx + 1,
+            origLabel: THAI_RIGHT_LABELS[idx] || String(idx + 1),
+            text: String(c.text || '').trim(),
+            img: c.img || ''
+          }));
+        } else {
+          const lines = String(q.question_text || '').split('\n').map(l => l.trim()).filter(Boolean);
+          rawItems = lines.slice(1).map((l, idx) => ({
+            origNum: idx + 1,
+            origLabel: THAI_RIGHT_LABELS[idx] || String(idx + 1),
+            text: l.replace(/^[ก-ทA-Za-z0-9]+[\.\)]\s*/, '').trim(),
+            img: ''
+          })).filter(it => it.text);
+        }
+      }
+
+      if (!instruction) {
+        instruction = String(q.question_text || '').split('\n')[0].trim() || 'จงเรียงลำดับเหตุการณ์หรือขั้นตอนต่อไปนี้ให้ถูกต้อง';
+      }
+
+      let correctOrder = parseOrderSequence(
+        Array.isArray(qd.correct_order) && qd.correct_order.length ? qd.correct_order : q.correct_answer,
+        rawItems.length
+      );
+      if (correctOrder.length !== rawItems.length) {
+        correctOrder = rawItems.map(it => it.origNum);
+      }
+
+      let initialOrder = rawItems.map(it => it.origNum);
+      if (Array.isArray(savedChoiceOrder) && savedChoiceOrder.length === rawItems.length) {
+        const valid = savedChoiceOrder.map(Number).filter(n => n >= 1 && n <= rawItems.length);
+        if (valid.length === rawItems.length) initialOrder = valid;
+      } else if (rawItems.length > 1) {
+        let attempts = 0;
+        do {
+          initialOrder = shuffleArray(initialOrder);
+          attempts++;
+        } while (attempts < 6 && initialOrder.every((v, i) => v === correctOrder[i]));
+        if (initialOrder.every((v, i) => v === correctOrder[i])) {
+          [initialOrder[0], initialOrder[1]] = [initialOrder[1], initialOrder[0]];
+        }
+      }
+
+      return {
+        ...q,
+        qKind: 'ORDERING',
+        stemText: instruction,
+        orderData: { instruction, direction, items: rawItems, initialOrder, correctOrder },
+        choiceOrderKeys: initialOrder
+      };
+    }
+
+    // 4. ข้อสอบปรนัย (4 หรือ 5 ตัวเลือก)
+    const rawChoices = [
+      { origKey: '1', text: q.choice_a, img: q.choice_a_img },
+      { origKey: '2', text: q.choice_b, img: q.choice_b_img },
+      { origKey: '3', text: q.choice_c, img: q.choice_c_img },
+      { origKey: '4', text: q.choice_d, img: q.choice_d_img }
+    ];
+    if (q.question_type === 'ปรนัย 5 ตัวเลือก' || q.choice_e || q.choice_e_img) {
+      rawChoices.push({ origKey: '5', text: q.choice_e, img: q.choice_e_img });
+    }
+
+    let finalChoices = rawChoices;
+    if (Array.isArray(savedChoiceOrder) && savedChoiceOrder.length) {
+      const restored = savedChoiceOrder.map(k => rawChoices.find(c => c.origKey === String(k))).filter(Boolean);
+      if (restored.length === rawChoices.length) finalChoices = restored;
+    } else if (shuffleChoices) {
+      finalChoices = shuffleArray(rawChoices);
+    }
+
+    return {
+      ...q,
+      qKind: 'MCQ',
+      stemText: q.question_text || '',
+      displayChoices: finalChoices,
+      choiceOrderKeys: finalChoices.map(c => c.origKey)
+    };
+  }
+
+  function parseStudentMatchAnswer(rawAns, q) {
+    const rightLen = q?.matchData?.rightItems?.length || THAI_RIGHT_LABELS.length;
+    const leftLen = q?.matchData?.leftItems?.length || 0;
+    return parseMatchingCorrectMap(rawAns, leftLen, rightLen);
+  }
+
+  function parseStudentOrderAnswer(rawAns, q) {
+    const n = q?.orderData?.items?.length || 0;
+    if (!rawAns || !n) return [];
+    const arr = parseOrderSequence(rawAns, n);
+    return arr.length === n ? arr : [];
+  }
+
+  function isQuestionAnswered(q, rawAns) {
+    if (!q || rawAns == null) return false;
+    if (q.qKind === 'TRUE_FALSE') return Boolean(normalizeTFAnswerCanonical(rawAns));
+    if (q.qKind === 'MATCHING') {
+      const leftItems = q.matchData?.leftItems || [];
+      if (!leftItems.length) return false;
+      const map = parseStudentMatchAnswer(rawAns, q);
+      return leftItems.every(l => Boolean(map[l.key]));
+    }
+    if (q.qKind === 'ORDERING') {
+      return parseStudentOrderAnswer(rawAns, q).length === (q.orderData?.items?.length || 0);
+    }
+    return Boolean(String(rawAns).trim());
+  }
+
+  function isQuestionPartial(q, rawAns) {
+    if (!q || q.qKind !== 'MATCHING' || !rawAns) return false;
+    const leftItems = q.matchData?.leftItems || [];
+    const map = parseStudentMatchAnswer(rawAns, q);
+    const filled = leftItems.filter(l => Boolean(map[l.key])).length;
+    return filled > 0 && filled < leftItems.length;
+  }
+
+  function gradeQuestion(q, rawAns) {
+    if (!q || rawAns == null) return false;
+    if (q.qKind === 'TRUE_FALSE') {
+      const st = normalizeTFAnswerCanonical(rawAns);
+      return Boolean(st && st === q.canonicalCorrect);
+    }
+    if (q.qKind === 'MATCHING') {
+      const md = q.matchData;
+      if (!md || !md.leftItems.length) return false;
+      const stMap = parseStudentMatchAnswer(rawAns, q);
+      return md.leftItems.every(l => stMap[l.key] && stMap[l.key] === md.correctMap[l.key]);
+    }
+    if (q.qKind === 'ORDERING') {
+      const od = q.orderData;
+      if (!od || !od.items.length) return false;
+      const stOrder = parseStudentOrderAnswer(rawAns, q);
+      return stOrder.length === od.correctOrder.length && stOrder.every((n, i) => n === od.correctOrder[i]);
+    }
+    const studentAns = normalizeChoiceAnswer(rawAns);
+    const correctAns = normalizeChoiceAnswer(q.correct_answer);
+    return Boolean(studentAns && studentAns === correctAns);
+  }
+
+  function triggerAnswerAutoSave() {
+    saveExamProgressLocal();
+    const ind = document.getElementById('autoSaveIndicator');
+    if (ind) {
+      ind.innerHTML = navigator.onLine === false
+        ? '<i class="bi bi-hdd text-warning"></i> บันทึกในเครื่องแล้ว (ออฟไลน์)'
+        : '<i class="bi bi-cloud-arrow-up text-primary"></i> กำลังซิงก์คำตอบ...';
+    }
+    scheduleCloudSync();
+  }
+
   async function confirmAndLaunchExam() {
     if (!PENDING_SESSION) return;
     const se = PENDING_SESSION;
@@ -2244,32 +2991,15 @@
         orderedQs = shuffleArray(orderedQs);
       }
 
-      // เตรียมตัวเลือกของแต่ละข้อ (รองรับการสลับตัวเลือกโดยเก็บค่าตัวเลือกต้นฉบับ 1-5 ไว้ตรวจคะแนน)
+      // เตรียมโครงสร้างข้อสอบครบทั้ง 4 รูปแบบ (ปรนัย / ถูก-ผิด / จับคู่ / เรียงลำดับเหตุการณ์)
       const preparedQuestions = orderedQs.map(q => {
-        const rawChoices = [
-          { origKey: '1', text: q.choice_a, img: q.choice_a_img },
-          { origKey: '2', text: q.choice_b, img: q.choice_b_img },
-          { origKey: '3', text: q.choice_c, img: q.choice_c_img },
-          { origKey: '4', text: q.choice_d, img: q.choice_d_img }
-        ];
-        if (q.question_type === 'ปรนัย 5 ตัวเลือก' || q.choice_e || q.choice_e_img) {
-          rawChoices.push({ origKey: '5', text: q.choice_e, img: q.choice_e_img });
-        }
-
-        let finalChoices = rawChoices;
-        if (savedProgress && savedProgress.choiceOrders && savedProgress.choiceOrders[q.question_id]) {
-          const order = savedProgress.choiceOrders[q.question_id];
-          finalChoices = order.map(k => rawChoices.find(c => c.origKey === k)).filter(Boolean);
-        } else if (se.shuffle_choices) {
-          finalChoices = shuffleArray(rawChoices);
-        }
-
-        return { ...q, displayChoices: finalChoices };
+        const savedOrder = (savedProgress && savedProgress.choiceOrders) ? savedProgress.choiceOrders[q.question_id] : null;
+        return prepareQuestionItem(q, savedOrder, Boolean(se.shuffle_choices));
       });
 
       const choiceOrders = {};
       preparedQuestions.forEach(q => {
-        choiceOrders[q.question_id] = q.displayChoices.map(c => c.origKey);
+        choiceOrders[q.question_id] = q.choiceOrderKeys || [];
       });
 
       // ใช้เวลาเริ่มสอบจากเซิร์ฟเวอร์เป็นหลักหากเคยเริ่มไว้แล้ว เพื่อป้องกันการรีเซ็ตเวลา
@@ -2290,6 +3020,7 @@
       const restoredCheatLogs = serverLogs.length >= localLogs.length ? serverLogs.slice() : localLogs.slice();
 
       PALETTE_FILTER = 'ALL';
+      ACTIVE_MATCH_LEFT = {};
 
       EXAM_STATE = {
         session: se,
@@ -2637,10 +3368,13 @@
       }
     });
 
-    // 5. ป้องกันคลิกขวา คัดลอก ตัด วาง และลากข้อความ
+    // 5. ป้องกันคลิกขวา คัดลอก ตัด วาง และลากข้อความ (อนุญาตเฉพาะการ์ดเรียงลำดับเหตุการณ์)
     ['contextmenu', 'copy', 'cut', 'paste', 'dragstart'].forEach(evtName => {
       document.addEventListener(evtName, (e) => {
         if (!isExamActive()) return;
+        if (evtName === 'dragstart' && e.target && e.target.closest && e.target.closest('.order-item[draggable="true"]')) {
+          return;
+        }
         e.preventDefault();
         if (evtName === 'copy' || evtName === 'paste') {
           recordCheatViolation('COPY_PASTE', 'พยายามคัดลอกหรือวางข้อความระหว่างทำข้อสอบ');
@@ -2713,9 +3447,8 @@
     const idx = EXAM_STATE.currentIndex;
     const total = EXAM_STATE.questions.length;
     const q = EXAM_STATE.questions[idx];
-    const selectedOrigKey = EXAM_STATE.answers[q.question_id] || '';
 
-    const answeredCount = EXAM_STATE.questions.filter(item => Boolean(EXAM_STATE.answers[item.question_id])).length;
+    const answeredCount = EXAM_STATE.questions.filter(item => isQuestionAnswered(item, EXAM_STATE.answers[item.question_id])).length;
     const pct = total > 0 ? Math.round((answeredCount / total) * 100) : 0;
     const progressEl = document.getElementById('examProgressFill');
     if (progressEl) progressEl.style.width = `${pct}%`;
@@ -2723,27 +3456,33 @@
     document.getElementById('qNumberBadge').textContent = `ข้อที่ ${idx + 1} / ${total}`;
     document.getElementById('qCodeBadge').textContent = q.standard_code || 'โลก ดาราศาสตร์ฯ';
 
+    const typeMeta = getQuestionTypeMeta(q.qKind, q);
+    const typeBadge = document.getElementById('qTypeBadge');
+    if (typeBadge) {
+      typeBadge.className = `qtype-badge ${typeMeta.cls}`;
+      typeBadge.innerHTML = `<i class="bi ${typeMeta.icon}"></i> ${esc(typeMeta.label)}`;
+    }
+
     const isFlagged = EXAM_STATE.flagged.has(q.question_id);
     const flagBtn = document.getElementById('btnFlagQuestion');
     flagBtn.className = `btn btn-sm ${isFlagged ? 'btn-warning text-dark fw-bold' : 'btn-outline-warning text-dark'} rounded-3`;
     flagBtn.innerHTML = `<i class="bi ${isFlagged ? 'bi-bookmark-fill' : 'bi-bookmark'}"></i> ${isFlagged ? 'ทำเครื่องหมายแล้ว' : 'ทำเครื่องหมายทบทวน'}`;
 
-    document.getElementById('qStemArea').innerHTML = formatMathText(q.question_text);
+    document.getElementById('qStemArea').innerHTML = formatMathText(q.stemText || q.question_text);
     document.getElementById('qImageArea').innerHTML = q.question_img
       ? `<img src="${esc(q.question_img)}" class="img-fluid rounded-3 border" style="max-height:260px;">`
       : '';
 
     const choicesArea = document.getElementById('qChoicesArea');
-    choicesArea.innerHTML = q.displayChoices.map((ch, cIdx) => {
-      const isSelected = selectedOrigKey === ch.origKey;
-      return `<div class="choice-card ${isSelected ? 'selected' : ''}" onclick="selectChoice('${esc(q.question_id)}', '${esc(ch.origKey)}')">
-        <div class="choice-badge">${cIdx + 1}</div>
-        <div class="flex-grow-1 pt-1">
-          <div>${formatMathText(ch.text)}</div>
-          ${ch.img ? `<img src="${esc(ch.img)}" class="img-fluid rounded-2 border mt-2" style="max-height:140px;">` : ''}
-        </div>
-      </div>`;
-    }).join('');
+    if (q.qKind === 'TRUE_FALSE') {
+      choicesArea.innerHTML = renderTrueFalseHTML(q);
+    } else if (q.qKind === 'MATCHING') {
+      choicesArea.innerHTML = renderMatchingHTML(q);
+    } else if (q.qKind === 'ORDERING') {
+      choicesArea.innerHTML = renderOrderingHTML(q);
+    } else {
+      choicesArea.innerHTML = renderMcqHTML(q);
+    }
 
     document.getElementById('btnPrevQ').disabled = idx === 0;
     document.getElementById('btnNextQ').innerHTML = idx === total - 1
@@ -2753,19 +3492,309 @@
     typesetMath([document.getElementById('questionStageCard')]);
   }
 
-  function selectChoice(qId, origKey) {
-    if (!EXAM_STATE) return;
-    EXAM_STATE.answers[qId] = origKey;
-    saveExamProgressLocal();
-    const ind = document.getElementById('autoSaveIndicator');
-    if (ind) {
-      ind.innerHTML = navigator.onLine === false
-        ? '<i class="bi bi-hdd text-warning"></i> บันทึกในเครื่องแล้ว (ออฟไลน์)'
-        : '<i class="bi bi-cloud-arrow-up text-primary"></i> กำลังซิงก์คำตอบ...';
+  function renderMcqHTML(q) {
+    const selectedOrigKey = normalizeChoiceAnswer(EXAM_STATE.answers[q.question_id]);
+    return q.displayChoices.map((ch, cIdx) => {
+      const isSelected = selectedOrigKey === ch.origKey;
+      return `<div class="choice-card ${isSelected ? 'selected' : ''}" onclick="selectChoice('${esc(q.question_id)}', '${esc(ch.origKey)}')">
+        <div class="choice-badge">${cIdx + 1}</div>
+        <div class="flex-grow-1 pt-1">
+          <div>${formatMathText(ch.text)}</div>
+          ${ch.img ? `<img src="${esc(ch.img)}" class="img-fluid rounded-2 border mt-2" style="max-height:140px;">` : ''}
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  function renderTrueFalseHTML(q) {
+    const selected = normalizeTFAnswerCanonical(EXAM_STATE.answers[q.question_id]);
+    return `<div class="tf-grid">
+      ${q.tfChoices.map(ch => {
+        const isTrue = ch.canonical === 'ถูก';
+        const isSel = selected === ch.canonical;
+        return `<div class="tf-card ${isTrue ? 'tf-true' : 'tf-false'} ${isSel ? 'selected' : ''}" onclick="selectChoice('${esc(q.question_id)}', '${esc(ch.canonical)}')">
+          <span class="tf-icon"><i class="bi ${isTrue ? 'bi-check-lg' : 'bi-x-lg'}"></i></span>
+          <div>
+            <div>${formatMathText(ch.text)}</div>
+            ${ch.img ? `<img src="${esc(ch.img)}" class="img-fluid rounded-2 border mt-2" style="max-height:120px;">` : ''}
+          </div>
+        </div>`;
+      }).join('')}
+    </div>`;
+  }
+
+  function renderMatchingHTML(q) {
+    const md = q.matchData;
+    const ansMap = parseStudentMatchAnswer(EXAM_STATE.answers[q.question_id], q);
+    const pairedCount = md.leftItems.filter(l => Boolean(ansMap[l.key])).length;
+
+    let activeLeftKey = ACTIVE_MATCH_LEFT[q.question_id];
+    if (!activeLeftKey || !md.leftItems.some(l => l.key === activeLeftKey)) {
+      const firstEmpty = md.leftItems.find(l => !ansMap[l.key]);
+      activeLeftKey = firstEmpty ? firstEmpty.key : (md.leftItems[0]?.key || '');
+      ACTIVE_MATCH_LEFT[q.question_id] = activeLeftKey;
     }
-    scheduleCloudSync();
+
+    const usageByRightOrig = {};
+    md.leftItems.forEach(l => {
+      const chosenOrig = ansMap[l.key];
+      if (chosenOrig) {
+        if (!usageByRightOrig[chosenOrig]) usageByRightOrig[chosenOrig] = [];
+        usageByRightOrig[chosenOrig].push(l.key);
+      }
+    });
+
+    const leftHTML = md.leftItems.map(l => {
+      const chosenOrig = ansMap[l.key] || '';
+      const isActive = activeLeftKey === l.key;
+      return `<div class="match-row ${chosenOrig ? 'matched' : ''} ${isActive ? 'active-target' : ''}" onclick="setActiveMatchLeft('${esc(q.question_id)}', '${esc(l.key)}')">
+        <div class="match-left-header">
+          <span class="match-num-badge">${esc(l.key)}</span>
+          <div class="flex-grow-1">${formatMathText(l.text)}</div>
+        </div>
+        <div class="match-control-row" onclick="event.stopPropagation()">
+          <select class="form-select form-select-sm match-select"
+                  onmousedown="markInteractiveWidgetUse()" onfocus="markInteractiveWidgetUse()"
+                  onchange="markInteractiveWidgetUse(); selectMatchPair('${esc(q.question_id)}', '${esc(l.key)}', this.value)">
+            <option value="">-- เลือกคำตอบฝั่งขวา --</option>
+            ${md.displayRightOptions.map(opt => {
+              const shortTxt = opt.text.length > 70 ? opt.text.slice(0, 70) + '…' : opt.text;
+              return `<option value="${esc(opt.origLabel)}" ${chosenOrig === opt.origLabel ? 'selected' : ''}>${esc(opt.displayLabel)}. ${esc(shortTxt)}</option>`;
+            }).join('')}
+          </select>
+          ${chosenOrig ? `<button type="button" class="btn btn-sm btn-outline-secondary rounded-3" title="ล้างคู่นี้" onclick="clearMatchPair('${esc(q.question_id)}', '${esc(l.key)}')"><i class="bi bi-x-lg"></i></button>` : ''}
+        </div>
+      </div>`;
+    }).join('');
+
+    const rightBankHTML = md.displayRightOptions.map(opt => {
+      const usedBy = usageByRightOrig[opt.origLabel] || [];
+      return `<div class="match-bank-item ${usedBy.length ? 'used' : ''}" onclick="pickMatchRightOption('${esc(q.question_id)}', '${esc(opt.origLabel)}')" title="คลิกเพื่อจับคู่กับข้อ ${esc(activeLeftKey)}">
+        <span class="match-letter-badge">${esc(opt.displayLabel)}</span>
+        <div class="flex-grow-1">
+          <div>${formatMathText(opt.text)}</div>
+          ${opt.img ? `<img src="${esc(opt.img)}" class="img-fluid rounded-2 border mt-1" style="max-height:100px;">` : ''}
+          ${usedBy.length ? `<div class="mt-1"><span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25">จับคู่กับข้อ ${esc(usedBy.join(', '))}</span></div>` : ''}
+        </div>
+      </div>`;
+    }).join('');
+
+    return `
+      <div class="matching-toolbar">
+        <span><i class="bi bi-hand-index-thumb me-1"></i>เลือกคำตอบจากช่อง Dropdown หรือคลิกข้อฝั่งซ้าย (กำลังเลือกข้อ <strong>${esc(activeLeftKey)}</strong>) แล้วคลิกตัวเลือกฝั่งขวา</span>
+        <div class="d-flex align-items-center gap-2">
+          <span class="badge ${pairedCount === md.leftItems.length ? 'bg-success' : 'bg-warning text-dark'}">จับคู่แล้ว ${pairedCount}/${md.leftItems.length}</span>
+          ${pairedCount > 0 ? `<button type="button" class="btn btn-sm btn-outline-danger py-0 px-2 rounded-3" onclick="clearAllMatches('${esc(q.question_id)}')">ล้างทั้งหมด</button>` : ''}
+        </div>
+      </div>
+      <div class="matching-board">
+        <div>${leftHTML}</div>
+        <div class="match-bank-card">
+          <div class="match-bank-title">
+            <span><i class="bi bi-list-ul text-warning-emphasis me-1"></i>ตัวเลือกฝั่งขวา (${md.displayRightOptions.length} ตัวเลือก)</span>
+          </div>
+          ${rightBankHTML}
+        </div>
+      </div>
+    `;
+  }
+
+  function renderOrderingHTML(q) {
+    const od = q.orderData;
+    const savedOrder = parseStudentOrderAnswer(EXAM_STATE.answers[q.question_id], q);
+    const isSaved = savedOrder.length === od.items.length;
+    const currentOrder = isSaved ? savedOrder : od.initialOrder;
+    const itemMap = new Map(od.items.map(it => [it.origNum, it]));
+    const total = currentOrder.length;
+
+    const listHTML = currentOrder.map((origNum, posIdx) => {
+      const item = itemMap.get(origNum);
+      if (!item) return '';
+      return `<div class="order-item ${isSaved ? 'confirmed' : ''}"
+                   draggable="true"
+                   data-pos="${posIdx}"
+                   ondragstart="onOrderDragStart(event, '${esc(q.question_id)}', ${posIdx})"
+                   ondragover="onOrderDragOver(event)"
+                   ondragleave="onOrderDragLeave(event)"
+                   ondrop="onOrderDrop(event, '${esc(q.question_id)}', ${posIdx})"
+                   ondragend="onOrderDragEnd(event)">
+        <span class="order-drag-handle" title="ลากเพื่อสลับตำแหน่ง"><i class="bi bi-grip-vertical"></i></span>
+        <span class="order-rank-badge">${posIdx + 1}</span>
+        <div class="flex-grow-1">
+          <div>${formatMathText(item.text)}</div>
+          ${item.img ? `<img src="${esc(item.img)}" class="img-fluid rounded-2 border mt-2" style="max-height:130px;">` : ''}
+        </div>
+        <div class="order-controls">
+          <select class="form-select form-select-sm order-rank-select"
+                  title="ย้ายไปยังลำดับที่"
+                  onmousedown="markInteractiveWidgetUse()" onfocus="markInteractiveWidgetUse()"
+                  onchange="markInteractiveWidgetUse(); moveOrderItem('${esc(q.question_id)}', ${posIdx}, Number(this.value))">
+            ${Array.from({ length: total }).map((_, idx) =>
+              `<option value="${idx}" ${idx === posIdx ? 'selected' : ''}>ที่ ${idx + 1}</option>`
+            ).join('')}
+          </select>
+          <button type="button" class="btn btn-sm btn-outline-secondary order-move-btn" ${posIdx === 0 ? 'disabled' : ''}
+                  title="เลื่อนขึ้น" onclick="moveOrderItem('${esc(q.question_id)}', ${posIdx}, ${posIdx - 1})">
+            <i class="bi bi-arrow-up"></i>
+          </button>
+          <button type="button" class="btn btn-sm btn-outline-secondary order-move-btn" ${posIdx === total - 1 ? 'disabled' : ''}
+                  title="เลื่อนลง" onclick="moveOrderItem('${esc(q.question_id)}', ${posIdx}, ${posIdx + 1})">
+            <i class="bi bi-arrow-down"></i>
+          </button>
+        </div>
+      </div>`;
+    }).join('');
+
+    return `
+      <div class="order-toolbar">
+        <span><i class="bi bi-arrow-down-up me-1"></i><strong>ทิศทางการเรียง:</strong> ${esc(od.direction)}</span>
+        <span class="small">ลากวาง / กดปุ่ม ▲▼ / เลือกลำดับ เพื่อจัดเรียงจาก <strong>1 → ${total}</strong></span>
+      </div>
+      <div class="order-list">${listHTML}</div>
+      <div class="order-footer-bar ${isSaved ? 'is-saved' : ''}">
+        <div class="small fw-semibold ${isSaved ? 'text-success' : 'text-secondary'}">
+          ${isSaved
+            ? '<i class="bi bi-check-circle-fill me-1"></i>บันทึกลำดับคำตอบของคุณแล้ว (สามารถปรับเปลี่ยนต่อได้จนกว่าจะส่งข้อสอบ)'
+            : '<i class="bi bi-info-circle me-1"></i>ยังไม่ได้บันทึกลำดับข้อนี้ — เลื่อนสลับรายการ หรือกดปุ่ม "ยืนยันลำดับนี้" ด้านขวา'}
+        </div>
+        <div class="d-flex gap-2">
+          ${!isSaved
+            ? `<button type="button" class="btn btn-sm btn-success fw-semibold rounded-3 px-3" onclick="confirmCurrentOrder('${esc(q.question_id)}')"><i class="bi bi-check2 me-1"></i>ยืนยันลำดับนี้</button>`
+            : `<button type="button" class="btn btn-sm btn-outline-secondary rounded-3" onclick="resetOrderItems('${esc(q.question_id)}')"><i class="bi bi-arrow-counterclockwise me-1"></i>เรียงใหม่</button>`}
+        </div>
+      </div>
+    `;
+  }
+
+  function selectChoice(qId, value) {
+    if (!EXAM_STATE) return;
+    EXAM_STATE.answers[qId] = value;
+    triggerAnswerAutoSave();
     renderCurrentQuestion();
     renderExamPalette();
+  }
+
+  function setActiveMatchLeft(qId, leftKey) {
+    ACTIVE_MATCH_LEFT[qId] = leftKey;
+    renderCurrentQuestion();
+  }
+
+  function selectMatchPair(qId, leftKey, rightOrigLabel) {
+    if (!EXAM_STATE) return;
+    markInteractiveWidgetUse();
+    const q = EXAM_STATE.questions.find(item => item.question_id === qId);
+    if (!q || !q.matchData) return;
+
+    const currentMap = parseStudentMatchAnswer(EXAM_STATE.answers[qId], q);
+    if (rightOrigLabel) currentMap[leftKey] = rightOrigLabel;
+    else delete currentMap[leftKey];
+
+    const formatted = formatMatchingAnswerString(currentMap, q.matchData.leftItems);
+    if (formatted) EXAM_STATE.answers[qId] = formatted;
+    else delete EXAM_STATE.answers[qId];
+
+    const nextUnpaired = q.matchData.leftItems.find(l => !currentMap[l.key]);
+    if (nextUnpaired) ACTIVE_MATCH_LEFT[qId] = nextUnpaired.key;
+
+    triggerAnswerAutoSave();
+    renderCurrentQuestion();
+    renderExamPalette();
+  }
+
+  function pickMatchRightOption(qId, rightOrigLabel) {
+    if (!EXAM_STATE) return;
+    const q = EXAM_STATE.questions.find(item => item.question_id === qId);
+    if (!q || !q.matchData) return;
+    const currentMap = parseStudentMatchAnswer(EXAM_STATE.answers[qId], q);
+    let targetLeft = ACTIVE_MATCH_LEFT[qId];
+    if (!targetLeft || !q.matchData.leftItems.some(l => l.key === targetLeft)) {
+      const firstEmpty = q.matchData.leftItems.find(l => !currentMap[l.key]);
+      targetLeft = firstEmpty ? firstEmpty.key : q.matchData.leftItems[0].key;
+    }
+    selectMatchPair(qId, targetLeft, rightOrigLabel);
+  }
+
+  function clearMatchPair(qId, leftKey) {
+    selectMatchPair(qId, leftKey, '');
+  }
+
+  function clearAllMatches(qId) {
+    if (!EXAM_STATE) return;
+    delete EXAM_STATE.answers[qId];
+    delete ACTIVE_MATCH_LEFT[qId];
+    triggerAnswerAutoSave();
+    renderCurrentQuestion();
+    renderExamPalette();
+  }
+
+  function moveOrderItem(qId, fromIdx, toIdx) {
+    if (!EXAM_STATE) return;
+    markInteractiveWidgetUse();
+    const q = EXAM_STATE.questions.find(item => item.question_id === qId);
+    if (!q || !q.orderData) return;
+    const existing = parseStudentOrderAnswer(EXAM_STATE.answers[qId], q);
+    const arr = (existing.length === q.orderData.items.length ? existing : q.orderData.initialOrder).slice();
+    if (fromIdx < 0 || fromIdx >= arr.length || toIdx < 0 || toIdx >= arr.length) return;
+    const [moved] = arr.splice(fromIdx, 1);
+    arr.splice(toIdx, 0, moved);
+    EXAM_STATE.answers[qId] = formatOrderAnswerString(arr);
+    triggerAnswerAutoSave();
+    renderCurrentQuestion();
+    renderExamPalette();
+  }
+
+  function confirmCurrentOrder(qId) {
+    if (!EXAM_STATE) return;
+    const q = EXAM_STATE.questions.find(item => item.question_id === qId);
+    if (!q || !q.orderData) return;
+    const existing = parseStudentOrderAnswer(EXAM_STATE.answers[qId], q);
+    const arr = (existing.length === q.orderData.items.length ? existing : q.orderData.initialOrder).slice();
+    EXAM_STATE.answers[qId] = formatOrderAnswerString(arr);
+    triggerAnswerAutoSave();
+    renderCurrentQuestion();
+    renderExamPalette();
+  }
+
+  function resetOrderItems(qId) {
+    if (!EXAM_STATE) return;
+    delete EXAM_STATE.answers[qId];
+    triggerAnswerAutoSave();
+    renderCurrentQuestion();
+    renderExamPalette();
+  }
+
+  function onOrderDragStart(e, qId, posIdx) {
+    ORDER_DRAG_SRC = { qId, posIdx };
+    if (e.dataTransfer) {
+      e.dataTransfer.effectAllowed = 'move';
+      e.dataTransfer.setData('text/plain', String(posIdx));
+    }
+    e.currentTarget.classList.add('dragging');
+  }
+
+  function onOrderDragOver(e) {
+    e.preventDefault();
+    if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+    e.currentTarget.classList.add('drag-over');
+  }
+
+  function onOrderDragLeave(e) {
+    e.currentTarget.classList.remove('drag-over');
+  }
+
+  function onOrderDrop(e, qId, targetIdx) {
+    e.preventDefault();
+    e.currentTarget.classList.remove('drag-over');
+    if (ORDER_DRAG_SRC && ORDER_DRAG_SRC.qId === qId && ORDER_DRAG_SRC.posIdx !== targetIdx) {
+      moveOrderItem(qId, ORDER_DRAG_SRC.posIdx, targetIdx);
+    }
+    ORDER_DRAG_SRC = null;
+  }
+
+  function onOrderDragEnd(e) {
+    e.currentTarget.classList.remove('dragging');
+    document.querySelectorAll('.order-item.drag-over').forEach(el => el.classList.remove('drag-over'));
+    ORDER_DRAG_SRC = null;
   }
 
   function toggleFlagCurrent() {
@@ -2812,7 +3841,7 @@
   function renderExamPalette() {
     if (!EXAM_STATE) return;
     const total = EXAM_STATE.questions.length;
-    const answeredCount = EXAM_STATE.questions.filter(q => Boolean(EXAM_STATE.answers[q.question_id])).length;
+    const answeredCount = EXAM_STATE.questions.filter(q => isQuestionAnswered(q, EXAM_STATE.answers[q.question_id])).length;
     const unansweredCount = total - answeredCount;
     const flaggedCount = EXAM_STATE.flagged.size;
 
@@ -2821,14 +3850,16 @@
     document.getElementById('pCountFlagged').textContent = flaggedCount;
 
     const buttons = EXAM_STATE.questions.map((q, i) => {
-      const isAns = Boolean(EXAM_STATE.answers[q.question_id]);
+      const rawAns = EXAM_STATE.answers[q.question_id];
+      const isAns = isQuestionAnswered(q, rawAns);
+      const isPart = !isAns && isQuestionPartial(q, rawAns);
       const isCur = i === EXAM_STATE.currentIndex;
       const isFlg = EXAM_STATE.flagged.has(q.question_id);
 
       if (PALETTE_FILTER === 'UNANSWERED' && isAns) return '';
       if (PALETTE_FILTER === 'FLAGGED' && !isFlg) return '';
 
-      return `<button type="button" class="q-nav-btn ${isAns ? 'answered' : ''} ${isCur ? 'current' : ''} ${isFlg ? 'flagged' : ''}" onclick="jumpToQuestion(${i})">${i + 1}</button>`;
+      return `<button type="button" class="q-nav-btn ${isAns ? 'answered' : (isPart ? 'partial' : '')} ${isCur ? 'current' : ''} ${isFlg ? 'flagged' : ''}" onclick="jumpToQuestion(${i})">${i + 1}</button>`;
     }).filter(Boolean);
 
     const grid = document.getElementById('questionPaletteGrid');
@@ -2868,7 +3899,7 @@
     EXAM_STATE.isConfirmingSubmit = true;
 
     const total = EXAM_STATE.questions.length;
-    const answered = EXAM_STATE.questions.filter(q => Boolean(EXAM_STATE.answers[q.question_id])).length;
+    const answered = EXAM_STATE.questions.filter(q => isQuestionAnswered(q, EXAM_STATE.answers[q.question_id])).length;
     const unanswered = total - answered;
     const flagged = EXAM_STATE.flagged.size;
 
@@ -2895,8 +3926,8 @@
 
     if (unanswered > 0) {
       iconEl.innerHTML = '<i class="bi bi-exclamation-triangle-fill text-warning"></i>';
-      headEl.textContent = `ยังเหลือข้อสอบที่ไม่ได้ตอบอีก ${unanswered} ข้อ`;
-      detailEl.textContent = `คุณตอบไปแล้ว ${answered} จากทั้งหมด ${total} ข้อ หากยืนยันส่งแล้วจะไม่สามารถกลับมาแก้ไขคำตอบได้อีก`;
+      headEl.textContent = `ยังเหลือข้อสอบที่ทำไม่ครบอีก ${unanswered} ข้อ`;
+      detailEl.textContent = `คุณทำสมบูรณ์แล้ว ${answered} จากทั้งหมด ${total} ข้อ หากยืนยันส่งแล้วจะไม่สามารถกลับมาแก้ไขคำตอบได้อีก`;
     } else {
       iconEl.innerHTML = '<i class="bi bi-check-circle-fill text-success"></i>';
       headEl.textContent = `ทำข้อสอบครบทั้ง ${total} ข้อแล้ว`;
@@ -2910,7 +3941,7 @@
 
   function jumpToFirstUnanswered() {
     if (!EXAM_STATE) return;
-    const idx = EXAM_STATE.questions.findIndex(q => !EXAM_STATE.answers[q.question_id]);
+    const idx = EXAM_STATE.questions.findIndex(q => !isQuestionAnswered(q, EXAM_STATE.answers[q.question_id]));
     const modal = bootstrap.Modal.getInstance(document.getElementById('confirmSubmitModal'));
     if (modal) modal.hide();
     if (idx >= 0) {
@@ -2986,9 +4017,7 @@
     const maxScore = st.questions.length;
 
     st.questions.forEach(q => {
-      const studentAns = normalizeChoiceAnswer(st.answers[q.question_id]);
-      const correctAns = normalizeChoiceAnswer(q.correct_answer);
-      if (studentAns && studentAns === correctAns) score++;
+      if (gradeQuestion(q, st.answers[q.question_id])) score++;
     });
 
     const percent = maxScore > 0 ? +((score / maxScore) * 100).toFixed(2) : 0;
@@ -3090,35 +4119,108 @@
 
     const { data: qData } = await client.from('questions').select('*').in('question_id', se.question_ids || []);
     const qMap = new Map((qData || []).map(q => [q.question_id, q]));
-    const qs = (se.question_ids || []).map(id => qMap.get(id)).filter(Boolean);
+    const qs = (se.question_ids || []).map(id => qMap.get(id)).filter(Boolean).map(q => prepareQuestionItem(q, null, false));
     const ansObj = sub.answers || {};
 
     body.innerHTML = `<div class="alert alert-primary border-0 rounded-3 mb-3">
       คะแนนที่ได้: <strong>${sub.score} / ${sub.max_score}</strong> คะแนน (${sub.percent}%)
     </div>` + qs.map((q, idx) => {
-      const myAns = normalizeChoiceAnswer(ansObj[q.question_id]);
-      const corAns = normalizeChoiceAnswer(q.correct_answer);
-      const isRight = myAns && myAns === corAns;
-      const choices = [q.choice_a, q.choice_b, q.choice_c, q.choice_d, q.choice_e];
-      const choiceImgs = [q.choice_a_img, q.choice_b_img, q.choice_c_img, q.choice_d_img, q.choice_e_img];
-      const myImg = myAns ? choiceImgs[Number(myAns) - 1] : '';
-      const corImg = corAns ? choiceImgs[Number(corAns) - 1] : '';
+      const rawMyAns = ansObj[q.question_id];
+      const isRight = gradeQuestion(q, rawMyAns);
+      const meta = getQuestionTypeMeta(q.qKind, q);
+      let detailHtml = '';
+
+      if (q.qKind === 'TRUE_FALSE') {
+        const myTF = normalizeTFAnswerCanonical(rawMyAns);
+        detailHtml = `
+          <div class="small mb-1">คำตอบของคุณ: <strong>${myTF ? esc(myTF) : 'ไม่ได้ตอบ'}</strong></div>
+          <div class="small text-success fw-bold mb-1">เฉลยที่ถูกต้อง: ${esc(q.canonicalCorrect)}</div>
+        `;
+      } else if (q.qKind === 'MATCHING') {
+        const md = q.matchData;
+        const stMap = parseStudentMatchAnswer(rawMyAns, q);
+        const rightByOrig = new Map(md.rightItems.map(r => [r.origLabel, r]));
+        detailHtml = `<div class="table-responsive mt-2"><table class="table table-sm table-bordered bg-white mb-1 small">
+          <thead class="table-light"><tr><th>รายการฝั่งซ้าย</th><th>คำตอบของคุณ</th><th>เฉลยที่ถูกต้อง</th></tr></thead>
+          <tbody>
+            ${md.leftItems.map(l => {
+              const myLbl = stMap[l.key] || '';
+              const corLbl = md.correctMap[l.key] || '';
+              const pairOk = myLbl && myLbl === corLbl;
+              const myItem = rightByOrig.get(myLbl);
+              const corItem = rightByOrig.get(corLbl);
+              return `<tr>
+                <td><strong>${esc(l.key)}.</strong> ${formatMathText(l.text)}</td>
+                <td class="${pairOk ? 'text-success fw-semibold' : 'text-danger'}">
+                  ${myItem ? `${esc(myLbl)}. ${formatMathText(myItem.text)}` : 'ไม่ได้จับคู่'}
+                  <i class="bi ${pairOk ? 'bi-check-circle-fill' : 'bi-x-circle-fill'} ms-1"></i>
+                </td>
+                <td class="text-success fw-semibold">${corItem ? `${esc(corLbl)}. ${formatMathText(corItem.text)}` : '-'}</td>
+              </tr>`;
+            }).join('')}
+          </tbody>
+        </table></div>`;
+      } else if (q.qKind === 'ORDERING') {
+        const od = q.orderData;
+        const stOrder = parseStudentOrderAnswer(rawMyAns, q);
+        const itemMap = new Map(od.items.map(it => [it.origNum, it]));
+        detailHtml = `
+          <div class="small text-muted mb-2"><i class="bi bi-arrow-down-up me-1"></i>ทิศทาง: ${esc(od.direction)}</div>
+          <div class="row g-2 mt-1">
+            <div class="col-md-6">
+              <div class="bg-white border rounded-3 p-2 h-100">
+                <div class="small fw-bold mb-1">ลำดับที่คุณเรียง</div>
+                ${stOrder.length ? stOrder.map((num, pIdx) => {
+                  const it = itemMap.get(num);
+                  const posOk = od.correctOrder[pIdx] === num;
+                  return `<div class="small mb-1 ${posOk ? 'text-success' : 'text-danger'}">
+                    <strong>${pIdx + 1}.</strong> ${it ? formatMathText(it.text) : '-'}
+                    <i class="bi ${posOk ? 'bi-check-lg' : 'bi-x-lg'}"></i>
+                  </div>`;
+                }).join('') : '<div class="small text-muted">ไม่ได้ตอบ</div>'}
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="bg-white border border-success border-opacity-50 rounded-3 p-2 h-100">
+                <div class="small fw-bold text-success mb-1">ลำดับที่ถูกต้อง</div>
+                ${od.correctOrder.map((num, pIdx) => {
+                  const it = itemMap.get(num);
+                  return `<div class="small mb-1"><strong>${pIdx + 1}.</strong> ${it ? formatMathText(it.text) : '-'}</div>`;
+                }).join('')}
+              </div>
+            </div>
+          </div>
+        `;
+      } else {
+        const myAns = normalizeChoiceAnswer(rawMyAns);
+        const corAns = normalizeChoiceAnswer(q.correct_answer);
+        const choices = [q.choice_a, q.choice_b, q.choice_c, q.choice_d, q.choice_e];
+        const choiceImgs = [q.choice_a_img, q.choice_b_img, q.choice_c_img, q.choice_d_img, q.choice_e_img];
+        const myImg = myAns ? choiceImgs[Number(myAns) - 1] : '';
+        const corImg = corAns ? choiceImgs[Number(corAns) - 1] : '';
+        detailHtml = `
+          <div class="small mb-1">
+            คำตอบของคุณ: <strong>${myAns ? `${myAns}. ${formatMathText(choices[Number(myAns) - 1] || '')}` : 'ไม่ได้ตอบ'}</strong>
+            ${myImg ? `<div class="mt-1"><img src="${esc(myImg)}" class="img-fluid rounded-2 border" style="max-height:110px;"></div>` : ''}
+          </div>
+          <div class="small text-success fw-bold mb-1">
+            เฉลยที่ถูกต้อง: ${corAns}. ${formatMathText(choices[Number(corAns) - 1] || '')}
+            ${corImg ? `<div class="mt-1"><img src="${esc(corImg)}" class="img-fluid rounded-2 border" style="max-height:110px;"></div>` : ''}
+          </div>
+        `;
+      }
 
       return `<div class="border rounded-3 p-3 mb-3 ${isRight ? 'border-success bg-success bg-opacity-10' : 'border-danger bg-danger bg-opacity-10'}">
-        <div class="d-flex justify-content-between mb-1">
-          <span class="fw-bold">ข้อที่ ${idx + 1}</span>
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-1 mb-2">
+          <div class="d-flex align-items-center gap-2">
+            <span class="fw-bold">ข้อที่ ${idx + 1}</span>
+            <span class="qtype-badge ${meta.cls}" style="padding:0.15rem 0.5rem;font-size:11.5px;">${esc(meta.label)}</span>
+          </div>
           <span class="badge ${isRight ? 'bg-success' : 'bg-danger'}">${isRight ? 'ตอบถูก' : 'ตอบผิด'}</span>
         </div>
-        <div class="mb-2">${formatMathText(q.question_text)}</div>
+        <div class="mb-2">${formatMathText(q.stemText || q.question_text)}</div>
         ${q.question_img ? `<div class="mb-2"><img src="${esc(q.question_img)}" class="img-fluid rounded-2 border" style="max-height:200px;"></div>` : ''}
-        <div class="small mb-1">
-          คำตอบของคุณ: <strong>${myAns ? `${myAns}. ${formatMathText(choices[Number(myAns) - 1] || '')}` : 'ไม่ได้ตอบ'}</strong>
-          ${myImg ? `<div class="mt-1"><img src="${esc(myImg)}" class="img-fluid rounded-2 border" style="max-height:110px;"></div>` : ''}
-        </div>
-        <div class="small text-success fw-bold mb-1">
-          เฉลยที่ถูกต้อง: ${corAns}. ${formatMathText(choices[Number(corAns) - 1] || '')}
-          ${corImg ? `<div class="mt-1"><img src="${esc(corImg)}" class="img-fluid rounded-2 border" style="max-height:110px;"></div>` : ''}
-        </div>
+        ${detailHtml}
         ${q.solution_text ? `<div class="small bg-white p-2 rounded-2 border mt-2"><strong>คำอธิบาย:</strong> ${formatMathText(q.solution_text)}</div>` : ''}
       </div>`;
     }).join('');
