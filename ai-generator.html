@@ -1022,7 +1022,7 @@
         </div>
         <div class="modal-body">
           <div class="small text-muted mb-2">
-            วางข้อความคำตอบที่ได้จาก Gemini / ChatGPT (รองรับทั้ง <strong>ปรนัย 4 ตัวเลือก</strong>, <strong>ถูก-ผิด</strong> และ <strong>จับคู่</strong> ระบบจะดึงส่วน JSON ให้อัตโนมัติ)
+            วางข้อความคำตอบที่ได้จาก Gemini / ChatGPT (รองรับทั้ง <strong>ปรนัย 4 ตัวเลือก</strong>, <strong>ถูก-ผิด</strong>, <strong>จับคู่</strong> และ <strong>เรียงลำดับเหตุการณ์</strong> ระบบจะดึงส่วน JSON และซ่อมสัญลักษณ์ LaTeX ให้อัตโนมัติ)
           </div>
           <textarea id="txtImportJson" class="form-control font-monospace small" rows="10" placeholder='[ { "question_type": "ปรนัย 4 ตัวเลือก", "standard_code": "...", ... } ]'></textarea>
         </div>
@@ -1465,7 +1465,7 @@
     el.innerHTML = msg;
   }
 
-  /* ==================== สร้าง Prompt รองรับ ปรนัย 4 ตัวเลือก + ถูก-ผิด + จับคู่ ==================== */
+  /* ==================== สร้าง Prompt รองรับทั้ง 4 รูปแบบ ==================== */
   function buildGenerationPrompt() {
     const selected = getSelectedIndicators();
     if (selected.length === 0) {
@@ -1658,8 +1658,8 @@ ${extraNote ? `- คำแนะนำเพิ่มเติมจากคร
 
 ข้อกำหนดเพิ่มเติม:
 1. เนื้อหาถูกต้องแม่นยำตามหลักวิชาการโลก ดาราศาสตร์ และอวกาศ
-2. หากมีสมการ สูตรเคมี หรือสัญกรณ์วิทยาศาสตร์ ให้เขียนด้วย LaTeX ครอบด้วย $...$ (เช่น $6.67 \\times 10^{-11}$)
-3. ตอบกลับเป็น JSON Array เท่านั้น ห้ามมีข้อความอธิบายอื่นนอก JSON
+2. หากมีสมการ สูตรเคมี หรือสัญกรณ์วิทยาศาสตร์ ให้เขียนด้วย LaTeX ครอบด้วย $...$ และต้องใส่แบ็กสแลชสองตัว (\\\\) ทุกครั้งใน JSON เช่น $6.67 \\\\times 10^{-11}$ หรือ $120^\\\\circ$
+3. ตอบกลับเป็น JSON Array ภายในโค้ดบล็อก \`\`\`json ... \`\`\` เท่านั้น ห้ามมีข้อความอธิบายอื่นนอกโค้ดบล็อก
 
 โครงสร้าง JSON ที่ต้องการ:
 ${jsonExample}`;
@@ -1752,7 +1752,7 @@ ${jsonExample}`;
   async function callGroqFree(apiKey, modelId, prompt) {
     const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${apiKey}` },
+      headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${key}` },
       body: JSON.stringify({
         model: modelId,
         temperature: 0.7,
@@ -1784,17 +1784,27 @@ ${jsonExample}`;
   }
 
   async function pasteFromClipboardDirectly() {
+    let clipText = '';
     try {
-      const clipText = await navigator.clipboard.readText();
-      if (!clipText || !clipText.trim()) {
-        new bootstrap.Modal(document.getElementById('importJsonModal')).show();
-        return;
-      }
-      const added = parseAndAppendQuestions(clipText);
-      showGenStatus(`<i class="bi bi-check-circle-fill me-1"></i>ดึงข้อสอบจากคลิปบอร์ดสำเร็จ <strong>${added}</strong> ข้อ`, 'success');
+      clipText = await navigator.clipboard.readText();
     } catch (_) {
       document.getElementById('txtImportJson').value = '';
       new bootstrap.Modal(document.getElementById('importJsonModal')).show();
+      return;
+    }
+
+    if (!clipText || !clipText.trim()) {
+      new bootstrap.Modal(document.getElementById('importJsonModal')).show();
+      return;
+    }
+
+    try {
+      const added = parseAndAppendQuestions(clipText);
+      showGenStatus(`<i class="bi bi-check-circle-fill me-1"></i>ดึงข้อสอบจากคลิปบอร์ดสำเร็จ <strong>${added}</strong> ข้อ`, 'success');
+    } catch (e) {
+      document.getElementById('txtImportJson').value = clipText;
+      new bootstrap.Modal(document.getElementById('importJsonModal')).show();
+      alert('รูปแบบ JSON ไม่ถูกต้อง กรุณาตรวจสอบข้อความในกล่องก่อนนำเข้า: ' + e.message);
     }
   }
 
@@ -1808,6 +1818,127 @@ ${jsonExample}`;
       showGenStatus(`นำเข้าข้อสอบจาก JSON สำเร็จ ${added} ข้อ`, 'success');
     } catch (e) {
       alert('รูปแบบ JSON ไม่ถูกต้อง กรุณาคัดลอกส่วน [ ... ] จากคำตอบ AI มาวาง: ' + e.message);
+    }
+  }
+
+  /* ==================== ซ่อม LaTeX Backslash & Parse JSON ==================== */
+  function repairJsonBackslashes(jsonStr) {
+    let out = '';
+    let inString = false;
+    let inMath = false;
+
+    for (let i = 0; i < jsonStr.length; i++) {
+      const ch = jsonStr[i];
+
+      if (!inString) {
+        if (ch === '"') {
+          inString = true;
+          inMath = false;
+        }
+        out += ch;
+        continue;
+      }
+
+      if (ch === '"') {
+        inString = false;
+        inMath = false;
+        out += ch;
+        continue;
+      }
+
+      if (ch === '$') {
+        if (jsonStr[i + 1] === '$') {
+          inMath = !inMath;
+          out += '$$';
+          i++;
+        } else {
+          inMath = !inMath;
+          out += '$';
+        }
+        continue;
+      }
+
+      if (ch === '\n') { out += '\\n'; continue; }
+      if (ch === '\r') { out += '\\r'; continue; }
+      if (ch === '\t') { out += '\\t'; continue; }
+
+      if (ch === '\\') {
+        const next = jsonStr[i + 1];
+        if (next === undefined) {
+          out += '\\\\';
+          continue;
+        }
+
+        // หากมี \\ อยู่แล้วให้คงไว้ตามเดิม
+        if (next === '\\') {
+          out += '\\\\';
+          i++;
+          continue;
+        }
+
+        // อักขระ escape มาตรฐาน \" หรือ \/
+        if (next === '"' || next === '/') {
+          out += '\\' + next;
+          i++;
+          continue;
+        }
+
+        // อักขระ Unicode \uXXXX
+        if (next === 'u' && /^[0-9a-fA-F]{4}$/.test(jsonStr.slice(i + 2, i + 6))) {
+          out += jsonStr.slice(i, i + 6);
+          i += 5;
+          continue;
+        }
+
+        // แยกแยะคำสั่ง LaTeX ที่ขึ้นต้นด้วย \b, \f, \n, \r, \t (เช่น \text, \times, \frac, \beta, \rho)
+        if ('bfnrt'.includes(next)) {
+          const rest = jsonStr.slice(i + 2);
+          const afterNext = rest[0] || '';
+          const isLatexCommand =
+            (next === 'b' && /[a-zA-Z]/.test(afterNext)) ||
+            (next === 'f' && /[a-zA-Z]/.test(afterNext)) ||
+            (next === 'r' && /[a-zA-Z]/.test(afterNext)) ||
+            (next === 't' && (inMath || /^(?:ext|imes|heta|au|an|o\b|riangle|ilde|op|frac|binom)/.test(rest))) ||
+            (next === 'n' && /^(?:eq\b|e\b|abla\b|u\b|ot\b|atural\b|earrow\b|leq\b|geq\b|less\b|gtr\b)/.test(rest));
+
+          if (isLatexCommand) {
+            out += '\\\\' + next;
+            i++;
+            continue;
+          }
+          out += '\\' + next;
+          i++;
+          continue;
+        }
+
+        // ซ่อมอักขระ escape ที่ผิดกฎ JSON เช่น \circ, \cdot, \sqrt, \pi, \Delta
+        out += '\\\\' + next;
+        i++;
+        continue;
+      }
+
+      out += ch;
+    }
+
+    return out;
+  }
+
+  function safeParseJsonArray(rawText) {
+    let cleaned = String(rawText || '').trim();
+    const fence = cleaned.match(/```(?:json)?\s*([\s\S]*?)```/i);
+    if (fence) cleaned = fence[1].trim();
+    const firstBracket = cleaned.indexOf('[');
+    const lastBracket = cleaned.lastIndexOf(']');
+    if (firstBracket !== -1 && lastBracket !== -1) {
+      cleaned = cleaned.slice(firstBracket, lastBracket + 1);
+    }
+
+    const repaired = repairJsonBackslashes(cleaned);
+    try {
+      return JSON.parse(repaired);
+    } catch (_) {
+      const noTrailingComma = repaired.replace(/,\s*([\]}])/g, '$1');
+      return JSON.parse(noTrailingComma);
     }
   }
 
@@ -1929,16 +2060,7 @@ ${jsonExample}`;
   }
 
   function parseAndAppendQuestions(rawText) {
-    let cleaned = rawText.trim();
-    const fence = cleaned.match(/```(?:json)?\s*([\s\S]*?)```/i);
-    if (fence) cleaned = fence[1].trim();
-    const firstBracket = cleaned.indexOf('[');
-    const lastBracket = cleaned.lastIndexOf(']');
-    if (firstBracket !== -1 && lastBracket !== -1) {
-      cleaned = cleaned.slice(firstBracket, lastBracket + 1);
-    }
-
-    const arr = JSON.parse(cleaned);
+    const arr = safeParseJsonArray(rawText);
     if (!Array.isArray(arr) || arr.length === 0) throw new Error('ไม่พบรายการข้อสอบใน JSON Array');
 
     const fallbackCourse = document.getElementById('selCourseType').value;
@@ -2272,7 +2394,6 @@ ${jsonExample}`;
           </div>
           <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
             ${order.map((itemNum, pos) => {
-              const lbl = THAI_RIGHT_LABELS[itemNum - 1] || itemNum;
               const previewText = String(items[itemNum - 1] || '').trim();
               const shortPreview = previewText.length > 18 ? previewText.slice(0, 18) + '…' : previewText;
               return `
@@ -2559,7 +2680,6 @@ ${jsonExample}`;
   function shuffleOrderItems(idx) {
     const q = DRAFTS[idx];
     if (!q || !Array.isArray(q.order_items) || q.order_items.length < 2) return;
-    const n = q.order_items.length;
     // แปลงลำดับเฉลยเดิมเป็นชุดข้อมูลจริงก่อนสลับ เพื่อให้เฉลยคงความถูกต้อง 100%
     const paired = q.order_items.map((text, i) => ({ origNum: i + 1, text }));
     for (let i = paired.length - 1; i > 0; i--) {
