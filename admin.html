@@ -2601,9 +2601,7 @@
     const lines = (leftItems || [])
       .map((t, i) => `${i + 1}. ${String(t || '').trim()}`)
       .filter(l => l.replace(/^\d+\.\s*/, '').length > 0);
-    return lines.length ? `${head}
-${lines.join('
-')}` : head;
+    return lines.length ? `${head}\n${lines.join('\n')}` : head;
   }
 
   function normalizeOrderSequence(rawOrder, itemCount) {
@@ -2650,9 +2648,7 @@ ${lines.join('
     const lines = (orderItems || [])
       .map((t, i) => `${THAI_RIGHT_LABELS[i] || (i + 1)}. ${String(t || '').trim()}`)
       .filter(l => l.replace(/^[^.]+\.\s*/, '').length > 0);
-    return lines.length ? `${title}
-${lines.join('
-')}` : title;
+    return lines.length ? `${title}\n${lines.join('\n')}` : title;
   }
 
   function getStructuredMatchData(q) {
@@ -2662,8 +2658,7 @@ ${lines.join('
     let instruction = String(qd.instruction || '').trim();
 
     if (!left.length && q && q.qText) {
-      const lines = String(q.qText).split('
-').map(l => l.trim()).filter(Boolean);
+      const lines = String(q.qText).split('\n').map(l => l.trim()).filter(Boolean);
       const parsedLeft = [];
       lines.forEach((line, idx) => {
         if (/^\d+\.\s+/.test(line)) parsedLeft.push(line.replace(/^\d+\.\s+/, '').trim());
@@ -2697,8 +2692,7 @@ ${lines.join('
     let direction = String(qd.order_direction || '').trim();
 
     if (!items.length && q && q.qText) {
-      const lines = String(q.qText).split('
-').map(l => l.trim()).filter(Boolean);
+      const lines = String(q.qText).split('\n').map(l => l.trim()).filter(Boolean);
       const parsedItems = [];
       lines.forEach((line, idx) => {
         if (/^[ก-ทA-T\d]+\.\s+/.test(line)) parsedItems.push(line.replace(/^[ก-ทA-T\d]+\.\s+/, '').trim());
@@ -3395,8 +3389,7 @@ ${lines.join('
     } catch (err) {
       const msg = String(err.message || err);
       if (msg.includes('question_data') || msg.includes('questions_question_type_check')) {
-        alert('บันทึกข้อสอบไม่สำเร็จ เนื่องจากตาราง questions ใน Supabase ยังไม่ได้อัปเดตคอลัมน์ question_data (JSONB) หรือชนิดข้อสอบใหม่
-รายละเอียด: ' + msg);
+        alert('บันทึกข้อสอบไม่สำเร็จ เนื่องจากตาราง questions ใน Supabase ยังไม่ได้อัปเดตคอลัมน์ question_data (JSONB) หรือชนิดข้อสอบใหม่\nรายละเอียด: ' + msg);
       } else {
         alert('บันทึกข้อสอบไม่สำเร็จ: ' + msg);
       }
