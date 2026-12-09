@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>สร้างข้อสอบปรนัย 4 ตัวเลือกอัตโนมัติ - คลังข้อสอบโลก ดาราศาสตร์และอวกาศ</title>
+  <title>สร้างข้อสอบด้วย AI - ระบบคลังข้อสอบโลก ดาราศาสตร์และอวกาศ</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
@@ -12,7 +12,7 @@
   <script>
     window.MathJax = {
       tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$'], ['\\[', '\\]']] },
-      svg: { scale: 0.94, fontCache: 'local' }
+      svg: { scale: 0.94, fontCache: 'local', mtextInheritFont: false, merrorInheritFont: false }
     };
   </script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -26,24 +26,27 @@
       --border-soft: #E2E8F0;
       --text-main: #0F172A;
       --text-muted: #64748B;
+      --brand-dark: #0F172A;
       --brand-primary: #2563EB;
       --brand-primary-soft: #EFF6FF;
       --brand-teal: #0D9488;
       --brand-amber: #D97706;
+      --sidebar-w: 268px;
       --ui-font: 'IBM Plex Sans Thai', 'Sarabun', sans-serif;
     }
 
     * { box-sizing: border-box; }
     body {
       font-family: var(--ui-font);
-      font-size: 14.5px;
+      font-size: 15px;
       background-color: var(--bg-app);
       color: var(--text-main);
+      line-height: 1.55;
       margin: 0;
     }
     .hidden { display: none !important; }
 
-    /* Login */
+    /* ==================== Login Screen (Theme เดียวกับ admin.html) ==================== */
     .login-wrapper {
       min-height: 100vh;
       display: flex;
@@ -59,40 +62,264 @@
       max-width: 420px;
       background: var(--bg-surface);
       border: 1px solid var(--border-soft);
+      border-radius: 20px;
+      box-shadow: 0 20px 40px -15px rgba(15, 23, 42, 0.08);
+      padding: 2.25rem;
+    }
+    .brand-orb {
+      width: 56px;
+      height: 56px;
       border-radius: 16px;
-      padding: 2rem;
-      box-shadow: 0 20px 40px -15px rgba(15, 23, 42, 0.12);
+      background: linear-gradient(135deg, #1E3A8A 0%, #2563EB 100%);
+      color: #fff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.65rem;
+      box-shadow: 0 8px 20px -4px rgba(37, 99, 235, 0.35);
     }
 
-    /* Top Header */
-    .topbar {
-      background: #0F172A;
-      color: #F8FAFC;
-      padding: 0.75rem 1.25rem;
+    /* ==================== App Shell & Sidebar (Theme เดียวกับ admin.html) ==================== */
+    .app-shell {
+      display: flex;
+      min-height: 100vh;
+    }
+    .app-sidebar {
+      width: var(--sidebar-w);
+      background: var(--bg-surface);
+      border-right: 1px solid var(--border-soft);
+      display: flex;
+      flex-direction: column;
+      position: fixed;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      z-index: 1030;
+      transition: transform 0.25s ease;
+    }
+    .sidebar-brand {
+      padding: 1.25rem 1.25rem 1rem;
+      border-bottom: 1px solid var(--border-soft);
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+    .sidebar-brand-title {
+      font-weight: 700;
+      font-size: 15.5px;
+      color: var(--brand-dark);
+      line-height: 1.25;
+    }
+    .sidebar-brand-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+    .sidebar-nav {
+      padding: 1rem 0.85rem;
+      flex: 1;
+      overflow-y: auto;
+    }
+    .sidebar-section-label {
+      font-size: 11.5px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #94A3B8;
+      padding: 0.5rem 0.75rem 0.35rem;
+    }
+    .app-sidebar .nav-pills .nav-link {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      color: #475569;
+      font-weight: 500;
+      font-size: 14.5px;
+      border-radius: 10px;
+      padding: 0.62rem 0.85rem;
+      margin-bottom: 0.25rem;
+      text-align: left;
+      text-decoration: none;
+      transition: all 0.15s ease;
+    }
+    .app-sidebar .nav-pills .nav-link i {
+      font-size: 1.1rem;
+      color: #64748B;
+      transition: color 0.15s ease;
+    }
+    .app-sidebar .nav-pills .nav-link:hover {
+      background-color: var(--bg-subtle);
+      color: var(--brand-dark);
+    }
+    .app-sidebar .nav-pills .nav-link.active {
+      background-color: var(--brand-primary-soft);
+      color: var(--brand-primary);
+      font-weight: 600;
+    }
+    .app-sidebar .nav-pills .nav-link.active i {
+      color: var(--brand-primary);
+    }
+    .sidebar-footer {
+      padding: 0.9rem 1rem;
+      border-top: 1px solid var(--border-soft);
+      background: #FAFAF9;
+    }
+
+    /* Main Content & Topbar */
+    .app-main {
+      flex: 1;
+      margin-left: var(--sidebar-w);
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+    .app-topbar {
+      height: 64px;
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border-soft);
+      padding: 0 1.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
       position: sticky;
       top: 0;
-      z-index: 1030;
-      box-shadow: 0 2px 12px rgba(15, 23, 42, 0.18);
+      z-index: 1020;
     }
-    .card-panel {
+    .page-title-main {
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--brand-dark);
+      margin: 0;
+    }
+    .page-title-sub {
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
+    .app-content {
+      padding: 1.5rem;
+      max-width: 1480px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    /* Cards & Controls (Theme เดียวกับ admin.html) */
+    .card-modern {
       background: var(--bg-surface);
       border: 1px solid var(--border-soft);
       border-radius: 14px;
-      box-shadow: 0 4px 16px -6px rgba(15, 23, 42, 0.06);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03), 0 4px 12px rgba(15, 23, 42, 0.02);
     }
-    .section-title {
-      font-size: 0.95rem;
-      font-weight: 700;
-      color: var(--text-main);
+    .card-modern-header {
+      padding: 0.95rem 1.25rem;
+      border-bottom: 1px solid var(--border-soft);
+      font-weight: 600;
+      font-size: 15px;
+      color: var(--brand-dark);
       display: flex;
       align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
       gap: 0.5rem;
-      margin-bottom: 0.75rem;
+    }
+    .form-control, .form-select {
+      border-color: #CBD5E1;
+      border-radius: 9px;
+      font-size: 14.5px;
+      padding: 0.45rem 0.75rem;
+    }
+    .form-control:focus, .form-select:focus {
+      border-color: var(--brand-primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+    .form-control-sm, .form-select-sm {
+      border-radius: 8px;
+      font-size: 13.8px;
+    }
+    .form-label {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: #334155;
+    }
+    .btn {
+      border-radius: 9px;
+      font-weight: 500;
+      font-size: 14px;
+      transition: all 0.15s ease;
+    }
+    .btn-brand {
+      background-color: var(--brand-primary);
+      border-color: var(--brand-primary);
+      color: #fff;
+      font-weight: 600;
+    }
+    .btn-brand:hover {
+      background-color: #1D4ED8;
+      border-color: #1D4ED8;
+      color: #fff;
+    }
+
+    /* Badges */
+    .badge-bloom {
+      background-color: #EFF6FF;
+      color: #1D4ED8;
+      border: 1px solid #BFDBFE;
+      font-weight: 600;
+      font-size: 12px;
+      border-radius: 6px;
+    }
+    .badge-indicator {
+      background-color: #FEF3C7;
+      color: #92400E;
+      border: 1px solid #FDE68A;
+      font-weight: 600;
+      font-size: 12px;
+      border-radius: 6px;
+    }
+    .badge-qtype-mc {
+      background-color: #EEF2FF;
+      color: #4338CA;
+      border: 1px solid #C7D2FE;
+      font-weight: 600;
+      font-size: 12px;
+      border-radius: 6px;
+    }
+    .badge-qtype-tf {
+      background-color: #ECFDF5;
+      color: #047857;
+      border: 1px solid #A7F3D0;
+      font-weight: 600;
+      font-size: 12px;
+      border-radius: 6px;
+    }
+    .badge-qtype-match {
+      background-color: #FFF7ED;
+      color: #C2410C;
+      border: 1px solid #FED7AA;
+      font-weight: 600;
+      font-size: 12px;
+      border-radius: 6px;
+    }
+    .badge-qtype-order {
+      background-color: #F3E8FF;
+      color: #7E22CE;
+      border: 1px solid #D8B4FE;
+      font-weight: 600;
+      font-size: 12px;
+      border-radius: 6px;
+    }
+    .free-pill {
+      background: #ECFDF5;
+      color: #047857;
+      border: 1px solid #A7F3D0;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 0.2rem 0.6rem;
+      border-radius: 999px;
     }
 
     /* Multi-select Indicator Box */
     .indicator-list {
-      max-height: 310px;
+      max-height: 270px;
       overflow-y: auto;
       border: 1px solid var(--border-soft);
       border-radius: 10px;
@@ -100,7 +327,7 @@
       padding: 0.45rem;
     }
     .indicator-group-header {
-      font-size: 0.78rem;
+      font-size: 12.5px;
       font-weight: 700;
       color: #1D4ED8;
       background: #EFF6FF;
@@ -128,32 +355,91 @@
       flex-shrink: 0;
       cursor: pointer;
     }
-    .ind-code {
-      font-weight: 700;
-      color: #0F172A;
-      font-size: 0.84rem;
-    }
-    .ind-desc {
-      font-size: 0.82rem;
+    .ind-code { font-weight: 700; color: #0F172A; font-size: 13.5px; }
+    .ind-desc { font-size: 13px; color: #475569; line-height: 1.4; }
+
+    /* Mode Selector Pills */
+    .mode-pills .nav-link {
+      font-size: 13px;
+      font-weight: 600;
       color: #475569;
-      line-height: 1.4;
+      background: #F1F5F9;
+      border-radius: 8px;
+      padding: 0.45rem 0.6rem;
+      border: 1px solid transparent;
+    }
+    .mode-pills .nav-link.active {
+      background: var(--brand-primary-soft);
+      color: var(--brand-primary);
+      border-color: #93C5FD;
+    }
+    .step-box {
+      background: #F8FAFC;
+      border: 1px solid var(--border-soft);
+      border-radius: 10px;
+      padding: 0.8rem;
+    }
+    .step-num {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--brand-primary);
+      color: #FFFFFF;
+      font-size: 12px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
     }
 
-    /* Generated Question Cards */
-    .q-draft-card {
-      border: 1.5px solid var(--border-soft);
-      border-radius: 12px;
+    /* Question Type Quick Selector */
+    .qtype-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 0.45rem;
+    }
+    .qtype-option {
+      border: 1px solid #CBD5E1;
+      border-radius: 10px;
+      padding: 0.5rem 0.65rem;
+      cursor: pointer;
       background: #FFFFFF;
-      padding: 1rem 1.15rem;
-      margin-bottom: 1rem;
-      transition: border-color 0.15s, box-shadow 0.15s;
+      transition: all 0.15s ease;
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      font-size: 13.2px;
+      font-weight: 600;
+      color: #334155;
     }
-    .q-draft-card.selected-card {
+    .qtype-option:hover { background: #F8FAFC; border-color: #94A3B8; }
+    .qtype-option.active {
+      background: var(--brand-primary-soft);
+      border-color: var(--brand-primary);
+      color: var(--brand-primary);
+      box-shadow: 0 2px 8px -2px rgba(37, 99, 235, 0.2);
+    }
+    .qtype-option.qtype-span-full {
+      grid-column: 1 / -1;
+      justify-content: center;
+    }
+
+    /* Draft Question Cards */
+    .question-item-card {
+      background: var(--bg-surface);
+      border: 1.5px solid var(--border-soft);
+      border-radius: 13px;
+      padding: 1.1rem 1.2rem;
+      margin-bottom: 0.95rem;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .question-item-card.selected-card {
       border-color: #93C5FD;
-      box-shadow: 0 6px 18px -8px rgba(37, 99, 235, 0.2);
+      box-shadow: 0 6px 18px -10px rgba(37, 99, 235, 0.22);
     }
-    .q-draft-card.deselected-card {
-      opacity: 0.6;
+    .question-item-card.deselected-card {
+      opacity: 0.58;
       background: #F8FAFC;
     }
     .choice-row {
@@ -163,14 +449,14 @@
       margin-bottom: 0.45rem;
     }
     .choice-badge {
-      width: 28px;
-      height: 28px;
+      width: 30px;
+      height: 30px;
       border-radius: 8px;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       font-weight: 700;
-      font-size: 0.82rem;
+      font-size: 13px;
       background: #F1F5F9;
       color: #334155;
       flex-shrink: 0;
@@ -178,268 +464,549 @@
       border: 1px solid #CBD5E1;
     }
     .choice-badge.is-correct {
-      background: #0D9488;
+      background: var(--brand-teal);
       color: #FFFFFF;
       border-color: #0F766E;
+    }
+    .tf-btn {
+      flex: 1;
+      padding: 0.55rem 0.9rem;
+      border-radius: 10px;
+      border: 1.5px solid #CBD5E1;
+      background: #FFFFFF;
+      font-weight: 600;
+      color: #475569;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .tf-btn.active-true {
+      background: #ECFDF5;
+      border-color: #059669;
+      color: #047857;
+    }
+    .tf-btn.active-false {
+      background: #FEF2F2;
+      border-color: #DC2626;
+      color: #B91C1C;
+    }
+    .match-box {
+      background: #F8FAFC;
+      border: 1px solid #E2E8F0;
+      border-radius: 10px;
+      padding: 0.75rem;
+    }
+    .order-box {
+      background: #FAF5FF;
+      border: 1px solid #E9D5FF;
+      border-radius: 10px;
+      padding: 0.75rem;
+    }
+    .order-ans-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      background: #FFFFFF;
+      border: 1px solid #D8B4FE;
+      border-radius: 8px;
+      padding: 0.28rem 0.5rem;
+      font-size: 13px;
     }
     .math-preview-box {
       background: #F8FAFC;
       border: 1px dashed #CBD5E1;
       border-radius: 8px;
-      padding: 0.6rem 0.85rem;
-      font-size: 0.88rem;
-      margin-top: 0.45rem;
+      padding: 0.55rem 0.8rem;
+      font-size: 14px;
+      margin-top: 0.4rem;
     }
+
+    /* Sticky Save Bar */
     .sticky-save-bar {
       position: sticky;
-      bottom: 12px;
-      z-index: 1020;
-      background: rgba(15, 23, 42, 0.95);
+      bottom: 14px;
+      z-index: 1015;
+      background: rgba(15, 23, 42, 0.96);
       color: #FFFFFF;
       border-radius: 14px;
-      padding: 0.8rem 1.1rem;
+      padding: 0.85rem 1.2rem;
       backdrop-filter: blur(8px);
-      box-shadow: 0 14px 32px rgba(15, 23, 42, 0.28);
+      box-shadow: 0 14px 32px rgba(15, 23, 42, 0.25);
+    }
+
+    /* Mobile Responsive Sidebar */
+    .sidebar-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+      z-index: 1025;
+    }
+    @media (max-width: 991.98px) {
+      .app-sidebar { transform: translateX(-100%); }
+      .app-sidebar.open { transform: translateX(0); }
+      .sidebar-backdrop.show { display: block; }
+      .app-main { margin-left: 0; }
+      .app-content { padding: 1rem; }
     }
   </style>
 </head>
 <body>
 
-  <!-- ==================== หน้าจอล็อกอิน (Session เดียวกับระบบคลังข้อสอบ) ==================== -->
+  <!-- แจ้งเตือนหากไม่พบ config.js -->
+  <div id="missingConfigBanner" class="container py-5 hidden">
+    <div class="alert alert-danger shadow-sm rounded-4 p-4">
+      <h5 class="fw-bold"><i class="bi bi-exclamation-octagon me-2"></i>ไม่พบไฟล์ <code>config.js</code></h5>
+      <p class="mb-0">กรุณานำไฟล์ <code>ai-generator.html</code> นี้ไปวางไว้ในโฟลเดอร์เดียวกับไฟล์ <code>config.js</code> และ <code>admin.html</code> ของระบบเดิม แล้วเปิดใช้งานผ่านเว็บเซิร์ฟเวอร์</p>
+    </div>
+  </div>
+
+  <!-- ==================== หน้าเข้าสู่ระบบ (Theme + โลโก้เดียวกับ admin.html) ==================== -->
   <div id="loginScreen" class="login-wrapper">
     <div class="login-card">
       <div class="text-center mb-4">
-        <div class="d-inline-flex align-items-center justify-content-center rounded-circle mb-2" style="width:54px;height:54px;background:#EFF6FF;color:#2563EB;">
-          <i class="bi bi-stars fs-3"></i>
-        </div>
-        <h5 class="fw-bold mb-1">สร้างข้อสอบปรนัย 4 ตัวเลือก</h5>
-        <div class="text-muted small">เข้าสู่ระบบด้วยบัญชีครูผู้ดูแลคลังข้อสอบ (Supabase)</div>
+        <img id="adminLoginLogo" src="" alt="โลโก้โรงเรียน" class="mb-2 object-fit-contain" style="max-height:80px;width:auto;display:none;" onerror="fallbackLogoUI()">
+        <div id="adminLoginOrb" class="brand-orb mb-3"><i class="bi bi-globe-asia-australia"></i></div>
+        <h4 class="fw-bold mb-1" style="color:#0F172A;">สร้างข้อสอบด้วย AI เข้าคลังข้อสอบ</h4>
+        <div class="text-muted small mb-2" id="adminLoginSubtitle">รายวิชาโลก ดาราศาสตร์ และอวกาศ (สำหรับครูผู้สอน)</div>
+        <span class="free-pill"><i class="bi bi-check-circle-fill me-1"></i>ใช้งานฟรี 100% · ปรนัย / ถูก-ผิด / จับคู่</span>
       </div>
       <form onsubmit="handleLogin(event)">
         <div class="mb-3">
-          <label class="form-label small fw-semibold">อีเมลผู้ดูแลระบบ</label>
-          <input type="email" id="loginEmail" class="form-control" required placeholder="teacher@school.ac.th">
+          <label class="form-label">อีเมลครูผู้สอน</label>
+          <div class="input-group">
+            <span class="input-group-text bg-light border-end-0 text-muted"><i class="bi bi-envelope"></i></span>
+            <input type="email" id="loginEmail" class="form-control border-start-0 ps-1" required placeholder="teacher@school.ac.th">
+          </div>
         </div>
-        <div class="mb-3">
-          <label class="form-label small fw-semibold">รหัสผ่าน</label>
-          <input type="password" id="loginPass" class="form-control" required placeholder="••••••••">
+        <div class="mb-4">
+          <label class="form-label">รหัสผ่าน</label>
+          <div class="input-group">
+            <span class="input-group-text bg-light border-end-0 text-muted"><i class="bi bi-key"></i></span>
+            <input type="password" id="loginPass" class="form-control border-start-0 ps-1" required placeholder="••••••••">
+          </div>
         </div>
-        <div id="loginErr" class="text-danger small mb-2"></div>
-        <button type="submit" id="btnLogin" class="btn btn-primary w-100 fw-semibold">
-          <i class="bi bi-box-arrow-in-right me-1"></i> เข้าสู่ระบบ
+        <button type="submit" id="btnLogin" class="btn btn-brand w-100 py-2 fs-6">
+          <i class="bi bi-box-arrow-in-right me-1"></i> เข้าสู่ระบบสร้างข้อสอบ
         </button>
+        <div id="loginErr" class="text-danger small text-center mt-3 fw-medium"></div>
       </form>
     </div>
   </div>
 
-  <!-- ==================== หน้าจอหลัก ==================== -->
-  <div id="mainApp" class="hidden">
-    <header class="topbar d-flex flex-wrap align-items-center justify-content-between gap-2">
-      <div class="d-flex align-items-center gap-2">
-        <a href="admin.html" class="btn btn-outline-light btn-sm" title="กลับหน้าคลังข้อสอบหลัก">
-          <i class="bi bi-arrow-left me-1"></i> คลังข้อสอบหลัก
-        </a>
-        <div class="ms-1">
-          <div class="fw-bold" style="font-size:1rem;">
-            <i class="bi bi-magic text-info me-1"></i> เครื่องมือสร้างข้อสอบปรนัย 4 ตัวเลือกเข้าคลังข้อสอบ
-          </div>
-          <div class="small text-secondary" style="font-size:0.78rem;">วิชาโลก ดาราศาสตร์ และอวกาศ (หลักสูตรแกนกลางฯ ฉบับปรับปรุง 2560)</div>
+  <!-- ==================== หน้าจอหลัก (App Shell Theme เดียวกับ admin.html) ==================== -->
+  <div id="mainApp" class="app-shell hidden">
+    <div class="sidebar-backdrop" id="sidebarBackdrop" onclick="toggleMobileSidebar(false)"></div>
+
+    <!-- Sidebar ด้านซ้าย -->
+    <aside class="app-sidebar" id="appSidebar">
+      <div class="sidebar-brand">
+        <img id="appLogo" src="" alt="โลโก้โรงเรียน" class="rounded-3 bg-light p-1 object-fit-contain border" style="width:42px;height:42px;display:none;" onerror="fallbackLogoUI()">
+        <div id="defaultBrandIcon" class="brand-orb" style="width:42px;height:42px;font-size:1.25rem;border-radius:11px;">
+          <i class="bi bi-globe-asia-australia"></i>
+        </div>
+        <div class="min-w-0">
+          <div class="sidebar-brand-title text-truncate">ระบบจัดการคลังข้อสอบ</div>
+          <div class="sidebar-brand-sub text-truncate" id="sidebarSchoolName">โรงเรียนเชียงคำวิทยาคม</div>
         </div>
       </div>
-      <div class="d-flex align-items-center gap-2">
-        <span class="badge bg-secondary-subtle text-dark fw-normal px-2 py-1" id="userEmailBadge"></span>
-        <button type="button" class="btn btn-sm btn-outline-warning" data-bs-toggle="modal" data-bs-target="#apiConfigModal">
-          <i class="bi bi-key me-1"></i> ตั้งค่า Gemini API
-        </button>
-        <button type="button" class="btn btn-sm btn-outline-danger" onclick="handleLogout()">
-          <i class="bi bi-box-arrow-right"></i>
-        </button>
+
+      <div class="sidebar-nav">
+        <div class="nav flex-column nav-pills">
+          <div class="sidebar-section-label">เครื่องมือสร้างข้อสอบ AI</div>
+          <a href="#secGenerator" class="nav-link active" onclick="toggleMobileSidebar(false)">
+            <i class="bi bi-stars"></i> <span>สร้างข้อสอบด้วย AI</span>
+          </a>
+          <button type="button" class="nav-link" data-bs-toggle="modal" data-bs-target="#importJsonModal" onclick="toggleMobileSidebar(false)">
+            <i class="bi bi-filetype-json"></i> <span>นำเข้าข้อสอบจาก JSON</span>
+          </button>
+          <button type="button" class="nav-link" data-bs-toggle="modal" data-bs-target="#apiConfigModal" onclick="toggleMobileSidebar(false)">
+            <i class="bi bi-key"></i> <span>ตั้งค่า API ฟรี (0 บาท)</span>
+          </button>
+
+          <div class="sidebar-section-label mt-2">เพิ่มข้อสอบเองด่วน</div>
+          <button type="button" class="nav-link" onclick="addBlankDraftQuestion('ปรนัย 4 ตัวเลือก'); toggleMobileSidebar(false);">
+            <i class="bi bi-ui-radios"></i> <span>+ ปรนัย 4 ตัวเลือก</span>
+          </button>
+          <button type="button" class="nav-link" onclick="addBlankDraftQuestion('ถูก-ผิด'); toggleMobileSidebar(false);">
+            <i class="bi bi-check2-square"></i> <span>+ ข้อสอบถูก-ผิด</span>
+          </button>
+          <button type="button" class="nav-link" onclick="addBlankDraftQuestion('จับคู่'); toggleMobileSidebar(false);">
+            <i class="bi bi-diagram-2"></i> <span>+ ข้อสอบจับคู่</span>
+          </button>
+          <button type="button" class="nav-link" onclick="addBlankDraftQuestion('เรียงลำดับเหตุการณ์'); toggleMobileSidebar(false);">
+            <i class="bi bi-list-ol"></i> <span>+ เรียงลำดับเหตุการณ์</span>
+          </button>
+
+          <div class="sidebar-section-label mt-2">กลับสู่ระบบหลัก</div>
+          <a href="admin.html" class="nav-link" id="btnBackAdmin">
+            <i class="bi bi-journal-bookmark"></i> <span>กลับหน้าคลังข้อสอบหลัก</span>
+          </a>
+        </div>
       </div>
-    </header>
 
-    <main class="container-fluid py-3 px-3 px-lg-4">
-      <div class="row g-3">
+      <div class="sidebar-footer">
+        <div class="d-flex align-items-center gap-2 mb-2">
+          <div class="rounded-circle bg-primary bg-opacity-10 text-primary d-flex align-items-center justify-content-center fw-bold" style="width:34px;height:34px;flex-shrink:0;">
+            <i class="bi bi-person-check"></i>
+          </div>
+          <div class="min-w-0 flex-1">
+            <div class="small fw-semibold text-dark text-truncate" id="userEmailBadge">teacher@school.ac.th</div>
+            <div class="text-success" style="font-size:11.5px;"><i class="bi bi-circle-fill" style="font-size:7px;"></i> เชื่อมต่อ Supabase แล้ว</div>
+          </div>
+        </div>
+        <div class="d-flex gap-2">
+          <button class="btn btn-outline-secondary btn-sm flex-fill" onclick="loadCurriculum()" title="รีเฟรชตัวชี้วัด">
+            <i class="bi bi-arrow-clockwise"></i> รีเฟรช
+          </button>
+          <button class="btn btn-outline-danger btn-sm flex-fill" onclick="handleLogout()">
+            <i class="bi bi-box-arrow-right"></i> ออก
+          </button>
+        </div>
+      </div>
+    </aside>
 
-        <!-- ==================== คอลัมน์ซ้าย: ตั้งค่าสเปกข้อสอบ ==================== -->
-        <div class="col-lg-5 col-xl-4">
-          <div class="card-panel p-3 mb-3">
-            <div class="section-title">
-              <i class="bi bi-sliders text-primary"></i> 1. กำหนดขอบเขตหลักสูตรและตัวชี้วัด
-            </div>
+    <!-- พื้นที่ทำงานหลักด้านขวา -->
+    <div class="app-main" id="secGenerator">
+      <header class="app-topbar">
+        <div class="d-flex align-items-center gap-2">
+          <button class="btn btn-light border d-lg-none" type="button" onclick="toggleMobileSidebar(true)">
+            <i class="bi bi-list fs-5"></i>
+          </button>
+          <div>
+            <h1 class="page-title-main d-flex align-items-center gap-2 flex-wrap">
+              <span>สร้างข้อสอบอัตโนมัติด้วย AI</span>
+              <span class="free-pill d-none d-sm-inline-block">ฟรี 100%</span>
+            </h1>
+            <div class="page-title-sub d-none d-sm-block">กลุ่มสาระการเรียนรู้วิทยาศาสตร์และเทคโนโลยี · รายวิชาโลก ดาราศาสตร์ และอวกาศ (หลักสูตรฯ 2560)</div>
+          </div>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+          <button type="button" class="btn btn-outline-primary btn-sm d-none d-md-inline-flex align-items-center gap-1" data-bs-toggle="modal" data-bs-target="#apiConfigModal">
+            <i class="bi bi-key"></i> ตั้งค่า API ฟรี
+          </button>
+          <a href="admin.html" class="btn btn-light border btn-sm d-inline-flex align-items-center gap-1" id="btnBackAdminTop">
+            <i class="bi bi-arrow-left"></i> คลังข้อสอบหลัก
+          </a>
+        </div>
+      </header>
 
-            <div class="row g-2 mb-2">
-              <div class="col-6">
-                <label class="form-label small fw-semibold mb-1">ประเภทวิชา</label>
-                <select id="selCourseType" class="form-select form-select-sm" onchange="renderIndicatorList()">
-                  <option value="พื้นฐาน">พื้นฐาน (โลก ดาราศาสตร์ฯ)</option>
-                  <option value="เพิ่มเติม" selected>เพิ่มเติม (สาระโลก ดาราศาสตร์ฯ)</option>
-                </select>
+      <main class="app-content">
+        <div class="row g-3">
+
+          <!-- ==================== คอลัมน์ซ้าย: ตั้งค่าสเปกข้อสอบ ==================== -->
+          <div class="col-lg-5 col-xl-4">
+
+            <!-- การ์ด 1: หลักสูตรและตัวชี้วัด -->
+            <div class="card-modern mb-3">
+              <div class="card-modern-header">
+                <span><i class="bi bi-sliders text-primary me-1"></i> 1. เลือกวิชา ระดับชั้น และตัวชี้วัด</span>
+                <span class="badge bg-primary rounded-pill" id="badgeSelectedCount">เลือก 0 ข้อ</span>
               </div>
-              <div class="col-6">
-                <label class="form-label small fw-semibold mb-1">ระดับชั้น</label>
-                <select id="selGrade" class="form-select form-select-sm" onchange="renderIndicatorList()">
-                  <option value="ม.4">ม.4</option>
-                  <option value="ม.5">ม.5</option>
-                  <option value="ม.6">ม.6</option>
-                  <option value="ALL">ทุกระดับชั้น (ม.4–ม.6)</option>
-                </select>
+              <div class="p-3">
+                <div class="row g-2 mb-2">
+                  <div class="col-6">
+                    <label class="form-label mb-1">ประเภทวิชา</label>
+                    <select id="selCourseType" class="form-select form-select-sm" onchange="renderIndicatorList()">
+                      <option value="พื้นฐาน">พื้นฐาน (โลก ดาราศาสตร์ฯ)</option>
+                      <option value="เพิ่มเติม" selected>เพิ่มเติม (สาระโลก ดาราศาสตร์ฯ)</option>
+                    </select>
+                  </div>
+                  <div class="col-6">
+                    <label class="form-label mb-1">ระดับชั้น</label>
+                    <select id="selGrade" class="form-select form-select-sm" onchange="renderIndicatorList()">
+                      <option value="ม.4">ม.4</option>
+                      <option value="ม.5">ม.5</option>
+                      <option value="ม.6">ม.6</option>
+                      <option value="ALL">ทุกระดับชั้น (ม.4–ม.6)</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="d-flex align-items-center justify-content-between mb-1 mt-2">
+                  <label class="form-label mb-0">ผลการเรียนรู้ / ตัวชี้วัด</label>
+                  <div class="btn-group btn-group-sm">
+                    <button type="button" class="btn btn-outline-primary py-0 px-2" style="font-size:12px;" onclick="selectAllVisibleIndicators(true)">เลือกทั้งหมด</button>
+                    <button type="button" class="btn btn-outline-secondary py-0 px-2" style="font-size:12px;" onclick="selectAllVisibleIndicators(false)">ล้าง</button>
+                  </div>
+                </div>
+
+                <input type="text" id="txtSearchInd" class="form-control form-control-sm mb-2" placeholder="ค้นหารหัสหรือคำสำคัญ เช่น แผ่นธรณี, ดาวฤกษ์, ฟอสซิล..." oninput="renderIndicatorList()">
+
+                <div id="indicatorListBox" class="indicator-list">
+                  <div class="text-center text-muted small py-4">กำลังโหลดตัวชี้วัดจาก Supabase...</div>
+                </div>
+                <div class="form-text" style="font-size:12px;">
+                  ติ๊กเลือกได้พร้อมกันหลายข้อ ระบบจะกระจายข้อสอบให้ครอบคลุมทุกข้อที่เลือก
+                </div>
               </div>
             </div>
 
-            <div class="d-flex align-items-center justify-content-between mb-1 mt-2">
-              <label class="form-label small fw-semibold mb-0">
-                ผลการเรียนรู้ / ตัวชี้วัด <span class="badge bg-primary rounded-pill ms-1" id="badgeSelectedCount">เลือก 0 ข้อ</span>
-              </label>
-              <div class="btn-group btn-group-sm">
-                <button type="button" class="btn btn-outline-primary py-0 px-2" style="font-size:0.75rem;" onclick="selectAllVisibleIndicators(true)">เลือกทั้งหมด</button>
-                <button type="button" class="btn btn-outline-secondary py-0 px-2" style="font-size:0.75rem;" onclick="selectAllVisibleIndicators(false)">ล้าง</button>
+            <!-- การ์ด 2: รูปแบบข้อสอบ ความยากง่าย จำนวนข้อ และวิธีสร้าง -->
+            <div class="card-modern">
+              <div class="card-modern-header">
+                <span><i class="bi bi-ui-checks-grid text-success me-1"></i> 2. รูปแบบข้อสอบ ความยากง่าย และสร้าง</span>
               </div>
-            </div>
+              <div class="p-3">
 
-            <input type="text" id="txtSearchInd" class="form-control form-control-sm mb-2" placeholder="ค้นหารหัสหรือคำสำคัญ เช่น แผ่นธรณี, ดาวฤกษ์, ฟอสซิล..." oninput="renderIndicatorList()">
+                <!-- เลือกรูปแบบข้อสอบ 4 แบบ + คละรูปแบบ -->
+                <label class="form-label mb-1">รูปแบบข้อสอบที่ต้องการสร้าง</label>
+                <div class="qtype-grid mb-3" id="qTypeSelector">
+                  <button type="button" class="qtype-option active" data-qtype="ปรนัย 4 ตัวเลือก" onclick="selectQuestionType(this)">
+                    <i class="bi bi-ui-radios"></i> ปรนัย 4 ตัวเลือก
+                  </button>
+                  <button type="button" class="qtype-option" data-qtype="ถูก-ผิด" onclick="selectQuestionType(this)">
+                    <i class="bi bi-check2-square"></i> ถูก-ผิด
+                  </button>
+                  <button type="button" class="qtype-option" data-qtype="จับคู่" onclick="selectQuestionType(this)">
+                    <i class="bi bi-diagram-2"></i> จับคู่ (ไม่จำกัดข้อ)
+                  </button>
+                  <button type="button" class="qtype-option" data-qtype="เรียงลำดับเหตุการณ์" onclick="selectQuestionType(this)">
+                    <i class="bi bi-list-ol"></i> เรียงลำดับเหตุการณ์
+                  </button>
+                  <button type="button" class="qtype-option qtype-span-full" data-qtype="คละทุกรูปแบบ" onclick="selectQuestionType(this)">
+                    <i class="bi bi-shuffle"></i> คละทั้ง 4 แบบ (ปรนัย / ถูก-ผิด / จับคู่ / เรียงลำดับ)
+                  </button>
+                </div>
 
-            <div id="indicatorListBox" class="indicator-list">
-              <div class="text-center text-muted small py-4">กำลังโหลดตัวชี้วัดจาก Supabase...</div>
-            </div>
-            <div class="form-text" style="font-size:0.76rem;">
-              ติ๊กเลือกได้ทีละหลายข้อ ระบบจะกระจายจำนวนข้อสอบให้ครอบคลุมทุกตัวชี้วัดที่เลือก
+                <div class="row g-2 mb-2">
+                  <div class="col-7">
+                    <label class="form-label mb-1">ระดับความยากง่าย</label>
+                    <select id="selDifficulty" class="form-select form-select-sm" onchange="toggleCustomDiffBox()">
+                      <option value="คละระดับ">คละมาตรฐาน (ง่าย 30 : กลาง 50 : ยาก 20)</option>
+                      <option value="กำหนดเอง">กำหนดจำนวนแยกแต่ละระดับเอง...</option>
+                      <option value="ง่าย">ง่าย (ทุกข้อ)</option>
+                      <option value="ปานกลาง" selected>ปานกลาง (ทุกข้อ)</option>
+                      <option value="ยาก">ยาก (ทุกข้อ)</option>
+                      <option value="ท้าทาย (โอลิมปิก/แข่งขัน)">ท้าทาย (โอลิมปิก/แข่งขัน)</option>
+                    </select>
+                  </div>
+                  <div class="col-5">
+                    <label class="form-label mb-1">จำนวนข้อรวม</label>
+                    <input type="number" id="inpCount" class="form-control form-control-sm" min="1" max="30" value="5">
+                  </div>
+                </div>
+
+                <!-- กล่องกำหนดจำนวนแยกตามความยาก -->
+                <div id="customDiffBox" class="bg-light border rounded-3 p-2 mb-2 hidden">
+                  <div class="small fw-semibold text-muted mb-1">ระบุจำนวนข้อของแต่ละระดับความยาก:</div>
+                  <div class="row g-1 text-center">
+                    <div class="col-3">
+                      <label class="form-label mb-0" style="font-size:11.5px;">ง่าย</label>
+                      <input type="number" id="cntEasy" class="form-control form-control-sm text-center" min="0" max="20" value="2" oninput="syncCustomTotal()">
+                    </div>
+                    <div class="col-3">
+                      <label class="form-label mb-0" style="font-size:11.5px;">ปานกลาง</label>
+                      <input type="number" id="cntMed" class="form-control form-control-sm text-center" min="0" max="20" value="3" oninput="syncCustomTotal()">
+                    </div>
+                    <div class="col-3">
+                      <label class="form-label mb-0" style="font-size:11.5px;">ยาก</label>
+                      <input type="number" id="cntHard" class="form-control form-control-sm text-center" min="0" max="20" value="1" oninput="syncCustomTotal()">
+                    </div>
+                    <div class="col-3">
+                      <label class="form-label mb-0" style="font-size:11.5px;">ท้าทาย</label>
+                      <input type="number" id="cntChal" class="form-control form-control-sm text-center" min="0" max="20" value="0" oninput="syncCustomTotal()">
+                    </div>
+                  </div>
+                </div>
+
+                <div class="mb-2">
+                  <label class="form-label mb-1">ระดับพฤติกรรมการคิด (Bloom's Taxonomy)</label>
+                  <select id="selBloom" class="form-select form-select-sm">
+                    <option value="คละตามความเหมาะสม" selected>คละตามความเหมาะสมของตัวชี้วัด</option>
+                    <option value="1. จำ (Remembering)">1. จำ (Remembering)</option>
+                    <option value="2. เข้าใจ (Understanding)">2. เข้าใจ (Understanding)</option>
+                    <option value="3. ประยุกต์ใช้ (Applying)">3. ประยุกต์ใช้ (Applying)</option>
+                    <option value="4. วิเคราะห์ (Analyzing)">4. วิเคราะห์ (Analyzing)</option>
+                    <option value="5. ประเมินค่า (Evaluating)">5. ประเมินค่า (Evaluating)</option>
+                    <option value="6. สร้างสรรค์ (Creating)">6. สร้างสรรค์ (Creating)</option>
+                  </select>
+                </div>
+
+                <div class="mb-3">
+                  <label class="form-label mb-1">คำแนะนำเพิ่มเติมสำหรับโจทย์ (ไม่บังคับ)</label>
+                  <textarea id="txtExtraNote" class="form-control form-control-sm" rows="2" placeholder="เช่น เน้นสถานการณ์จริงในประเทศไทย, มีโจทย์คำนวณใช้ LaTeX, ตัวเลือกจับคู่มีตัวลวง 1 ข้อ"></textarea>
+                </div>
+
+                <!-- แท็บเลือกวิธีสร้างแบบฟรี 100% -->
+                <label class="form-label mb-1"><i class="bi bi-lightning-charge-fill text-warning me-1"></i>วิธีสร้างข้อสอบ (ฟรีทุกวิธี)</label>
+                <ul class="nav nav-pills nav-fill gap-1 mode-pills mb-2" role="tablist">
+                  <li class="nav-item" role="presentation">
+                    <button class="nav-link active" id="tab-noapi-btn" data-bs-toggle="pill" data-bs-target="#pane-noapi" type="button">
+                      <i class="bi bi-chat-dots me-1"></i>ไม่ต้องใช้ API (ฟรี 100%)
+                    </button>
+                  </li>
+                  <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="tab-freeapi-btn" data-bs-toggle="pill" data-bs-target="#pane-freeapi" type="button">
+                      <i class="bi bi-stars me-1"></i>อัตโนมัติ (API ฟรี)
+                    </button>
+                  </li>
+                </ul>
+
+                <div class="tab-content">
+                  <!-- โหมด A: ฟรี 100% ไม่ใช้ API -->
+                  <div class="tab-pane fade show active" id="pane-noapi">
+                    <div class="step-box">
+                      <div class="d-flex align-items-start gap-2 mb-2">
+                        <span class="step-num">1</span>
+                        <div class="small"><strong>คัดลอกคำสั่ง (Prompt)</strong> ที่รวมตัวชี้วัดและรูปแบบข้อสอบแล้ว</div>
+                      </div>
+                      <button type="button" class="btn btn-brand btn-sm w-100 mb-2" onclick="copyPromptForExternalAI()">
+                        <i class="bi bi-clipboard-check me-1"></i> คัดลอกคำสั่งสร้างข้อสอบ (Prompt)
+                      </button>
+
+                      <div class="d-flex align-items-start gap-2 mb-2 mt-2">
+                        <span class="step-num">2</span>
+                        <div class="small">นำไปวางในหน้าแชต AI ฟรีที่ใช้งานอยู่ (ไม่เสียเงิน ไม่ผูกบัตร)</div>
+                      </div>
+                      <div class="d-flex gap-1 mb-2">
+                        <a href="https://gemini.google.com/app" target="_blank" rel="noopener" class="btn btn-outline-primary btn-sm flex-fill" style="font-size:12.5px;">
+                          <i class="bi bi-box-arrow-up-right me-1"></i>เปิด Gemini ฟรี
+                        </a>
+                        <a href="https://chatgpt.com/" target="_blank" rel="noopener" class="btn btn-outline-dark btn-sm flex-fill" style="font-size:12.5px;">
+                          <i class="bi bi-box-arrow-up-right me-1"></i>เปิด ChatGPT ฟรี
+                        </a>
+                      </div>
+
+                      <div class="d-flex align-items-start gap-2 mb-2 mt-2">
+                        <span class="step-num">3</span>
+                        <div class="small">คัดลอกคำตอบ JSON จาก AI แล้วกดดึงเข้ามาตรวจทานทันที</div>
+                      </div>
+                      <div class="d-flex gap-1">
+                        <button type="button" class="btn btn-success btn-sm flex-fill fw-semibold" onclick="pasteFromClipboardDirectly()">
+                          <i class="bi bi-clipboard-plus me-1"></i> วาง JSON จากคลิปบอร์ด
+                        </button>
+                        <button type="button" class="btn btn-outline-success btn-sm" data-bs-toggle="modal" data-bs-target="#importJsonModal" title="เปิดกล่องวางเอง">
+                          <i class="bi bi-code-square"></i>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- โหมด B: API ฟรี (Gemini Free / Groq Free) -->
+                  <div class="tab-pane fade" id="pane-freeapi">
+                    <div class="step-box">
+                      <div class="small text-muted mb-2">
+                        ใช้โควตาฟรีของ <strong>Gemini API</strong> หรือ <strong>Groq API</strong> โดยไม่ต้องผูกบัตรเครดิต
+                      </div>
+                      <div class="d-flex align-items-center justify-content-between bg-white border rounded-2 px-2 py-1 mb-2 small">
+                        <span id="activeApiSummary" class="text-truncate text-secondary">ยังไม่ได้ตั้งค่า API Key ฟรี</span>
+                        <button type="button" class="btn btn-link btn-sm p-0 ms-2 text-decoration-none fw-semibold" data-bs-toggle="modal" data-bs-target="#apiConfigModal">ตั้งค่า</button>
+                      </div>
+                      <button type="button" id="btnGenerateAI" class="btn btn-brand w-100" onclick="generateWithFreeAPI()">
+                        <i class="bi bi-stars me-1"></i> สร้างข้อสอบอัตโนมัติทันที (API ฟรี)
+                      </button>
+                      <div class="form-text mt-1" style="font-size:12px;">
+                        สลับโมเดลฟรีสำรองอัตโนมัติหากโควตาชั่วคราวเต็ม
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div id="genStatusBox" class="alert alert-light border small mt-2 mb-0 hidden"></div>
+              </div>
             </div>
           </div>
 
-          <div class="card-panel p-3">
-            <div class="section-title">
-              <i class="bi bi-ui-checks-grid text-success"></i> 2. กำหนดความยากง่ายและจำนวนข้อ
-            </div>
-
-            <div class="row g-2 mb-2">
-              <div class="col-7">
-                <label class="form-label small fw-semibold mb-1">ระดับความยากง่าย</label>
-                <select id="selDifficulty" class="form-select form-select-sm">
-                  <option value="คละระดับ">คละระดับ (ง่าย 30% : ปานกลาง 50% : ยาก 20%)</option>
-                  <option value="ง่าย">ง่าย (ทุกข้อ)</option>
-                  <option value="ปานกลาง" selected>ปานกลาง (ทุกข้อ)</option>
-                  <option value="ยาก">ยาก (ทุกข้อ)</option>
-                  <option value="ท้าทาย (โอลิมปิก/แข่งขัน)">ท้าทาย (โอลิมปิก/แข่งขัน)</option>
-                </select>
+          <!-- ==================== คอลัมน์ขวา: ตรวจทาน แก้ไข และบันทึกลงคลัง ==================== -->
+          <div class="col-lg-7 col-xl-8">
+            <div class="card-modern mb-3">
+              <div class="card-modern-header">
+                <div class="d-flex align-items-center gap-2">
+                  <span><i class="bi bi-card-checklist text-primary me-1"></i> 3. ตรวจสอบและแก้ไขข้อสอบก่อนนำเข้าคลัง</span>
+                  <span class="badge bg-dark rounded-pill" id="badgeDraftTotal">0 ข้อ</span>
+                </div>
+                <div class="d-flex flex-wrap gap-1">
+                  <div class="btn-group btn-group-sm">
+                    <button type="button" class="btn btn-outline-primary dropdown-toggle" data-bs-toggle="dropdown">
+                      <i class="bi bi-plus-lg me-1"></i>เพิ่มข้อสอบเอง
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end">
+                      <li><button class="dropdown-item" type="button" onclick="addBlankDraftQuestion('ปรนัย 4 ตัวเลือก')"><i class="bi bi-ui-radios me-2 text-primary"></i>ปรนัย 4 ตัวเลือก</button></li>
+                      <li><button class="dropdown-item" type="button" onclick="addBlankDraftQuestion('ถูก-ผิด')"><i class="bi bi-check2-square me-2 text-success"></i>ข้อสอบถูก-ผิด</button></li>
+                      <li><button class="dropdown-item" type="button" onclick="addBlankDraftQuestion('จับคู่')"><i class="bi bi-diagram-2 me-2 text-warning"></i>ข้อสอบจับคู่ (ไม่จำกัดข้อ)</button></li>
+                      <li><button class="dropdown-item" type="button" onclick="addBlankDraftQuestion('เรียงลำดับเหตุการณ์')"><i class="bi bi-list-ol me-2" style="color:#7E22CE;"></i>ข้อสอบเรียงลำดับเหตุการณ์</button></li>
+                    </ul>
+                  </div>
+                  <button type="button" class="btn btn-sm btn-outline-secondary" onclick="toggleSelectAllDrafts(true)">เลือกทั้งหมด</button>
+                  <button type="button" class="btn btn-sm btn-outline-secondary" onclick="exportDraftsJSON()">
+                    <i class="bi bi-download me-1"></i> JSON
+                  </button>
+                  <button type="button" class="btn btn-sm btn-outline-danger" onclick="clearAllDrafts()">ล้าง</button>
+                </div>
               </div>
-              <div class="col-5">
-                <label class="form-label small fw-semibold mb-1">จำนวนข้อที่สร้าง</label>
-                <input type="number" id="inpCount" class="form-control form-control-sm" min="1" max="30" value="5">
+
+              <div class="p-3" id="draftContainer">
+                <div class="text-center py-5 text-muted">
+                  <i class="bi bi-journal-plus display-5 d-block mb-2 text-secondary opacity-50"></i>
+                  <div class="fw-semibold mb-1">ยังไม่มีข้อสอบในรายการตรวจทาน</div>
+                  <div class="small">
+                    เลือกตัวชี้วัดและรูปแบบข้อสอบ (<strong>ปรนัย 4 ตัวเลือก / ถูก-ผิด / จับคู่ / เรียงลำดับเหตุการณ์</strong>) ทางด้านซ้าย<br>
+                    แล้วสร้างข้อสอบฟรีได้ทันที จากนั้นตรวจสอบและกดบันทึกลงคลังข้อสอบ Supabase
+                  </div>
+                </div>
               </div>
             </div>
 
-            <div class="mb-2">
-              <label class="form-label small fw-semibold mb-1">ระดับพฤติกรรมการคิด (Bloom's Taxonomy)</label>
-              <select id="selBloom" class="form-select form-select-sm">
-                <option value="คละตามความเหมาะสม" selected>คละตามความเหมาะสมของตัวชี้วัด</option>
-                <option value="1. จำ (Remembering)">1. จำ (Remembering)</option>
-                <option value="2. เข้าใจ (Understanding)">2. เข้าใจ (Understanding)</option>
-                <option value="3. ประยุกต์ใช้ (Applying)">3. ประยุกต์ใช้ (Applying)</option>
-                <option value="4. วิเคราะห์ (Analyzing)">4. วิเคราะห์ (Analyzing)</option>
-                <option value="5. ประเมินค่า (Evaluating)">5. ประเมินค่า (Evaluating)</option>
-                <option value="6. สร้างสรรค์ (Creating)">6. สร้างสรรค์ (Creating)</option>
-              </select>
-            </div>
-
-            <div class="mb-3">
-              <label class="form-label small fw-semibold mb-1">คำแนะนำเพิ่มเติมสำหรับโจทย์ (ไม่บังคับ)</label>
-              <textarea id="txtExtraNote" class="form-control form-control-sm" rows="2" placeholder="เช่น เน้นสถานการณ์จำลองในประเทศไทย, มีโจทย์คำนวณที่ใช้ LaTeX, หลีกเลี่ยงโจทย์ถามจำตรงๆ"></textarea>
-            </div>
-
-            <div class="d-grid gap-2">
-              <button type="button" id="btnGenerateAI" class="btn btn-primary fw-semibold" onclick="generateWithGemini()">
-                <i class="bi bi-stars me-1"></i> สร้างข้อสอบอัตโนมัติด้วย AI (Gemini)
+            <!-- แถบบันทึกลง Supabase -->
+            <div id="stickySaveBar" class="sticky-save-bar d-flex flex-wrap align-items-center justify-content-between gap-2 hidden">
+              <div class="small">
+                เลือกพร้อมนำเข้าคลังข้อสอบ: <strong class="text-warning fs-6" id="saveSelectedCount">0</strong> ข้อ
+                <span class="text-secondary ms-2">(บันทึกเข้าตาราง <code>questions</code> สถานะ Active)</span>
+              </div>
+              <button type="button" id="btnSaveToBank" class="btn btn-success fw-semibold px-4" onclick="saveSelectedToSupabase()">
+                <i class="bi bi-cloud-arrow-up-fill me-1"></i> บันทึกข้อสอบที่เลือกลงคลังข้อสอบ
               </button>
-              <div class="row g-2">
-                <div class="col-6">
-                  <button type="button" class="btn btn-outline-secondary btn-sm w-100" onclick="copyPromptForExternalAI()">
-                    <i class="bi bi-clipboard-check me-1"></i> คัดลอก Prompt
-                  </button>
-                </div>
-                <div class="col-6">
-                  <button type="button" class="btn btn-outline-teal btn-sm w-100" style="border-color:#0D9488;color:#0D9488;" data-bs-toggle="modal" data-bs-target="#importJsonModal">
-                    <i class="bi bi-filetype-json me-1"></i> วาง JSON นำเข้า
-                  </button>
-                </div>
-              </div>
             </div>
-
-            <div id="genStatusBox" class="alert alert-light border small mt-2 mb-0 hidden"></div>
           </div>
+
         </div>
-
-        <!-- ==================== คอลัมน์ขวา: พื้นที่ตรวจทาน แก้ไข และบันทึกลงคลัง ==================== -->
-        <div class="col-lg-7 col-xl-8">
-          <div class="card-panel p-3 mb-3">
-            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
-              <div class="section-title mb-0">
-                <i class="bi bi-card-checklist text-primary"></i> 3. ตรวจสอบและแก้ไขข้อสอบก่อนนำเข้าคลัง
-                <span class="badge bg-dark rounded-pill ms-1" id="badgeDraftTotal">0 ข้อ</span>
-              </div>
-              <div class="d-flex flex-wrap gap-2">
-                <button type="button" class="btn btn-sm btn-outline-primary" onclick="addBlankDraftQuestion()">
-                  <i class="bi bi-plus-lg me-1"></i> เพิ่มข้อสอบเอง
-                </button>
-                <button type="button" class="btn btn-sm btn-outline-secondary" onclick="toggleSelectAllDrafts(true)">เลือกทั้งหมด</button>
-                <button type="button" class="btn btn-sm btn-outline-secondary" onclick="exportDraftsJSON()">
-                  <i class="bi bi-download me-1"></i> ส่งออก JSON
-                </button>
-                <button type="button" class="btn btn-sm btn-outline-danger" onclick="clearAllDrafts()">ล้างรายการ</button>
-              </div>
-            </div>
-
-            <div id="draftContainer">
-              <div class="text-center py-5 text-muted">
-                <i class="bi bi-journal-plus display-5 d-block mb-2 text-secondary opacity-50"></i>
-                <div class="fw-semibold mb-1">ยังไม่มีข้อสอบในรายการตรวจทาน</div>
-                <div class="small">เลือกประเภทวิชา ระดับชั้น ผลการเรียนรู้/ตัวชี้วัด และจำนวนข้อทางด้านซ้าย<br>แล้วกดปุ่ม <strong>"สร้างข้อสอบอัตโนมัติด้วย AI"</strong> หรือ <strong>"คัดลอก Prompt / วาง JSON นำเข้า"</strong></div>
-              </div>
-            </div>
-          </div>
-
-          <!-- แถบบันทึกลง Supabase -->
-          <div id="stickySaveBar" class="sticky-save-bar d-flex flex-wrap align-items-center justify-content-between gap-2 hidden">
-            <div class="small">
-              เลือกพร้อมนำเข้าคลังข้อสอบ: <strong class="text-warning fs-6" id="saveSelectedCount">0</strong> ข้อ
-              <span class="text-secondary ms-2">(บันทึกเข้าตาราง <code>questions</code> สถานะ Active ทันที)</span>
-            </div>
-            <button type="button" id="btnSaveToBank" class="btn btn-success fw-semibold px-4" onclick="saveSelectedToSupabase()">
-              <i class="bi bi-cloud-arrow-up-fill me-1"></i> บันทึกข้อสอบที่เลือกลงคลังข้อสอบ
-            </button>
-          </div>
-        </div>
-
-      </div>
-    </main>
+      </main>
+    </div>
   </div>
 
-  <!-- ==================== Modal: ตั้งค่า Gemini API Key ==================== -->
+  <!-- ==================== Modal: ตั้งค่า Free API ==================== -->
   <div class="modal fade" id="apiConfigModal" tabindex="-1">
     <div class="modal-dialog modal-dialog-centered">
       <div class="modal-content">
         <div class="modal-header">
-          <h6 class="modal-title fw-bold"><i class="bi bi-key text-warning me-1"></i> ตั้งค่า Gemini API Key</h6>
+          <h6 class="modal-title fw-bold"><i class="bi bi-key text-primary me-1"></i> ตั้งค่า API โควตาฟรี (ไม่ต้องผูกบัตรเครดิต)</h6>
           <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
         </div>
         <div class="modal-body">
-          <div class="mb-3">
-            <label class="form-label small fw-semibold">Gemini API Key (จาก Google AI Studio)</label>
-            <input type="password" id="inpApiKey" class="form-control form-control-sm" placeholder="AIzaSy...">
-            <div class="form-text">API Key จะถูกเก็บไว้ในเบราว์เซอร์เครื่องนี้เท่านั้น (localStorage) ไม่มีการส่งไปยังเซิร์ฟเวอร์อื่น</div>
+          <div class="alert alert-success py-2 px-3 small mb-3">
+            <strong>ใช้งานฟรี 0 บาท:</strong> ไม่ต้องเปิด Billing หรือผูกบัตรเครดิต หากโควตาฟรีของวันเต็มระบบจะเพียงหยุดชั่วคราวโดยไม่มีการเรียกเก็บเงิน
           </div>
-          <div class="mb-2">
-            <label class="form-label small fw-semibold">รุ่นโมเดล Gemini</label>
-            <select id="selGeminiModel" class="form-select form-select-sm">
-              <option value="gemini-2.5-flash" selected>gemini-2.5-flash (แนะนำ: เร็วและแม่นยำ)</option>
-              <option value="gemini-2.5-pro">gemini-2.5-pro (วิเคราะห์ลึก เหมาะกับข้อสอบยาก/โอลิมปิก)</option>
-              <option value="gemini-2.0-flash">gemini-2.0-flash</option>
+
+          <div class="mb-3">
+            <label class="form-label">ผู้ให้บริการ API ฟรี</label>
+            <select id="selApiProvider" class="form-select form-select-sm" onchange="onProviderChange()">
+              <option value="gemini">Google AI Studio — Gemini API (Free Tier 0 บาท)</option>
+              <option value="groq">Groq Console — Groq API (Free Tier 0 บาท เร็วมาก)</option>
             </select>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label" id="lblApiKey">Gemini API Key</label>
+            <input type="password" id="inpApiKey" class="form-control form-control-sm" placeholder="AIzaSy...">
+            <div class="form-text" id="helpApiKey"></div>
+          </div>
+
+          <div class="mb-2">
+            <label class="form-label">รุ่นโมเดลฟรีที่ต้องการใช้งาน</label>
+            <select id="selApiModel" class="form-select form-select-sm"></select>
+          </div>
+
+          <div class="d-flex align-items-center justify-content-between mt-3">
+            <button type="button" class="btn btn-sm btn-outline-primary" onclick="testFreeApiKey()">
+              <i class="bi bi-plug me-1"></i> ทดสอบ Key &amp; ตรวจโมเดลฟรี
+            </button>
+            <span id="apiTestResult" class="small"></span>
           </div>
         </div>
         <div class="modal-footer">
           <button type="button" class="btn btn-sm btn-outline-danger me-auto" onclick="clearApiKey()">ลบ Key</button>
           <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">ปิด</button>
-          <button type="button" class="btn btn-sm btn-primary" onclick="saveApiKey()">บันทึกการตั้งค่า</button>
+          <button type="button" class="btn btn-sm btn-brand" onclick="saveApiKey()">บันทึกการตั้งค่า</button>
         </div>
       </div>
     </div>
@@ -454,8 +1021,10 @@
           <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
         </div>
         <div class="modal-body">
-          <div class="small text-muted mb-2">วางโค้ด JSON Array ที่ได้จาก Gemini / ChatGPT (รองรับทั้งคีย์ <code>choice_a..d</code> หรือ <code>options: [...]</code> และ <code>correct_answer</code> 1–4 หรือ ก–ง)</div>
-          <textarea id="txtImportJson" class="form-control font-monospace small" rows="10" placeholder='[ { "standard_code": "...", "question_text": "...", "choice_a": "...", "choice_b": "...", "choice_c": "...", "choice_d": "...", "correct_answer": "1", "solution_text": "..." } ]'></textarea>
+          <div class="small text-muted mb-2">
+            วางข้อความคำตอบที่ได้จาก Gemini / ChatGPT (รองรับทั้ง <strong>ปรนัย 4 ตัวเลือก</strong>, <strong>ถูก-ผิด</strong> และ <strong>จับคู่</strong> ระบบจะดึงส่วน JSON ให้อัตโนมัติ)
+          </div>
+          <textarea id="txtImportJson" class="form-control font-monospace small" rows="10" placeholder='[ { "question_type": "ปรนัย 4 ตัวเลือก", "standard_code": "...", ... } ]'></textarea>
         </div>
         <div class="modal-footer">
           <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">ยกเลิก</button>
@@ -481,9 +1050,36 @@
     'ยาก',
     'ท้าทาย (โอลิมปิก/แข่งขัน)'
   ];
+  const THAI_RIGHT_LABELS = ['ก', 'ข', 'ค', 'ง', 'จ', 'ฉ', 'ช', 'ซ', 'ฌ', 'ญ', 'ฎ', 'ฏ', 'ฐ', 'ฑ', 'ฒ', 'ณ', 'ด', 'ต', 'ถ', 'ท'];
+  const ORDER_DIRECTIONS = [
+    'จากก่อนไปหลัง (เก่า → ใหม่)',
+    'จากหลังไปก่อน (ใหม่ → เก่า)',
+    'จากขั้นตอนแรกไปขั้นตอนสุดท้าย',
+    'จากน้อยไปมาก',
+    'จากมากไปน้อย',
+    'จากชั้นในสุดไปชั้นนอกสุด',
+    'จากชั้นนอกสุดไปชั้นในสุด'
+  ];
+
+  const FREE_MODELS = {
+    gemini: [
+      { id: 'gemini-3.8-flash', label: 'gemini-3.8-flash (แนะนำ: ฟรี 0 บาท แม่นยำสูง)' },
+      { id: 'gemini-4-hydrogen', label: 'gemini-4-hydrogen (ฟรี 0 บาท รุ่น Gemini 4)' },
+      { id: 'gemini-3.6-flash', label: 'gemini-3.6-flash (ฟรี 0 บาท เสถียร)' },
+      { id: 'gemini-3.5-flash-lite', label: 'gemini-3.5-flash-lite (ฟรี 0 บาท โควตาสูง)' },
+      { id: 'gemini-3.1-flash-lite', label: 'gemini-3.1-flash-lite (ฟรี 0 บาท เบาและเร็ว)' },
+      { id: 'gemma-4-31b-it', label: 'gemma-4-31b-it (ฟรีเท่านั้น ไม่มีแบบเสียเงิน)' }
+    ],
+    groq: [
+      { id: 'openai/gpt-oss-120b', label: 'openai/gpt-oss-120b (ฟรี 1,000 ครั้ง/วัน คุณภาพสูง)' },
+      { id: 'qwen/qwen3.8-27b', label: 'qwen/qwen3.8-27b (ฟรี 1,000 ครั้ง/วัน เก่งภาษาไทย)' },
+      { id: 'openai/gpt-oss-20b', label: 'openai/gpt-oss-20b (ฟรี เร็วมาก)' }
+    ]
+  };
 
   let CURRICULUM = [];
   let SELECTED_IND_KEYS = new Set();
+  let SELECTED_QTYPE = 'ปรนัย 4 ตัวเลือก';
   let DRAFTS = [];
 
   /* ==================== Helper มาตรฐานเดียวกับ admin.html ==================== */
@@ -514,9 +1110,81 @@
     return String(str ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
   }
 
-  /* ==================== การเข้าสู่ระบบ Supabase ==================== */
+  function toggleMobileSidebar(open) {
+    document.getElementById('appSidebar')?.classList.toggle('open', open);
+    document.getElementById('sidebarBackdrop')?.classList.toggle('show', open);
+  }
+
+  /* ==================== โหลดโลโก้และชื่อโรงเรียนจาก Supabase (app_settings) ==================== */
+  function applySchoolBranding(logoUrl, schoolName) {
+    const loginImg = document.getElementById('adminLoginLogo');
+    const loginOrb = document.getElementById('adminLoginOrb');
+    const sideImg = document.getElementById('appLogo');
+    const sideOrb = document.getElementById('defaultBrandIcon');
+
+    if (logoUrl && logoUrl.trim()) {
+      if (loginImg) { loginImg.src = logoUrl.trim(); loginImg.style.display = 'inline-block'; }
+      if (loginOrb) loginOrb.style.display = 'none';
+      if (sideImg) { sideImg.src = logoUrl.trim(); sideImg.style.display = 'block'; }
+      if (sideOrb) sideOrb.style.display = 'none';
+    } else {
+      fallbackLogoUI();
+    }
+
+    if (schoolName && schoolName.trim()) {
+      const name = schoolName.trim();
+      const subEl = document.getElementById('adminLoginSubtitle');
+      const sbNameEl = document.getElementById('sidebarSchoolName');
+      if (subEl) subEl.textContent = `รายวิชาโลก ดาราศาสตร์ และอวกาศ · ${name} (สำหรับครูผู้สอน)`;
+      if (sbNameEl) sbNameEl.textContent = name;
+    }
+  }
+
+  function fallbackLogoUI() {
+    const loginImg = document.getElementById('adminLoginLogo');
+    const loginOrb = document.getElementById('adminLoginOrb');
+    const sideImg = document.getElementById('appLogo');
+    const sideOrb = document.getElementById('defaultBrandIcon');
+    if (loginImg) loginImg.style.display = 'none';
+    if (loginOrb) loginOrb.style.display = 'inline-flex';
+    if (sideImg) sideImg.style.display = 'none';
+    if (sideOrb) sideOrb.style.display = 'inline-flex';
+  }
+
+  async function loadSchoolSettingsFromSupabase() {
+    if (typeof sb === 'undefined') return;
+    try {
+      const { data: st } = await sb
+        .from('app_settings')
+        .select('school_name, logo_url')
+        .eq('id', 1)
+        .single();
+      if (st) {
+        applySchoolBranding(st.logo_url || '', st.school_name || '');
+      }
+    } catch (_) {
+      fallbackLogoUI();
+    }
+  }
+
+  /* ==================== เริ่มต้นระบบ & Auth Supabase ==================== */
   document.addEventListener('DOMContentLoaded', async () => {
     loadApiSettingsUI();
+
+    if (document.referrer && /admin.*\.html/i.test(document.referrer)) {
+      document.getElementById('btnBackAdmin').href = document.referrer;
+      document.getElementById('btnBackAdminTop').href = document.referrer;
+    }
+
+    if (typeof sb === 'undefined') {
+      document.getElementById('loginScreen').classList.add('hidden');
+      document.getElementById('missingConfigBanner').classList.remove('hidden');
+      return;
+    }
+
+    // โหลดโลโก้และชื่อโรงเรียนจาก Supabase ทันทีตั้งแต่หน้าล็อกอิน
+    await loadSchoolSettingsFromSupabase();
+
     const { data: { session } } = await sb.auth.getSession();
     applyAuthUI(session);
     sb.auth.onAuthStateChange((_e, sess) => applyAuthUI(sess));
@@ -529,6 +1197,7 @@
       loginEl.classList.add('hidden');
       appEl.classList.remove('hidden');
       document.getElementById('userEmailBadge').textContent = session.user.email;
+      loadSchoolSettingsFromSupabase();
       loadCurriculum();
     } else {
       loginEl.classList.remove('hidden');
@@ -583,11 +1252,10 @@
     const kw = document.getElementById('txtSearchInd').value.trim().toLowerCase();
 
     let list = CURRICULUM.filter(c => c.courseType === course && gradeMatches(c.grade, grade));
-    // กรณีวิชาพื้นฐานเก็บไว้ที่ ม.6 แต่ครูเลือก ม.4 หรือ ม.5 ให้แสดงรายการของวิชาพื้นฐานทั้งหมดพร้อมแจ้งเตือน
     let fallbackNote = '';
     if (list.length === 0 && course === 'พื้นฐาน' && grade !== 'ALL') {
       list = CURRICULUM.filter(c => c.courseType === course);
-      if (list.length > 0) fallbackNote = `รายวิชาพื้นฐานในฐานข้อมูลจัดเก็บไว้ระดับชั้น ${list[0].grade} (แสดงตัวชี้วัดทั้งหมดของรายวิชาพื้นฐาน)`;
+      if (list.length > 0) fallbackNote = `รายวิชาพื้นฐานจัดเก็บไว้ระดับชั้น ${list[0].grade} (แสดงตัวชี้วัดทั้งหมดของรายวิชาพื้นฐาน)`;
     }
 
     if (kw) {
@@ -661,21 +1329,134 @@
     document.getElementById('badgeSelectedCount').textContent = `เลือก ${SELECTED_IND_KEYS.size} ข้อ`;
   }
 
-  /* ==================== จัดการ Gemini API Key ==================== */
+  function selectQuestionType(btn) {
+    document.querySelectorAll('#qTypeSelector .qtype-option').forEach(el => el.classList.remove('active'));
+    btn.classList.add('active');
+    SELECTED_QTYPE = btn.getAttribute('data-qtype');
+    // แนะนำจำนวนข้อเริ่มต้นให้เหมาะสมกับข้อสอบจับคู่และเรียงลำดับเหตุการณ์
+    const cntInp = document.getElementById('inpCount');
+    if ((SELECTED_QTYPE === 'จับคู่' || SELECTED_QTYPE === 'เรียงลำดับเหตุการณ์') && Number(cntInp.value) > 5) {
+      cntInp.value = 3;
+    }
+  }
+
+  function toggleCustomDiffBox() {
+    const isCustom = document.getElementById('selDifficulty').value === 'กำหนดเอง';
+    document.getElementById('customDiffBox').classList.toggle('hidden', !isCustom);
+    document.getElementById('inpCount').readOnly = isCustom;
+    if (isCustom) syncCustomTotal();
+  }
+
+  function syncCustomTotal() {
+    const total =
+      (parseInt(document.getElementById('cntEasy').value, 10) || 0) +
+      (parseInt(document.getElementById('cntMed').value, 10) || 0) +
+      (parseInt(document.getElementById('cntHard').value, 10) || 0) +
+      (parseInt(document.getElementById('cntChal').value, 10) || 0);
+    document.getElementById('inpCount').value = Math.max(1, total);
+  }
+
+  /* ==================== ตั้งค่า Free API (Gemini / Groq) ==================== */
+  function onProviderChange() {
+    const provider = document.getElementById('selApiProvider').value;
+    const modelSel = document.getElementById('selApiModel');
+    const savedModel = localStorage.getItem('es_free_api_model_' + provider) || FREE_MODELS[provider][0].id;
+    const savedKey = localStorage.getItem('es_free_api_key_' + provider) || '';
+
+    modelSel.innerHTML = FREE_MODELS[provider]
+      .map(m => `<option value="${escHtml(m.id)}" ${m.id === savedModel ? 'selected' : ''}>${escHtml(m.label)}</option>`)
+      .join('');
+    document.getElementById('inpApiKey').value = savedKey;
+    document.getElementById('apiTestResult').textContent = '';
+
+    if (provider === 'gemini') {
+      document.getElementById('lblApiKey').textContent = 'Gemini API Key (จาก Google AI Studio)';
+      document.getElementById('inpApiKey').placeholder = 'AIzaSy...';
+      document.getElementById('helpApiKey').innerHTML = 'รับคีย์ฟรีได้ที่ <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> → Create API key (ไม่ต้องเปิด Billing)';
+    } else {
+      document.getElementById('lblApiKey').textContent = 'Groq API Key (จาก Groq Console)';
+      document.getElementById('inpApiKey').placeholder = 'gsk_...';
+      document.getElementById('helpApiKey').innerHTML = 'รับคีย์ฟรีได้ที่ <a href="https://console.groq.com/keys" target="_blank" rel="noopener">console.groq.com/keys</a> → Create API Key (ฟรี ไม่ใช้บัตรเครดิต)';
+    }
+  }
+
   function loadApiSettingsUI() {
-    document.getElementById('inpApiKey').value = localStorage.getItem('es_gemini_api_key') || '';
-    document.getElementById('selGeminiModel').value = localStorage.getItem('es_gemini_model') || 'gemini-2.5-flash';
+    const oldKey = localStorage.getItem('es_gemini_api_key');
+    if (oldKey && !localStorage.getItem('es_free_api_key_gemini')) {
+      localStorage.setItem('es_free_api_key_gemini', oldKey);
+    }
+    const provider = localStorage.getItem('es_free_api_provider') || 'gemini';
+    document.getElementById('selApiProvider').value = provider;
+    onProviderChange();
+    updateApiSummaryBadge();
   }
+
+  function updateApiSummaryBadge() {
+    const provider = localStorage.getItem('es_free_api_provider') || 'gemini';
+    const key = (localStorage.getItem('es_free_api_key_' + provider) || '').trim();
+    const model = localStorage.getItem('es_free_api_model_' + provider) || FREE_MODELS[provider][0].id;
+    const summaryEl = document.getElementById('activeApiSummary');
+    if (!key) {
+      summaryEl.innerHTML = '<span class="text-warning"><i class="bi bi-exclamation-circle me-1"></i>ยังไม่ได้ใส่ API Key ฟรี</span>';
+    } else {
+      summaryEl.innerHTML = `<span class="text-success fw-semibold"><i class="bi bi-check-circle-fill me-1"></i>${provider.toUpperCase()}</span> : <code>${escHtml(model)}</code>`;
+    }
+  }
+
   function saveApiKey() {
-    localStorage.setItem('es_gemini_api_key', document.getElementById('inpApiKey').value.trim());
-    localStorage.setItem('es_gemini_model', document.getElementById('selGeminiModel').value);
+    const provider = document.getElementById('selApiProvider').value;
+    const key = document.getElementById('inpApiKey').value.trim();
+    const model = document.getElementById('selApiModel').value;
+    localStorage.setItem('es_free_api_provider', provider);
+    localStorage.setItem('es_free_api_key_' + provider, key);
+    localStorage.setItem('es_free_api_model_' + provider, model);
+    updateApiSummaryBadge();
     bootstrap.Modal.getInstance(document.getElementById('apiConfigModal')).hide();
-    showGenStatus('บันทึกการตั้งค่า Gemini API เรียบร้อยแล้ว', 'success');
+    showGenStatus(`บันทึกการตั้งค่า ${provider.toUpperCase()} (${model}) เรียบร้อยแล้ว`, 'success');
   }
+
   function clearApiKey() {
-    localStorage.removeItem('es_gemini_api_key');
+    const provider = document.getElementById('selApiProvider').value;
+    localStorage.removeItem('es_free_api_key_' + provider);
     document.getElementById('inpApiKey').value = '';
-    showGenStatus('ลบ Gemini API Key ออกจากเบราว์เซอร์แล้ว', 'warning');
+    updateApiSummaryBadge();
+    document.getElementById('apiTestResult').innerHTML = '<span class="text-warning">ลบคีย์แล้ว</span>';
+  }
+
+  async function testFreeApiKey() {
+    const provider = document.getElementById('selApiProvider').value;
+    const key = document.getElementById('inpApiKey').value.trim();
+    const resEl = document.getElementById('apiTestResult');
+    if (!key) {
+      resEl.innerHTML = '<span class="text-danger">กรุณาวาง API Key ก่อนทดสอบ</span>';
+      return;
+    }
+    resEl.innerHTML = '<span class="text-primary"><span class="spinner-border spinner-border-sm me-1"></span>กำลังทดสอบ...</span>';
+
+    try {
+      if (provider === 'gemini') {
+        const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(key)}`);
+        const data = await resp.json();
+        if (!resp.ok) throw new Error(data?.error?.message || `HTTP ${resp.status}`);
+        const availNames = new Set((data.models || []).map(m => String(m.name || '').replace(/^models\//, '')));
+        const matchedFree = FREE_MODELS.gemini.filter(m => availNames.has(m.id));
+        if (matchedFree.length > 0) {
+          document.getElementById('selApiModel').value = matchedFree[0].id;
+          resEl.innerHTML = `<span class="text-success fw-semibold">ใช้งานได้! พบโมเดลฟรี ${matchedFree.length} รุ่น</span>`;
+        } else {
+          resEl.innerHTML = '<span class="text-success fw-semibold">คีย์ถูกต้องและเชื่อมต่อได้</span>';
+        }
+      } else {
+        const resp = await fetch('https://api.groq.com/openai/v1/models', {
+          headers: { 'Authorization': `Bearer ${key}` }
+        });
+        const data = await resp.json();
+        if (!resp.ok) throw new Error(data?.error?.message || `HTTP ${resp.status}`);
+        resEl.innerHTML = `<span class="text-success fw-semibold">ใช้งานได้! พบโมเดล ${(data.data || []).length} รุ่น</span>`;
+      }
+    } catch (err) {
+      resEl.innerHTML = `<span class="text-danger">เชื่อมต่อไม่ได้: ${escHtml(err.message)}</span>`;
+    }
   }
 
   function showGenStatus(msg, type = 'info') {
@@ -684,7 +1465,7 @@
     el.innerHTML = msg;
   }
 
-  /* ==================== สร้าง Prompt มาตรฐานหลักสูตรแกนกลางฯ 2560 ==================== */
+  /* ==================== สร้าง Prompt รองรับ ปรนัย 4 ตัวเลือก + ถูก-ผิด + จับคู่ ==================== */
   function buildGenerationPrompt() {
     const selected = getSelectedIndicators();
     if (selected.length === 0) {
@@ -702,54 +1483,190 @@
       `${i + 1}. รหัส: "${c.code}" | ระดับชั้น: "${c.grade}" | รายละเอียด: ${c.desc}`
     ).join('\n');
 
-    const diffInstruction = diffSel === 'คละระดับ'
-      ? 'คละระดับความยากตามสัดส่วน ง่าย ~30%, ปานกลาง ~50%, ยาก ~20% (ใช้ค่าได้เฉพาะ: "ง่าย", "ปานกลาง", "ยาก")'
-      : `กำหนด difficulty_level ทุกข้อเป็น "${diffSel}"`;
+    let diffInstruction = '';
+    if (diffSel === 'คละระดับ') {
+      diffInstruction = 'คละระดับความยากตามสัดส่วน ง่าย ~30%, ปานกลาง ~50%, ยาก ~20% (ใช้ค่าได้เฉพาะ: "ง่าย", "ปานกลาง", "ยาก")';
+    } else if (diffSel === 'กำหนดเอง') {
+      const cE = parseInt(document.getElementById('cntEasy').value, 10) || 0;
+      const cM = parseInt(document.getElementById('cntMed').value, 10) || 0;
+      const cH = parseInt(document.getElementById('cntHard').value, 10) || 0;
+      const cC = parseInt(document.getElementById('cntChal').value, 10) || 0;
+      diffInstruction = `จัดสัดส่วนระดับความยากดังนี้: "ง่าย" ${cE} ข้อ, "ปานกลาง" ${cM} ข้อ, "ยาก" ${cH} ข้อ, "ท้าทาย (โอลิมปิก/แข่งขัน)" ${cC} ข้อ`;
+    } else {
+      diffInstruction = `กำหนด difficulty_level ทุกข้อเป็น "${diffSel}"`;
+    }
 
     const bloomInstruction = bloomSel === 'คละตามความเหมาะสม'
       ? `เลือก bloom_level ให้สอดคล้องกับพฤติกรรมของตัวชี้วัด จากรายการนี้เท่านั้น: ${BLOOM_OPTIONS.map(x => `"${x}"`).join(', ')}`
       : `กำหนด bloom_level ทุกข้อเป็น "${bloomSel}"`;
 
+    let qTypeSpec = '';
+    let jsonExample = '';
+
+    if (SELECTED_QTYPE === 'ปรนัย 4 ตัวเลือก') {
+      qTypeSpec = `รูปแบบข้อสอบ: "ปรนัย 4 ตัวเลือก" ทุกข้อ
+- ตัวเลือก choice_a, choice_b, choice_c, choice_d ต้องมีความยาวใกล้เคียงกัน ตัวลวงสมเหตุสมผล ห้ามใช้ "ถูกทุกข้อ" หรือ "ผิดทุกข้อ"
+- correct_answer ต้องเป็นเลขสตริง "1", "2", "3", หรือ "4" เท่านั้น`;
+      jsonExample = `[
+  {
+    "question_type": "ปรนัย 4 ตัวเลือก",
+    "course_type": "${courseType}",
+    "grade_level": "ม.4",
+    "standard_code": "รหัสตัวชี้วัดตรงตามรายการด้านบน",
+    "indicator_text": "รายละเอียดตัวชี้วัด",
+    "bloom_level": "2. เข้าใจ (Understanding)",
+    "difficulty_level": "ปานกลาง",
+    "question_text": "ข้อความคำถาม",
+    "choice_a": "ตัวเลือกที่ 1",
+    "choice_b": "ตัวเลือกที่ 2",
+    "choice_c": "ตัวเลือกที่ 3",
+    "choice_d": "ตัวเลือกที่ 4",
+    "correct_answer": "1",
+    "solution_text": "คำอธิบายเฉลยทางวิทยาศาสตร์อย่างชัดเจน"
+  }
+]`;
+    } else if (SELECTED_QTYPE === 'ถูก-ผิด') {
+      qTypeSpec = `รูปแบบข้อสอบ: "ถูก-ผิด" ทุกข้อ
+- question_text เป็นข้อความประพจน์ทางวิทยาศาสตร์ที่ชัดเจน ไม่กำกวม (คละทั้งข้อที่ "ถูก" และข้อที่ "ผิด" อย่างสมดุล)
+- choice_a เป็น "ถูก", choice_b เป็น "ผิด", choice_c และ choice_d เป็น ""
+- correct_answer ต้องเป็นสตริง "ถูก" หรือ "ผิด" เท่านั้น
+- solution_text อธิบายเหตุผล หากข้อนั้น "ผิด" ให้ระบุข้อความที่ถูกต้องด้วย`;
+      jsonExample = `[
+  {
+    "question_type": "ถูก-ผิด",
+    "course_type": "${courseType}",
+    "grade_level": "ม.4",
+    "standard_code": "รหัสตัวชี้วัดตรงตามรายการด้านบน",
+    "indicator_text": "รายละเอียดตัวชี้วัด",
+    "bloom_level": "2. เข้าใจ (Understanding)",
+    "difficulty_level": "ปานกลาง",
+    "question_text": "ข้อความประพจน์ที่ต้องการให้นักเรียนพิจารณาว่าถูกหรือผิด",
+    "choice_a": "ถูก",
+    "choice_b": "ผิด",
+    "choice_c": "",
+    "choice_d": "",
+    "correct_answer": "ผิด",
+    "solution_text": "คำอธิบายเหตุผลพร้อมแก้ไขให้ถูกต้อง"
+  }
+]`;
+    } else if (SELECTED_QTYPE === 'จับคู่') {
+      qTypeSpec = `รูปแบบข้อสอบ: "จับคู่" ทุกข้อ (1 ข้อใน JSON คือข้อสอบจับคู่ 1 ชุด ค่าเริ่มต้นฝั่งซ้าย 4–5 ข้อ และฝั่งขวา 5–6 ตัวเลือกโดยมีตัวลวงอย่างน้อย 1 ตัว หรือปรับจำนวนตามคำแนะนำเพิ่มเติมของครูได้สูงสุด 20 ตัวเลือก ก–ท)
+- instruction: คำชี้แจงสั้นๆ เช่น "จงจับคู่ปรากฏการณ์ทางธรณีวิทยากับสาเหตุให้สัมพันธ์กัน"
+- match_left: Array ของข้อความฝั่งซ้าย (ไม่ต้องใส่เลขนำหน้า)
+- match_right: Array ของตัวเลือกฝั่งขวา (ไม่ต้องใส่ ก, ข, ค นำหน้า, เรียงสลับตำแหน่งไม่ให้ตรงกับฝั่งซ้าย และมีจำนวนไม่น้อยกว่า match_left)
+- match_answers: Array ความยาวเท่ากับ match_left ระบุตัวอักษรไทย "ก", "ข", "ค", "ง", "จ", "ฉ", ... ที่คู่กับฝั่งซ้ายแต่ละข้อ (เช่น ["ค", "ก", "จ", "ข"])
+- solution_text: อธิบายเหตุผลการจับคู่แต่ละคู่อย่างกระชับ`;
+      jsonExample = `[
+  {
+    "question_type": "จับคู่",
+    "course_type": "${courseType}",
+    "grade_level": "ม.4",
+    "standard_code": "รหัสตัวชี้วัดตรงตามรายการด้านบน",
+    "indicator_text": "รายละเอียดตัวชี้วัด",
+    "bloom_level": "2. เข้าใจ (Understanding)",
+    "difficulty_level": "ปานกลาง",
+    "instruction": "จงจับคู่ข้อความฝั่งซ้ายกับคำตอบฝั่งขวาให้สัมพันธ์กัน",
+    "match_left": ["รายการที่ 1", "รายการที่ 2", "รายการที่ 3", "รายการที่ 4"],
+    "match_right": ["ตัวเลือก ก", "ตัวเลือก ข", "ตัวเลือก ค", "ตัวเลือก ง", "ตัวเลือก จ (ตัวลวง)"],
+    "match_answers": ["ค", "ก", "ง", "ข"],
+    "solution_text": "1-ค เพราะ..., 2-ก เพราะ..., 3-ง เพราะ..., 4-ข เพราะ..."
+  }
+]`;
+    } else if (SELECTED_QTYPE === 'เรียงลำดับเหตุการณ์') {
+      qTypeSpec = `รูปแบบข้อสอบ: "เรียงลำดับเหตุการณ์" ทุกข้อ (1 ข้อใน JSON ประกอบด้วยเหตุการณ์หรือขั้นตอน 4–6 รายการ ให้นักเรียนเรียงลำดับตามเวลา ขั้นตอน หรือขนาด)
+- instruction: คำชี้แจงชัดเจน เช่น "จงเรียงลำดับขั้นตอนวิวัฒนาการของดาวฤกษ์มวลน้อย" หรือ "จงเรียงลำดับเหตุการณ์ทางธรณีวิทยาในยุคต่างๆ"
+- order_direction: ทิศทางการเรียง เช่น "จากก่อนไปหลัง (เก่า → ใหม่)", "จากขั้นตอนแรกไปขั้นตอนสุดท้าย", หรือ "จากชั้นในสุดไปชั้นนอกสุด"
+- order_items: Array ของข้อความเหตุการณ์/ขั้นตอน 4–6 ข้อ (วางสลับลำดับไว้ ห้ามเรียงตามเฉลยตั้งแต่แรก และไม่ต้องใส่อักษร ก–จ นำหน้า)
+- correct_order: Array ของตัวเลขลำดับแบบ 1-based อ้างอิงตำแหน่งใน order_items ตามลำดับที่ถูกต้องครบทุกข้อไม่ซ้ำกัน (เช่น ถ้า order_items[2] เกิดก่อน ตามด้วย [0], [3], [1] ให้ใส่ [3, 1, 4, 2])
+- solution_text: อธิบายลำดับเหตุการณ์ที่ถูกต้องและเหตุผลทางวิทยาศาสตร์อย่างชัดเจน`;
+      jsonExample = `[
+  {
+    "question_type": "เรียงลำดับเหตุการณ์",
+    "course_type": "${courseType}",
+    "grade_level": "ม.4",
+    "standard_code": "รหัสตัวชี้วัดตรงตามรายการด้านบน",
+    "indicator_text": "รายละเอียดตัวชี้วัด",
+    "bloom_level": "4. วิเคราะห์ (Analyzing)",
+    "difficulty_level": "ปานกลาง",
+    "instruction": "จงเรียงลำดับขั้นตอนการเกิดและวิวัฒนาการของดาวฤกษ์มวลใกล้เคียงดวงอาทิตย์",
+    "order_direction": "จากขั้นตอนแรกไปขั้นตอนสุดท้าย",
+    "order_items": [
+      "ดาวแคระขาว",
+      "เนบิวลาสุริยะยุบตัวลงด้วยแรงโน้มถ่วง",
+      "ดาวยักษ์แดงและเนบิวลาดาวเคราะห์",
+      "ดาวฤกษ์ในแถบลำดับหลัก"
+    ],
+    "correct_order": [2, 4, 3, 1],
+    "solution_text": "ลำดับที่ถูกต้องคือ ข → ง → ค → ก เพราะดาวฤกษ์เริ่มจากเนบิวลายุบตัว เข้าสู่แถบลำดับหลัก ขยายเป็นดาวยักษ์แดง และจบลงที่ดาวแคระขาว"
+  }
+]`;
+    } else {
+      qTypeSpec = `รูปแบบข้อสอบ: คละทั้ง 4 รูปแบบอย่างสมดุล ได้แก่ "ปรนัย 4 ตัวเลือก", "ถูก-ผิด", "จับคู่", และ "เรียงลำดับเหตุการณ์"
+- สำหรับ "ปรนัย 4 ตัวเลือก": ใช้ choice_a..choice_d และ correct_answer เป็น "1".."4"
+- สำหรับ "ถูก-ผิด": ใช้ choice_a="ถูก", choice_b="ผิด", correct_answer เป็น "ถูก" หรือ "ผิด"
+- สำหรับ "จับคู่": ใช้ instruction, match_left (4+ ข้อ), match_right (5+ ตัวเลือก ก–ท), match_answers (ตัวอักษรไทยคู่กับฝั่งซ้าย เช่น ["ค","ก","ง","ข"])
+- สำหรับ "เรียงลำดับเหตุการณ์": ใช้ instruction, order_direction, order_items (4–6 เหตุการณ์วางสลับตำแหน่ง), correct_order (Array เลข 1-based เช่น [3, 1, 4, 2])`;
+      jsonExample = `[
+  {
+    "question_type": "ปรนัย 4 ตัวเลือก",
+    "course_type": "${courseType}", "grade_level": "ม.4", "standard_code": "รหัสตัวชี้วัด", "indicator_text": "รายละเอียด",
+    "bloom_level": "2. เข้าใจ (Understanding)", "difficulty_level": "ปานกลาง",
+    "question_text": "โจทย์ปรนัย", "choice_a": "...", "choice_b": "...", "choice_c": "...", "choice_d": "...",
+    "correct_answer": "1", "solution_text": "คำอธิบายเฉลย"
+  },
+  {
+    "question_type": "ถูก-ผิด",
+    "course_type": "${courseType}", "grade_level": "ม.4", "standard_code": "รหัสตัวชี้วัด", "indicator_text": "รายละเอียด",
+    "bloom_level": "2. เข้าใจ (Understanding)", "difficulty_level": "ง่าย",
+    "question_text": "ข้อความประพจน์ถูกหรือผิด", "choice_a": "ถูก", "choice_b": "ผิด", "choice_c": "", "choice_d": "",
+    "correct_answer": "ถูก", "solution_text": "คำอธิบายเฉลย"
+  },
+  {
+    "question_type": "จับคู่",
+    "course_type": "${courseType}", "grade_level": "ม.4", "standard_code": "รหัสตัวชี้วัด", "indicator_text": "รายละเอียด",
+    "bloom_level": "4. วิเคราะห์ (Analyzing)", "difficulty_level": "ปานกลาง",
+    "instruction": "จงจับคู่ข้อความให้สัมพันธ์กัน",
+    "match_left": ["ซ้าย 1", "ซ้าย 2", "ซ้าย 3", "ซ้าย 4"],
+    "match_right": ["ขวา ก", "ขวา ข", "ขวา ค", "ขวา ง", "ขวา จ"],
+    "match_answers": ["ข", "ง", "ก", "จ"],
+    "solution_text": "คำอธิบายเฉลยแต่ละคู่"
+  },
+  {
+    "question_type": "เรียงลำดับเหตุการณ์",
+    "course_type": "${courseType}", "grade_level": "ม.4", "standard_code": "รหัสตัวชี้วัด", "indicator_text": "รายละเอียด",
+    "bloom_level": "4. วิเคราะห์ (Analyzing)", "difficulty_level": "ปานกลาง",
+    "instruction": "จงเรียงลำดับเหตุการณ์ต่อไปนี้ให้ถูกต้อง",
+    "order_direction": "จากก่อนไปหลัง (เก่า → ใหม่)",
+    "order_items": ["เหตุการณ์ ก", "เหตุการณ์ ข", "เหตุการณ์ ค", "เหตุการณ์ ง"],
+    "correct_order": [3, 1, 4, 2],
+    "solution_text": "คำอธิบายลำดับเหตุการณ์"
+  }
+]`;
+    }
+
     return `คุณคือผู้เชี่ยวชาญการออกข้อสอบวิชาโลก ดาราศาสตร์ และอวกาศ ตามหลักสูตรแกนกลางการศึกษาขั้นพื้นฐาน พ.ศ. 2551 (ฉบับปรับปรุง พ.ศ. 2560)
 
-จงสร้างข้อสอบชนิด "ปรนัย 4 ตัวเลือก" จำนวน ${count} ข้อ ตามเงื่อนไขต่อไปนี้:
+จงสร้างข้อสอบจำนวน ${count} ข้อ ตามเงื่อนไขต่อไปนี้:
 - ประเภทวิชา: ${courseType}
 - ระดับชั้นที่เน้น: ${gradeSel === 'ALL' ? 'ตามระดับชั้นของแต่ละตัวชี้วัด' : gradeSel}
+- ${qTypeSpec}
 - ${diffInstruction}
 - ${bloomInstruction}
 - กระจายข้อสอบให้ครอบคลุมผลการเรียนรู้/ตัวชี้วัดที่เลือกต่อไปนี้อย่างสมดุล:
 ${indLines}
 ${extraNote ? `- คำแนะนำเพิ่มเติมจากครูผู้สอน: ${extraNote}` : ''}
 
-ข้อกำหนดคุณภาพข้อสอบ:
+ข้อกำหนดเพิ่มเติม:
 1. เนื้อหาถูกต้องแม่นยำตามหลักวิชาการโลก ดาราศาสตร์ และอวกาศ
-2. ตัวเลือกทั้ง 4 ข้อ (choice_a, choice_b, choice_c, choice_d) ต้องมีความยาวและโครงสร้างภาษาใกล้เคียงกัน ตัวลวงสมเหตุสมผล ห้ามใช้คำว่า "ถูกทุกข้อ" หรือ "ผิดทุกข้อ"
-3. หากมีสมการ สูตรเคมี หรือสัญกรณ์วิทยาศาสตร์ ให้เขียนด้วย LaTeX ครอบด้วย $...$ (เช่น $6.67 \\times 10^{-11}$)
-4. คำอธิบายเฉลย (solution_text) ต้องอธิบายเหตุผลทางวิทยาศาสตร์อย่างชัดเจนและกระชับ
-5. ค่า correct_answer ต้องเป็นสตริงเลข "1", "2", "3", หรือ "4" เท่านั้น (1=ก/choice_a, 2=ข/choice_b, 3=ค/choice_c, 4=ง/choice_d)
+2. หากมีสมการ สูตรเคมี หรือสัญกรณ์วิทยาศาสตร์ ให้เขียนด้วย LaTeX ครอบด้วย $...$ (เช่น $6.67 \\times 10^{-11}$)
+3. ตอบกลับเป็น JSON Array เท่านั้น ห้ามมีข้อความอธิบายอื่นนอก JSON
 
-ตอบกลับเป็น JSON Array เท่านั้น ห้ามมีข้อความอื่นนอก JSON โดยมีโครงสร้างดังนี้:
-[
-  {
-    "course_type": "${courseType}",
-    "grade_level": "ม.4",
-    "standard_code": "คัดลอกรหัสตัวชี้วัดตรงตามรายการด้านบน",
-    "indicator_text": "รายละเอียดตัวชี้วัด",
-    "bloom_level": "2. เข้าใจ (Understanding)",
-    "difficulty_level": "ปานกลาง",
-    "question_text": "ข้อความโจทย์คำถาม",
-    "choice_a": "ตัวเลือกที่ 1",
-    "choice_b": "ตัวเลือกที่ 2",
-    "choice_c": "ตัวเลือกที่ 3",
-    "choice_d": "ตัวเลือกที่ 4",
-    "correct_answer": "1",
-    "solution_text": "คำอธิบายเฉลยอย่างชัดเจน"
-  }
-]`;
+โครงสร้าง JSON ที่ต้องการ:
+${jsonExample}`;
   }
 
-  /* ==================== สร้างข้อสอบผ่าน Gemini API ==================== */
-  async function generateWithGemini() {
+  /* ==================== สร้างข้อสอบผ่าน API ฟรี (Auto-Fallback) ==================== */
+  async function generateWithFreeAPI() {
     let prompt;
     try {
       prompt = buildGenerationPrompt();
@@ -758,57 +1675,126 @@ ${extraNote ? `- คำแนะนำเพิ่มเติมจากคร
       return;
     }
 
-    const apiKey = (localStorage.getItem('es_gemini_api_key') || '').trim();
-    const model = localStorage.getItem('es_gemini_model') || 'gemini-2.5-flash';
+    const provider = localStorage.getItem('es_free_api_provider') || 'gemini';
+    const apiKey = (localStorage.getItem('es_free_api_key_' + provider) || '').trim();
+    const chosenModel = localStorage.getItem('es_free_api_model_' + provider) || FREE_MODELS[provider][0].id;
+
     if (!apiKey) {
       new bootstrap.Modal(document.getElementById('apiConfigModal')).show();
-      showGenStatus('กรุณากรอก Gemini API Key ก่อนใช้งาน (หรือใช้ปุ่ม "คัดลอก Prompt" เพื่อนำไปสร้างข้อสอบโดยไม่ใช้ API Key)', 'warning');
+      showGenStatus('กรุณากรอก API Key ฟรีก่อน หรือสลับไปใช้แท็บ <strong>"ไม่ต้องใช้ API (ฟรี 100%)"</strong> ได้เลยครับ', 'warning');
       return;
     }
 
     const btn = document.getElementById('btnGenerateAI');
     btn.disabled = true;
-    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>กำลังสร้างข้อสอบด้วย Gemini AI...';
-    showGenStatus('<span class="spinner-border spinner-border-sm me-2"></span>กำลังสื่อสารกับ Gemini AI เพื่อสร้างข้อสอบตามตัวชี้วัดที่เลือก...', 'info');
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>กำลังสร้างข้อสอบ...';
+
+    const fallbackQueue = [chosenModel, ...FREE_MODELS[provider].map(m => m.id).filter(id => id !== chosenModel)];
+    let lastError = null;
+    let successModel = null;
+    let rawText = '';
 
     try {
-      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
-      const res = await fetch(endpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }] }],
-          generationConfig: {
-            temperature: 0.7,
-            responseMimeType: 'application/json'
-          }
-        })
-      });
-
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data?.error?.message || `HTTP ${res.status}`);
+      for (const modelId of fallbackQueue) {
+        showGenStatus(`<span class="spinner-border spinner-border-sm me-2"></span>กำลังสร้างข้อสอบด้วย <code>${escHtml(modelId)}</code> (โควตาฟรี 0 บาท)...`, 'info');
+        try {
+          rawText = provider === 'gemini'
+            ? await callGeminiFree(apiKey, modelId, prompt)
+            : await callGroqFree(apiKey, modelId, prompt);
+          successModel = modelId;
+          break;
+        } catch (err) {
+          lastError = err;
+          if (/API key not valid|invalid_api_key|401/i.test(err.message)) break;
+        }
       }
 
-      const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+      if (!successModel) throw lastError || new Error('ไม่สามารถเรียกใช้งานโมเดลฟรีได้ในขณะนี้');
+
       const addedCount = parseAndAppendQuestions(rawText);
-      showGenStatus(`<i class="bi bi-check-circle-fill me-1"></i>สร้างข้อสอบสำเร็จจำนวน <strong>${addedCount}</strong> ข้อ กรุณาตรวจสอบด้านขวาก่อนกดบันทึกลงคลังข้อสอบ`, 'success');
+      showGenStatus(
+        `<i class="bi bi-check-circle-fill me-1"></i>สร้างข้อสอบสำเร็จ <strong>${addedCount}</strong> ข้อ ด้วยโมเดลฟรี <code>${escHtml(successModel)}</code> ตรวจทานด้านขวาก่อนกดบันทึก`,
+        'success'
+      );
     } catch (err) {
-      showGenStatus(`<i class="bi bi-exclamation-triangle-fill me-1"></i>เกิดข้อผิดพลาด: ${escHtml(err.message)}`, 'danger');
+      showGenStatus(
+        `<i class="bi bi-exclamation-triangle-fill me-1"></i>API ขัดข้อง: ${escHtml(err.message)}<br>` +
+        `<span class="text-dark">แนะนำ: สลับไปใช้แท็บ <strong>"ไม่ต้องใช้ API (ฟรี 100%)"</strong> เพื่อคัดลอกคำสั่งไปวางใน Gemini ฟรีแล้วดึง JSON กลับมาได้ทันที</span>`,
+        'danger'
+      );
     } finally {
       btn.disabled = false;
-      btn.innerHTML = '<i class="bi bi-stars me-1"></i> สร้างข้อสอบอัตโนมัติด้วย AI (Gemini)';
+      btn.innerHTML = '<i class="bi bi-stars me-1"></i> สร้างข้อสอบอัตโนมัติทันที (API ฟรี)';
     }
   }
 
-  /* ==================== โหมดคัดลอก Prompt / นำเข้า JSON ==================== */
+  async function callGeminiFree(apiKey, modelId, prompt) {
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelId)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+    const body = {
+      contents: [{ parts: [{ text: prompt }] }],
+      generationConfig: { temperature: 0.7 }
+    };
+    if (!modelId.startsWith('gemma')) {
+      body.generationConfig.responseMimeType = 'application/json';
+    }
+    const res = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data?.error?.message || `HTTP ${res.status}`);
+    const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+    if (!text) throw new Error('โมเดลไม่ส่งข้อความกลับมา');
+    return text;
+  }
+
+  async function callGroqFree(apiKey, modelId, prompt) {
+    const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${apiKey}` },
+      body: JSON.stringify({
+        model: modelId,
+        temperature: 0.7,
+        messages: [
+          { role: 'system', content: 'You are an expert Thai Earth and Space Science exam creator. Return valid JSON array only.' },
+          { role: 'user', content: prompt }
+        ]
+      })
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data?.error?.message || `HTTP ${res.status}`);
+    const text = data?.choices?.[0]?.message?.content || '';
+    if (!text) throw new Error('โมเดลไม่ส่งข้อความกลับมา');
+    return text;
+  }
+
+  /* ==================== โหมดฟรี 100% ไม่ใช้ API ==================== */
   async function copyPromptForExternalAI() {
     try {
       const prompt = buildGenerationPrompt();
       await navigator.clipboard.writeText(prompt);
-      showGenStatus('<i class="bi bi-clipboard-check me-1"></i>คัดลอก Prompt สำเร็จรูปแล้ว! นำไปวางใน AI ที่ใช้งาน แล้วคัดลอก JSON กลับมาวางที่ปุ่ม <strong>"วาง JSON นำเข้า"</strong>', 'success');
+      showGenStatus(
+        '<i class="bi bi-clipboard-check-fill me-1"></i><strong>คัดลอกคำสั่งเรียบร้อย!</strong> นำไปวาง (Ctrl+V) ใน Gemini ฟรี หรือ ChatGPT ฟรี แล้วคัดลอก JSON กลับมากด <strong>"วาง JSON จากคลิปบอร์ด"</strong> ได้เลย',
+        'success'
+      );
     } catch (e) {
       alert(e.message);
+    }
+  }
+
+  async function pasteFromClipboardDirectly() {
+    try {
+      const clipText = await navigator.clipboard.readText();
+      if (!clipText || !clipText.trim()) {
+        new bootstrap.Modal(document.getElementById('importJsonModal')).show();
+        return;
+      }
+      const added = parseAndAppendQuestions(clipText);
+      showGenStatus(`<i class="bi bi-check-circle-fill me-1"></i>ดึงข้อสอบจากคลิปบอร์ดสำเร็จ <strong>${added}</strong> ข้อ`, 'success');
+    } catch (_) {
+      document.getElementById('txtImportJson').value = '';
+      new bootstrap.Modal(document.getElementById('importJsonModal')).show();
     }
   }
 
@@ -821,28 +1807,125 @@ ${extraNote ? `- คำแนะนำเพิ่มเติมจากคร
       document.getElementById('txtImportJson').value = '';
       showGenStatus(`นำเข้าข้อสอบจาก JSON สำเร็จ ${added} ข้อ`, 'success');
     } catch (e) {
-      alert('รูปแบบ JSON ไม่ถูกต้อง: ' + e.message);
+      alert('รูปแบบ JSON ไม่ถูกต้อง กรุณาคัดลอกส่วน [ ... ] จากคำตอบ AI มาวาง: ' + e.message);
     }
   }
 
-  function normalizeAnswerNumber(rawAns, ansIdx) {
+  /* ==================== Normalize & Parse ครบทั้ง 4 รูปแบบ ==================== */
+  function normalizeQuestionType(item) {
+    const raw = String(item.question_type || '').trim();
+    const low = raw.toLowerCase();
+    if (raw.includes('เรียง') || low.includes('order') || low.includes('sequenc') || Array.isArray(item.order_items)) return 'เรียงลำดับเหตุการณ์';
+    if (raw.includes('ถูก') || low.includes('true')) return 'ถูก-ผิด';
+    if (raw.includes('จับคู่') || low.includes('match') || Array.isArray(item.match_left)) return 'จับคู่';
+    if (raw.includes('ปรนัย')) return 'ปรนัย 4 ตัวเลือก';
+    if (SELECTED_QTYPE === 'เรียงลำดับเหตุการณ์') return 'เรียงลำดับเหตุการณ์';
+    if (SELECTED_QTYPE === 'ถูก-ผิด') return 'ถูก-ผิด';
+    if (SELECTED_QTYPE === 'จับคู่') return 'จับคู่';
+    return 'ปรนัย 4 ตัวเลือก';
+  }
+
+  function normalizeMCAnswer(rawAns, ansIdx) {
     if (ansIdx != null && ansIdx >= 0 && ansIdx <= 3) return String(Number(ansIdx) + 1);
     const s = String(rawAns || '').trim().toUpperCase();
     const map = { '1': '1', '2': '2', '3': '3', '4': '4', 'ก': '1', 'ข': '2', 'ค': '3', 'ง': '4', 'A': '1', 'B': '2', 'C': '3', 'D': '4' };
     return map[s] || '1';
   }
 
+  function normalizeTFAnswer(rawAns) {
+    const s = String(rawAns || '').trim().toLowerCase();
+    if (s === 'ผิด' || s === 'false' || s === 'f' || s === '2' || s === 'ข' || s === '0') return 'ผิด';
+    return 'ถูก';
+  }
+
+  function normalizeMatchLetter(raw, maxCount = THAI_RIGHT_LABELS.length) {
+    const cap = Math.max(1, Math.min(THAI_RIGHT_LABELS.length, maxCount || THAI_RIGHT_LABELS.length));
+    const s = String(raw || '').trim();
+    const tIdx = THAI_RIGHT_LABELS.indexOf(s);
+    if (tIdx >= 0) return THAI_RIGHT_LABELS[Math.min(tIdx, cap - 1)];
+
+    const upper = s.toUpperCase();
+    if (/^[A-T]$/.test(upper)) {
+      const eIdx = upper.charCodeAt(0) - 65;
+      return THAI_RIGHT_LABELS[Math.min(eIdx, cap - 1)];
+    }
+    if (/^\d+$/.test(s)) {
+      const nIdx = Math.max(0, parseInt(s, 10) - 1);
+      return THAI_RIGHT_LABELS[Math.min(nIdx, cap - 1)];
+    }
+    return THAI_RIGHT_LABELS[0];
+  }
+
+  function formatMatchingAnswerString(arr, maxCount = THAI_RIGHT_LABELS.length) {
+    return (arr || []).map((ans, idx) => `${idx + 1}-${normalizeMatchLetter(ans, maxCount)}`).join(', ');
+  }
+
+  function composeMatchingQuestionText(instruction, leftItems) {
+    const head = (instruction || 'จงจับคู่ข้อความฝั่งซ้ายกับตัวเลือกฝั่งขวาให้สัมพันธ์กัน').trim();
+    const lines = (leftItems || [])
+      .map((t, i) => `${i + 1}. ${String(t || '').trim()}`)
+      .filter(l => l.replace(/^\d+\.\s*/, '').length > 0);
+    return lines.length ? `${head}\n${lines.join('\n')}` : head;
+  }
+
+  function normalizeOrderSequence(rawOrder, itemCount) {
+    const n = Math.max(1, Math.min(THAI_RIGHT_LABELS.length, itemCount || 4));
+    let tokens = [];
+    if (Array.isArray(rawOrder)) {
+      tokens = rawOrder;
+    } else if (typeof rawOrder === 'string' && rawOrder.trim()) {
+      tokens = rawOrder.split(/[→\->,\s]+/).filter(Boolean);
+    }
+
+    const parsed = [];
+    const seen = new Set();
+    tokens.forEach(tok => {
+      const s = String(tok || '').trim();
+      let num = null;
+      if (/^\d+$/.test(s)) {
+        num = parseInt(s, 10);
+      } else {
+        const tIdx = THAI_RIGHT_LABELS.indexOf(s);
+        if (tIdx >= 0) num = tIdx + 1;
+        else if (/^[A-Ta-t]$/.test(s)) num = s.toUpperCase().charCodeAt(0) - 64;
+      }
+      if (num != null && num >= 1 && num <= n && !seen.has(num)) {
+        seen.add(num);
+        parsed.push(num);
+      }
+    });
+
+    for (let i = 1; i <= n; i++) {
+      if (!seen.has(i)) parsed.push(i);
+    }
+    return parsed;
+  }
+
+  function formatOrderAnswerString(correctOrder) {
+    return (correctOrder || [])
+      .map(num => THAI_RIGHT_LABELS[Math.max(0, Math.min(THAI_RIGHT_LABELS.length - 1, Number(num) - 1))])
+      .join(' → ');
+  }
+
+  function composeOrderingQuestionText(instruction, direction, orderItems) {
+    const head = (instruction || 'จงเรียงลำดับเหตุการณ์หรือขั้นตอนต่อไปนี้ให้ถูกต้อง').trim();
+    const dir = String(direction || '').trim();
+    const title = dir ? `${head} (${dir})` : head;
+    const lines = (orderItems || [])
+      .map((t, i) => `${THAI_RIGHT_LABELS[i] || (i + 1)}. ${String(t || '').trim()}`)
+      .filter(l => l.replace(/^[^.]+\.\s*/, '').length > 0);
+    return lines.length ? `${title}\n${lines.join('\n')}` : title;
+  }
+
   function normalizeBloom(val) {
     const s = String(val || '').trim();
-    const exact = BLOOM_OPTIONS.find(b => b === s || b.includes(s));
-    return exact || '2. เข้าใจ (Understanding)';
+    return BLOOM_OPTIONS.find(b => b === s || b.includes(s)) || '2. เข้าใจ (Understanding)';
   }
 
   function normalizeDifficulty(val) {
     const s = String(val || '').trim();
     if (s === 'กลาง') return 'ปานกลาง';
-    const exact = DIFF_OPTIONS.find(d => d === s || d.includes(s));
-    return exact || 'ปานกลาง';
+    return DIFF_OPTIONS.find(d => d === s || d.includes(s)) || 'ปานกลาง';
   }
 
   function parseAndAppendQuestions(rawText) {
@@ -863,11 +1946,11 @@ ${extraNote ? `- คำแนะนำเพิ่มเติมจากคร
     const selectedInds = getSelectedIndicators();
 
     arr.forEach((item, idx) => {
+      const qType = normalizeQuestionType(item);
       const code = String(item.standard_code || item.indicator || (selectedInds[idx % Math.max(1, selectedInds.length)]?.code) || '').trim();
       const matchedInd = CURRICULUM.find(c => c.code === code) || selectedInds[idx % Math.max(1, selectedInds.length)];
-      const opts = Array.isArray(item.options) ? item.options : [];
 
-      DRAFTS.push({
+      const base = {
         uid: 'd_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
         selected: true,
         course_type: normCourse(item.course_type || matchedInd?.courseType || fallbackCourse),
@@ -875,27 +1958,127 @@ ${extraNote ? `- คำแนะนำเพิ่มเติมจากคร
         standard_code: code || matchedInd?.code || '',
         indicator_text: String(item.indicator_text || matchedInd?.desc || '').trim(),
         bloom_level: normalizeBloom(item.bloom_level),
-        question_type: 'ปรนัย 4 ตัวเลือก',
+        question_type: qType,
         difficulty_level: normalizeDifficulty(item.difficulty_level || item.difficulty),
-        question_text: String(item.question_text || item.question || '').trim(),
-        choice_a: String(item.choice_a ?? opts[0] ?? '').trim(),
-        choice_b: String(item.choice_b ?? opts[1] ?? '').trim(),
-        choice_c: String(item.choice_c ?? opts[2] ?? '').trim(),
-        choice_d: String(item.choice_d ?? opts[3] ?? '').trim(),
-        correct_answer: normalizeAnswerNumber(item.correct_answer || item.answer, item.answer_index),
         solution_text: String(item.solution_text || item.explanation || '').trim()
-      });
+      };
+
+      if (qType === 'ถูก-ผิด') {
+        DRAFTS.push({
+          ...base,
+          question_text: String(item.question_text || item.question || '').trim(),
+          choice_a: 'ถูก',
+          choice_b: 'ผิด',
+          choice_c: '',
+          choice_d: '',
+          choice_e: '',
+          correct_answer: normalizeTFAnswer(item.correct_answer || item.answer)
+        });
+      } else if (qType === 'จับคู่') {
+        const qd = (item.question_data && typeof item.question_data === 'object') ? item.question_data : {};
+        const rawLeft = Array.isArray(item.match_left) ? item.match_left : (Array.isArray(qd.match_left) ? qd.match_left : []);
+        const leftArr = rawLeft.length
+          ? rawLeft.slice(0, THAI_RIGHT_LABELS.length).map(x => String(x || '').trim())
+          : ['', '', '', ''];
+        while (leftArr.length < 2) leftArr.push('');
+
+        const rawRight = Array.isArray(item.match_right) ? item.match_right : (Array.isArray(qd.match_right) ? qd.match_right : []);
+        let rightArr = rawRight.length
+          ? rawRight.slice(0, THAI_RIGHT_LABELS.length).map(x => String(x || '').trim())
+          : [item.choice_a || '', item.choice_b || '', item.choice_c || '', item.choice_d || '', item.choice_e || ''];
+        while (rightArr.length < Math.max(2, leftArr.length)) rightArr.push('');
+
+        const rawAns = Array.isArray(item.match_answers) ? item.match_answers : (Array.isArray(qd.match_answers) ? qd.match_answers : null);
+        let ansArr = leftArr.map((_, i) => THAI_RIGHT_LABELS[Math.min(i, rightArr.length - 1)]);
+        if (rawAns && rawAns.length) {
+          ansArr = leftArr.map((_, i) => normalizeMatchLetter(rawAns[i], rightArr.length));
+        } else if (typeof item.correct_answer === 'string' && item.correct_answer.includes('-')) {
+          const pairs = item.correct_answer.split(',');
+          ansArr = leftArr.map((_, i) => {
+            const p = pairs[i] || '';
+            return normalizeMatchLetter((p.split('-')[1] || '').trim(), rightArr.length);
+          });
+        }
+
+        const instruction = String(
+          item.instruction || item.match_instruction || qd.instruction || item.question_text || 'จงจับคู่ข้อความฝั่งซ้ายกับตัวเลือกฝั่งขวาให้สัมพันธ์กัน'
+        ).split('\n')[0].trim();
+
+        DRAFTS.push({
+          ...base,
+          match_instruction: instruction,
+          match_left: leftArr,
+          match_right: rightArr,
+          match_answers: ansArr,
+          question_text: composeMatchingQuestionText(instruction, leftArr),
+          choice_a: rightArr[0] || '',
+          choice_b: rightArr[1] || '',
+          choice_c: rightArr[2] || '',
+          choice_d: rightArr[3] || '',
+          choice_e: rightArr[4] || '',
+          correct_answer: formatMatchingAnswerString(ansArr, rightArr.length)
+        });
+      } else if (qType === 'เรียงลำดับเหตุการณ์') {
+        const qd = (item.question_data && typeof item.question_data === 'object') ? item.question_data : {};
+        const rawItems = Array.isArray(item.order_items)
+          ? item.order_items
+          : (Array.isArray(qd.order_items)
+            ? qd.order_items
+            : (Array.isArray(item.items) ? item.items : [item.choice_a, item.choice_b, item.choice_c, item.choice_d, item.choice_e].filter(Boolean)));
+        const orderItems = rawItems.length
+          ? rawItems.slice(0, THAI_RIGHT_LABELS.length).map(x => String(x || '').trim())
+          : ['', '', '', ''];
+        while (orderItems.length < 3) orderItems.push('');
+
+        const direction = String(
+          item.order_direction || qd.order_direction || 'จากก่อนไปหลัง (เก่า → ใหม่)'
+        ).trim();
+        const instruction = String(
+          item.instruction || item.order_instruction || qd.instruction || item.question_text || 'จงเรียงลำดับเหตุการณ์หรือขั้นตอนต่อไปนี้ให้ถูกต้อง'
+        ).split('\n')[0].trim();
+        const correctOrder = normalizeOrderSequence(
+          item.correct_order || qd.correct_order || item.correct_answer || item.answer,
+          orderItems.length
+        );
+
+        DRAFTS.push({
+          ...base,
+          order_instruction: instruction,
+          order_direction: direction,
+          order_items: orderItems,
+          correct_order: correctOrder,
+          question_text: composeOrderingQuestionText(instruction, direction, orderItems),
+          choice_a: orderItems[0] || '',
+          choice_b: orderItems[1] || '',
+          choice_c: orderItems[2] || '',
+          choice_d: orderItems[3] || '',
+          choice_e: orderItems[4] || '',
+          correct_answer: formatOrderAnswerString(correctOrder)
+        });
+      } else {
+        const opts = Array.isArray(item.options) ? item.options : [];
+        DRAFTS.push({
+          ...base,
+          question_text: String(item.question_text || item.question || '').trim(),
+          choice_a: String(item.choice_a ?? opts[0] ?? '').trim(),
+          choice_b: String(item.choice_b ?? opts[1] ?? '').trim(),
+          choice_c: String(item.choice_c ?? opts[2] ?? '').trim(),
+          choice_d: String(item.choice_d ?? opts[3] ?? '').trim(),
+          choice_e: '',
+          correct_answer: normalizeMCAnswer(item.correct_answer || item.answer, item.answer_index)
+        });
+      }
     });
 
     renderDrafts();
     return arr.length;
   }
 
-  /* ==================== แสดงผลและแก้ไขรายการข้อสอบร่าง ==================== */
-  function addBlankDraftQuestion() {
-    const selectedInds = getSelectedIndicators();
-    const ind = selectedInds[0];
-    DRAFTS.push({
+  /* ==================== เพิ่ม/แก้ไขข้อสอบร่าง (รองรับทั้ง 4 รูปแบบ) ==================== */
+  function addBlankDraftQuestion(qType = 'ปรนัย 4 ตัวเลือก') {
+    const ind = getSelectedIndicators()[0];
+    const diffVal = document.getElementById('selDifficulty').value;
+    const base = {
       uid: 'd_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
       selected: true,
       course_type: document.getElementById('selCourseType').value,
@@ -903,14 +2086,239 @@ ${extraNote ? `- คำแนะนำเพิ่มเติมจากคร
       standard_code: ind?.code || '',
       indicator_text: ind?.desc || '',
       bloom_level: '2. เข้าใจ (Understanding)',
-      question_type: 'ปรนัย 4 ตัวเลือก',
-      difficulty_level: document.getElementById('selDifficulty').value === 'คละระดับ' ? 'ปานกลาง' : document.getElementById('selDifficulty').value,
-      question_text: '',
-      choice_a: '', choice_b: '', choice_c: '', choice_d: '',
-      correct_answer: '1',
+      question_type: qType,
+      difficulty_level: DIFF_OPTIONS.includes(diffVal) ? diffVal : 'ปานกลาง',
       solution_text: ''
-    });
+    };
+
+    if (qType === 'ถูก-ผิด') {
+      DRAFTS.push({
+        ...base,
+        question_text: '',
+        choice_a: 'ถูก', choice_b: 'ผิด', choice_c: '', choice_d: '', choice_e: '',
+        correct_answer: 'ถูก'
+      });
+    } else if (qType === 'จับคู่') {
+      const left = ['', '', '', ''];
+      const right = ['', '', '', '', ''];
+      const ans = ['ก', 'ข', 'ค', 'ง'];
+      DRAFTS.push({
+        ...base,
+        match_instruction: 'จงจับคู่ข้อความฝั่งซ้ายกับตัวเลือกฝั่งขวาให้สัมพันธ์กัน',
+        match_left: left,
+        match_right: right,
+        match_answers: ans,
+        question_text: composeMatchingQuestionText('จงจับคู่ข้อความฝั่งซ้ายกับตัวเลือกฝั่งขวาให้สัมพันธ์กัน', left),
+        choice_a: '', choice_b: '', choice_c: '', choice_d: '', choice_e: '',
+        correct_answer: formatMatchingAnswerString(ans, right.length)
+      });
+    } else if (qType === 'เรียงลำดับเหตุการณ์') {
+      const items = ['', '', '', ''];
+      const order = [1, 2, 3, 4];
+      const instr = 'จงเรียงลำดับเหตุการณ์หรือขั้นตอนต่อไปนี้ให้ถูกต้อง';
+      const dir = 'จากก่อนไปหลัง (เก่า → ใหม่)';
+      DRAFTS.push({
+        ...base,
+        order_instruction: instr,
+        order_direction: dir,
+        order_items: items,
+        correct_order: order,
+        question_text: composeOrderingQuestionText(instr, dir, items),
+        choice_a: '', choice_b: '', choice_c: '', choice_d: '', choice_e: '',
+        correct_answer: formatOrderAnswerString(order)
+      });
+    } else {
+      DRAFTS.push({
+        ...base,
+        question_text: '',
+        choice_a: '', choice_b: '', choice_c: '', choice_d: '', choice_e: '',
+        correct_answer: '1'
+      });
+    }
     renderDrafts();
+  }
+
+  function getQTypeBadgeHtml(qType) {
+    if (qType === 'ถูก-ผิด') return '<span class="badge badge-qtype-tf"><i class="bi bi-check2-square me-1"></i>ถูก-ผิด</span>';
+    if (qType === 'จับคู่') return '<span class="badge badge-qtype-match"><i class="bi bi-diagram-2 me-1"></i>จับคู่</span>';
+    if (qType === 'เรียงลำดับเหตุการณ์') return '<span class="badge badge-qtype-order"><i class="bi bi-list-ol me-1"></i>เรียงลำดับเหตุการณ์</span>';
+    return '<span class="badge badge-qtype-mc"><i class="bi bi-ui-radios me-1"></i>ปรนัย 4 ตัวเลือก</span>';
+  }
+
+  function renderDraftBody(q, idx) {
+    if (q.question_type === 'ถูก-ผิด') {
+      return `
+        <div class="mb-2">
+          <label class="form-label mb-1">ข้อความประพจน์ (รองรับ LaTeX <code>$...$</code>)</label>
+          <textarea class="form-control form-control-sm" rows="2" onchange="updateDraftField(${idx}, 'question_text', this.value, true)">${escHtml(q.question_text)}</textarea>
+          ${q.question_text.includes('$') ? `<div class="math-preview-box">${escHtml(q.question_text)}</div>` : ''}
+        </div>
+        <div class="mb-2">
+          <label class="form-label mb-1">เลือกเฉลยที่ถูกต้อง</label>
+          <div class="d-flex gap-2">
+            <button type="button" class="tf-btn ${q.correct_answer === 'ถูก' ? 'active-true' : ''}" onclick="updateDraftField(${idx}, 'correct_answer', 'ถูก', true)">
+              <i class="bi bi-check-circle-fill me-1"></i> ถูก (True)
+            </button>
+            <button type="button" class="tf-btn ${q.correct_answer === 'ผิด' ? 'active-false' : ''}" onclick="updateDraftField(${idx}, 'correct_answer', 'ผิด', true)">
+              <i class="bi bi-x-circle-fill me-1"></i> ผิด (False)
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    if (q.question_type === 'จับคู่') {
+      const leftArr = Array.isArray(q.match_left) && q.match_left.length ? q.match_left : ['', '', '', ''];
+      const rightArr = Array.isArray(q.match_right) && q.match_right.length ? q.match_right : ['', '', '', '', ''];
+      const ansArr = Array.isArray(q.match_answers) ? q.match_answers : leftArr.map((_, i) => THAI_RIGHT_LABELS[Math.min(i, rightArr.length - 1)]);
+      const activeRightLabels = THAI_RIGHT_LABELS.slice(0, rightArr.length);
+      const lastLabel = activeRightLabels[activeRightLabels.length - 1] || 'ก';
+      const hasMath = [...leftArr, ...rightArr, q.match_instruction || ''].some(s => String(s).includes('$'));
+
+      return `
+        <div class="mb-2">
+          <label class="form-label mb-1">คำชี้แจงโจทย์จับคู่</label>
+          <input type="text" class="form-control form-control-sm" value="${escHtml(q.match_instruction || '')}" onchange="updateMatchInstruction(${idx}, this.value)">
+        </div>
+        <div class="match-box mb-2">
+          <div class="row g-2">
+            <div class="col-md-6">
+              <div class="d-flex align-items-center justify-content-between mb-1">
+                <span class="small fw-bold text-primary">ฝั่งซ้าย (โจทย์ ${leftArr.length} ข้อ) + คู่เฉลย</span>
+                <button type="button" class="btn btn-outline-primary btn-sm py-0 px-2" style="font-size:12px;" onclick="addMatchLeft(${idx})" ${leftArr.length >= THAI_RIGHT_LABELS.length ? 'disabled' : ''}>
+                  <i class="bi bi-plus-lg"></i> เพิ่มโจทย์ซ้าย
+                </button>
+              </div>
+              ${leftArr.map((txt, lIdx) => `
+                <div class="d-flex align-items-center gap-1 mb-2">
+                  <span class="badge bg-primary" style="min-width:26px;">${lIdx + 1}</span>
+                  <input type="text" class="form-control form-control-sm" value="${escHtml(txt)}" placeholder="รายการที่ ${lIdx + 1}" onchange="updateMatchLeft(${idx}, ${lIdx}, this.value)">
+                  <select class="form-select form-select-sm border-success fw-bold text-success" style="width:66px;flex-shrink:0;" title="เฉลยคู่ของข้อ ${lIdx + 1}" onchange="updateMatchAnswer(${idx}, ${lIdx}, this.value)">
+                    ${activeRightLabels.map(lbl => `<option value="${lbl}" ${ansArr[lIdx] === lbl ? 'selected' : ''}>${lbl}</option>`).join('')}
+                  </select>
+                  ${leftArr.length > 2 ? `<button type="button" class="btn btn-outline-danger btn-sm py-0 px-1" title="ลบข้อนี้" onclick="removeMatchLeft(${idx}, ${lIdx})"><i class="bi bi-x"></i></button>` : ''}
+                </div>
+              `).join('')}
+            </div>
+            <div class="col-md-6">
+              <div class="d-flex align-items-center justify-content-between mb-1">
+                <span class="small fw-bold text-dark">ฝั่งขวา (ตัวเลือก ก–${lastLabel} · ${rightArr.length} ข้อ)</span>
+                <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2" style="font-size:12px;" onclick="addMatchRight(${idx})" ${rightArr.length >= THAI_RIGHT_LABELS.length ? 'disabled' : ''}>
+                  <i class="bi bi-plus-lg"></i> เพิ่มตัวเลือกขวา
+                </button>
+              </div>
+              ${rightArr.map((txt, rIdx) => `
+                <div class="d-flex align-items-center gap-1 mb-2">
+                  <span class="badge bg-secondary" style="min-width:26px;">${THAI_RIGHT_LABELS[rIdx]}</span>
+                  <input type="text" class="form-control form-control-sm" value="${escHtml(txt)}" placeholder="ตัวเลือก ${THAI_RIGHT_LABELS[rIdx]}${rIdx >= leftArr.length ? ' (ตัวลวง)' : ''}" onchange="updateMatchRight(${idx}, ${rIdx}, this.value)">
+                  ${rightArr.length > 2 ? `<button type="button" class="btn btn-outline-danger btn-sm py-0 px-1" title="ลบตัวเลือกนี้" onclick="removeMatchRight(${idx}, ${rIdx})"><i class="bi bi-x"></i></button>` : ''}
+                </div>
+              `).join('')}
+            </div>
+          </div>
+          ${hasMath ? `<div class="math-preview-box mb-1"><div class="small text-muted mb-1">ตัวอย่างแสดงผลสมการ:</div>${leftArr.map((t, i) => `<div>${i + 1}. ${escHtml(t)}</div>`).join('')}<hr class="my-1">${rightArr.map((t, i) => `<div>${THAI_RIGHT_LABELS[i]}. ${escHtml(t)}</div>`).join('')}</div>` : ''}
+          <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 small text-success fw-semibold mt-1">
+            <span><i class="bi bi-key-fill me-1"></i>สรุปเฉลยที่จะบันทึก: <code>${escHtml(q.correct_answer)}</code></span>
+            ${rightArr.length > 5 ? `<span class="text-muted fw-normal"><i class="bi bi-database-check me-1"></i>ตัวเลือกครบทั้ง ${rightArr.length} ข้อจะถูกเก็บใน <code>question_data</code></span>` : ''}
+          </div>
+        </div>
+      `;
+    }
+
+    if (q.question_type === 'เรียงลำดับเหตุการณ์') {
+      const items = Array.isArray(q.order_items) && q.order_items.length ? q.order_items : ['', '', '', ''];
+      const order = normalizeOrderSequence(q.correct_order, items.length);
+      const listId = `dirList_${q.uid}`;
+      const hasMath = [...items, q.order_instruction || ''].some(s => String(s).includes('$'));
+
+      return `
+        <div class="row g-2 mb-2">
+          <div class="col-md-7">
+            <label class="form-label mb-1">คำชี้แจงโจทย์เรียงลำดับ</label>
+            <input type="text" class="form-control form-control-sm" value="${escHtml(q.order_instruction || '')}" placeholder="เช่น จงเรียงลำดับเหตุการณ์วิวัฒนาการของดาวฤกษ์" onchange="updateOrderInstruction(${idx}, this.value)">
+          </div>
+          <div class="col-md-5">
+            <label class="form-label mb-1">ทิศทางการเรียงลำดับ</label>
+            <input type="text" class="form-control form-control-sm" list="${listId}" value="${escHtml(q.order_direction || '')}" placeholder="เช่น จากก่อนไปหลัง (เก่า → ใหม่)" onchange="updateOrderDirection(${idx}, this.value)">
+            <datalist id="${listId}">
+              ${ORDER_DIRECTIONS.map(d => `<option value="${escHtml(d)}"></option>`).join('')}
+            </datalist>
+          </div>
+        </div>
+        <div class="order-box mb-2">
+          <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+            <span class="small fw-bold" style="color:#7E22CE;"><i class="bi bi-list-ul me-1"></i>รายการเหตุการณ์ที่แสดงให้นักเรียน (${items.length} เหตุการณ์)</span>
+            <div class="d-flex gap-1">
+              <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2" style="font-size:12px;" onclick="shuffleOrderItems(${idx})" title="สุ่มสลับลำดับโจทย์ที่แสดง พร้อมอัปเดตเฉลยตามอัตโนมัติ">
+                <i class="bi bi-shuffle me-1"></i>สุ่มสลับโจทย์
+              </button>
+              <button type="button" class="btn btn-outline-primary btn-sm py-0 px-2" style="font-size:12px;" onclick="addOrderItem(${idx})" ${items.length >= THAI_RIGHT_LABELS.length ? 'disabled' : ''}>
+                <i class="bi bi-plus-lg"></i> เพิ่มเหตุการณ์
+              </button>
+            </div>
+          </div>
+
+          ${items.map((txt, iIdx) => `
+            <div class="d-flex align-items-center gap-1 mb-2">
+              <span class="badge" style="min-width:26px;background:#7E22CE;">${THAI_RIGHT_LABELS[iIdx]}</span>
+              <input type="text" class="form-control form-control-sm" value="${escHtml(txt)}" placeholder="เหตุการณ์ ${THAI_RIGHT_LABELS[iIdx]}" onchange="updateOrderItem(${idx}, ${iIdx}, this.value)">
+              ${items.length > 3 ? `<button type="button" class="btn btn-outline-danger btn-sm py-0 px-1" title="ลบเหตุการณ์นี้" onclick="removeOrderItem(${idx}, ${iIdx})"><i class="bi bi-x"></i></button>` : ''}
+            </div>
+          `).join('')}
+
+          <hr class="my-2" style="border-color:#D8B4FE;">
+          <div class="small fw-bold text-success mb-1">
+            <i class="bi bi-sort-numeric-down me-1"></i>กำหนดลำดับเฉลยที่ถูกต้อง (คลิกลูกศรเลื่อนลำดับ หรือเลือกตัวอักษรแต่ละขั้น)
+          </div>
+          <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+            ${order.map((itemNum, pos) => {
+              const lbl = THAI_RIGHT_LABELS[itemNum - 1] || itemNum;
+              const previewText = String(items[itemNum - 1] || '').trim();
+              const shortPreview = previewText.length > 18 ? previewText.slice(0, 18) + '…' : previewText;
+              return `
+                <div class="order-ans-chip">
+                  <span class="badge bg-success">${pos + 1}</span>
+                  <select class="form-select form-select-sm py-0 px-1 fw-bold" style="width:52px;font-size:12.5px;" onchange="setOrderAnswerAtPos(${idx}, ${pos}, Number(this.value))">
+                    ${items.map((_, oi) => `<option value="${oi + 1}" ${itemNum === oi + 1 ? 'selected' : ''}>${THAI_RIGHT_LABELS[oi]}</option>`).join('')}
+                  </select>
+                  ${shortPreview ? `<span class="text-muted small" title="${escHtml(previewText)}">${escHtml(shortPreview)}</span>` : ''}
+                  <div class="btn-group btn-group-sm">
+                    <button type="button" class="btn btn-light border py-0 px-1" onclick="moveOrderAnswerPos(${idx}, ${pos}, -1)" ${pos === 0 ? 'disabled' : ''} title="เลื่อนไปก่อนหน้า"><i class="bi bi-chevron-left"></i></button>
+                    <button type="button" class="btn btn-light border py-0 px-1" onclick="moveOrderAnswerPos(${idx}, ${pos}, 1)" ${pos === order.length - 1 ? 'disabled' : ''} title="เลื่อนไปถัดไป"><i class="bi bi-chevron-right"></i></button>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+          ${hasMath ? `<div class="math-preview-box mb-1">${items.map((t, i) => `<div><strong>${THAI_RIGHT_LABELS[i]}.</strong> ${escHtml(t)}</div>`).join('')}</div>` : ''}
+          <div class="small text-success fw-semibold">
+            <i class="bi bi-key-fill me-1"></i>สรุปเฉลยที่จะบันทึก: <code>${escHtml(q.correct_answer)}</code>
+          </div>
+        </div>
+      `;
+    }
+
+    // ปรนัย 4 ตัวเลือก
+    return `
+      <div class="mb-2">
+        <label class="form-label mb-1">คำถาม (รองรับ LaTeX เช่น <code>$F = G\\frac{m_1 m_2}{r^2}$</code>)</label>
+        <textarea class="form-control form-control-sm" rows="2" onchange="updateDraftField(${idx}, 'question_text', this.value, true)">${escHtml(q.question_text)}</textarea>
+        ${q.question_text.includes('$') ? `<div class="math-preview-box">${escHtml(q.question_text)}</div>` : ''}
+      </div>
+      <div class="mb-2">
+        <div class="small fw-semibold mb-1 text-muted">ตัวเลือก 1–4 <span class="fw-normal">(คลิกเลขหน้าตัวเลือกเพื่อตั้งเป็นเฉลย)</span></div>
+        ${['a', 'b', 'c', 'd'].map((ch, cIdx) => {
+          const num = String(cIdx + 1);
+          const isAns = q.correct_answer === num;
+          return `
+            <div class="choice-row">
+              <button type="button" class="choice-badge ${isAns ? 'is-correct' : ''}" onclick="updateDraftField(${idx}, 'correct_answer', '${num}', true)" title="ตั้งเป็นเฉลย">${num}</button>
+              <input type="text" class="form-control form-control-sm ${isAns ? 'border-success bg-success-subtle' : ''}" value="${escHtml(q['choice_' + ch])}" placeholder="ตัวเลือกที่ ${num}" onchange="updateDraftField(${idx}, 'choice_${ch}', this.value)">
+            </div>
+          `;
+        }).join('')}
+      </div>
+    `;
   }
 
   function renderDrafts() {
@@ -924,54 +2332,37 @@ ${extraNote ? `- คำแนะนำเพิ่มเติมจากคร
         <div class="text-center py-5 text-muted">
           <i class="bi bi-journal-plus display-5 d-block mb-2 text-secondary opacity-50"></i>
           <div class="fw-semibold mb-1">ยังไม่มีข้อสอบในรายการตรวจทาน</div>
-          <div class="small">เลือกประเภทวิชา ระดับชั้น ผลการเรียนรู้/ตัวชี้วัด และจำนวนข้อทางด้านซ้าย แล้วกดสร้างข้อสอบ</div>
+          <div class="small">เลือกตัวชี้วัดและรูปแบบข้อสอบทางด้านซ้าย แล้วเริ่มสร้างข้อสอบฟรีได้เลย</div>
         </div>`;
       return;
     }
 
     saveBar.classList.remove('hidden');
     container.innerHTML = DRAFTS.map((q, idx) => `
-      <div class="q-draft-card ${q.selected ? 'selected-card' : 'deselected-card'}" id="card_${q.uid}">
+      <div class="question-item-card ${q.selected ? 'selected-card' : 'deselected-card'}" id="card_${q.uid}">
         <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2 pb-2 border-bottom">
-          <div class="d-flex align-items-center gap-2">
-            <input type="checkbox" class="form-check-input mt-0" ${q.selected ? 'checked' : ''} onchange="updateDraftField(${idx}, 'selected', this.checked)">
+          <div class="d-flex align-items-center gap-1 flex-wrap">
+            <input type="checkbox" class="form-check-input mt-0 me-1" ${q.selected ? 'checked' : ''} onchange="updateDraftField(${idx}, 'selected', this.checked)">
             <span class="badge bg-primary">ข้อที่ ${idx + 1}</span>
+            ${getQTypeBadgeHtml(q.question_type)}
             <span class="badge bg-light text-dark border">${escHtml(q.course_type)} • ${escHtml(q.grade_level)}</span>
-            <span class="badge bg-info-subtle text-dark border">${escHtml(q.standard_code || 'ไม่ระบุตัวชี้วัด')}</span>
+            <span class="badge badge-indicator">${escHtml(q.standard_code || 'ไม่ระบุตัวชี้วัด')}</span>
           </div>
           <div class="d-flex align-items-center gap-1">
             <select class="form-select form-select-sm" style="width:auto;" onchange="updateDraftField(${idx}, 'difficulty_level', this.value)">
               ${DIFF_OPTIONS.map(d => `<option value="${escHtml(d)}" ${q.difficulty_level === d ? 'selected' : ''}>${escHtml(d)}</option>`).join('')}
             </select>
-            <select class="form-select form-select-sm" style="width:auto;max-width:170px;" onchange="updateDraftField(${idx}, 'bloom_level', this.value)">
+            <select class="form-select form-select-sm" style="width:auto;max-width:165px;" onchange="updateDraftField(${idx}, 'bloom_level', this.value)">
               ${BLOOM_OPTIONS.map(b => `<option value="${escHtml(b)}" ${q.bloom_level === b ? 'selected' : ''}>${escHtml(b)}</option>`).join('')}
             </select>
             <button type="button" class="btn btn-sm btn-outline-danger" onclick="removeDraft(${idx})" title="ลบข้อนี้"><i class="bi bi-trash"></i></button>
           </div>
         </div>
 
-        <div class="mb-2">
-          <label class="form-label small fw-semibold mb-1">คำถาม (รองรับ LaTeX เช่น <code>$F = G\\frac{m_1 m_2}{r^2}$</code>)</label>
-          <textarea class="form-control form-control-sm" rows="2" onchange="updateDraftField(${idx}, 'question_text', this.value, true)">${escHtml(q.question_text)}</textarea>
-          ${q.question_text.includes('$') ? `<div class="math-preview-box">${escHtml(q.question_text)}</div>` : ''}
-        </div>
-
-        <div class="mb-2">
-          <div class="small fw-semibold mb-1 text-muted">ตัวเลือก 1–4 <span class="fw-normal">(คลิกที่เลขหน้าตัวเลือกเพื่อกำหนดเฉลยที่ถูกต้อง)</span></div>
-          ${['a', 'b', 'c', 'd'].map((ch, cIdx) => {
-            const num = String(cIdx + 1);
-            const isAns = q.correct_answer === num;
-            return `
-              <div class="choice-row">
-                <button type="button" class="choice-badge ${isAns ? 'is-correct' : ''}" onclick="updateDraftField(${idx}, 'correct_answer', '${num}', true)" title="คลิกเพื่อตั้งเป็นคำตอบที่ถูกต้อง">${num}</button>
-                <input type="text" class="form-control form-control-sm ${isAns ? 'border-success bg-success-subtle' : ''}" value="${escHtml(q['choice_' + ch])}" placeholder="ตัวเลือกที่ ${num}" onchange="updateDraftField(${idx}, 'choice_${ch}', this.value)">
-              </div>
-            `;
-          }).join('')}
-        </div>
+        ${renderDraftBody(q, idx)}
 
         <div>
-          <label class="form-label small fw-semibold mb-1">คำอธิบายเฉลย (เฉลยข้อ ${escHtml(q.correct_answer)})</label>
+          <label class="form-label mb-1">คำอธิบายเฉลย (เฉลย: <span class="text-success">${escHtml(q.correct_answer)}</span>)</label>
           <textarea class="form-control form-control-sm" rows="2" onchange="updateDraftField(${idx}, 'solution_text', this.value)">${escHtml(q.solution_text)}</textarea>
         </div>
       </div>
@@ -996,6 +2387,191 @@ ${extraNote ? `- คำแนะนำเพิ่มเติมจากคร
     } else if (rerender) {
       renderDrafts();
     }
+  }
+
+  /* ==================== จัดการข้อสอบจับคู่ (เพิ่ม/ลบฝั่งซ้าย-ขวาอิสระ) ==================== */
+  function syncMatchingLegacyFields(q) {
+    const rightArr = q.match_right || [];
+    q.question_text = composeMatchingQuestionText(q.match_instruction, q.match_left);
+    q.choice_a = rightArr[0] || '';
+    q.choice_b = rightArr[1] || '';
+    q.choice_c = rightArr[2] || '';
+    q.choice_d = rightArr[3] || '';
+    q.choice_e = rightArr[4] || '';
+    q.correct_answer = formatMatchingAnswerString(q.match_answers, rightArr.length);
+  }
+
+  function updateMatchInstruction(idx, val) {
+    const q = DRAFTS[idx];
+    if (!q) return;
+    q.match_instruction = val.trim();
+    syncMatchingLegacyFields(q);
+  }
+
+  function updateMatchLeft(idx, lIdx, val) {
+    const q = DRAFTS[idx];
+    if (!q) return;
+    q.match_left[lIdx] = val.trim();
+    syncMatchingLegacyFields(q);
+  }
+
+  function updateMatchRight(idx, rIdx, val) {
+    const q = DRAFTS[idx];
+    if (!q) return;
+    q.match_right[rIdx] = val.trim();
+    syncMatchingLegacyFields(q);
+  }
+
+  function updateMatchAnswer(idx, lIdx, val) {
+    const q = DRAFTS[idx];
+    if (!q) return;
+    q.match_answers[lIdx] = normalizeMatchLetter(val, q.match_right.length);
+    syncMatchingLegacyFields(q);
+    renderDrafts();
+  }
+
+  function addMatchLeft(idx) {
+    const q = DRAFTS[idx];
+    if (!q || q.match_left.length >= THAI_RIGHT_LABELS.length) return;
+    q.match_left.push('');
+    const used = new Set(q.match_answers);
+    const available = THAI_RIGHT_LABELS.slice(0, q.match_right.length).find(lbl => !used.has(lbl)) || THAI_RIGHT_LABELS[0];
+    q.match_answers.push(available);
+    syncMatchingLegacyFields(q);
+    renderDrafts();
+  }
+
+  function removeMatchLeft(idx, lIdx) {
+    const q = DRAFTS[idx];
+    if (!q || q.match_left.length <= 2) return;
+    q.match_left.splice(lIdx, 1);
+    q.match_answers.splice(lIdx, 1);
+    syncMatchingLegacyFields(q);
+    renderDrafts();
+  }
+
+  function addMatchRight(idx) {
+    const q = DRAFTS[idx];
+    if (!q || q.match_right.length >= THAI_RIGHT_LABELS.length) return;
+    q.match_right.push('');
+    syncMatchingLegacyFields(q);
+    renderDrafts();
+  }
+
+  function removeMatchRight(idx, rIdx) {
+    const q = DRAFTS[idx];
+    if (!q || q.match_right.length <= 2) return;
+    q.match_right.splice(rIdx, 1);
+    // อัปเดตตัวอักษรเฉลยฝั่งซ้ายให้สอดคล้องกับตำแหน่งตัวเลือกใหม่หลังลบ
+    q.match_answers = q.match_answers.map(ans => {
+      const oldIdx = THAI_RIGHT_LABELS.indexOf(ans);
+      if (oldIdx < 0) return THAI_RIGHT_LABELS[0];
+      if (oldIdx === rIdx) return THAI_RIGHT_LABELS[Math.min(rIdx, q.match_right.length - 1)];
+      if (oldIdx > rIdx) return THAI_RIGHT_LABELS[oldIdx - 1];
+      return ans;
+    });
+    syncMatchingLegacyFields(q);
+    renderDrafts();
+  }
+
+  /* ==================== จัดการข้อสอบเรียงลำดับเหตุการณ์ ==================== */
+  function syncOrderingLegacyFields(q) {
+    const items = q.order_items || [];
+    q.correct_order = normalizeOrderSequence(q.correct_order, items.length);
+    q.question_text = composeOrderingQuestionText(q.order_instruction, q.order_direction, items);
+    q.choice_a = items[0] || '';
+    q.choice_b = items[1] || '';
+    q.choice_c = items[2] || '';
+    q.choice_d = items[3] || '';
+    q.choice_e = items[4] || '';
+    q.correct_answer = formatOrderAnswerString(q.correct_order);
+  }
+
+  function updateOrderInstruction(idx, val) {
+    const q = DRAFTS[idx];
+    if (!q) return;
+    q.order_instruction = val.trim();
+    syncOrderingLegacyFields(q);
+  }
+
+  function updateOrderDirection(idx, val) {
+    const q = DRAFTS[idx];
+    if (!q) return;
+    q.order_direction = val.trim();
+    syncOrderingLegacyFields(q);
+  }
+
+  function updateOrderItem(idx, iIdx, val) {
+    const q = DRAFTS[idx];
+    if (!q) return;
+    q.order_items[iIdx] = val.trim();
+    syncOrderingLegacyFields(q);
+    renderDrafts();
+  }
+
+  function addOrderItem(idx) {
+    const q = DRAFTS[idx];
+    if (!q || q.order_items.length >= THAI_RIGHT_LABELS.length) return;
+    q.order_items.push('');
+    q.correct_order = normalizeOrderSequence(q.correct_order, q.order_items.length);
+    syncOrderingLegacyFields(q);
+    renderDrafts();
+  }
+
+  function removeOrderItem(idx, iIdx) {
+    const q = DRAFTS[idx];
+    if (!q || q.order_items.length <= 3) return;
+    const removedNum = iIdx + 1;
+    q.order_items.splice(iIdx, 1);
+    q.correct_order = (q.correct_order || [])
+      .filter(n => n !== removedNum)
+      .map(n => (n > removedNum ? n - 1 : n));
+    syncOrderingLegacyFields(q);
+    renderDrafts();
+  }
+
+  function moveOrderAnswerPos(idx, pos, delta) {
+    const q = DRAFTS[idx];
+    if (!q) return;
+    const target = pos + delta;
+    if (target < 0 || target >= q.correct_order.length) return;
+    const tmp = q.correct_order[pos];
+    q.correct_order[pos] = q.correct_order[target];
+    q.correct_order[target] = tmp;
+    syncOrderingLegacyFields(q);
+    renderDrafts();
+  }
+
+  function setOrderAnswerAtPos(idx, pos, newItemNum) {
+    const q = DRAFTS[idx];
+    if (!q) return;
+    const cur = q.correct_order[pos];
+    if (cur === newItemNum) return;
+    const otherPos = q.correct_order.indexOf(newItemNum);
+    if (otherPos >= 0) {
+      q.correct_order[otherPos] = cur;
+    }
+    q.correct_order[pos] = newItemNum;
+    syncOrderingLegacyFields(q);
+    renderDrafts();
+  }
+
+  function shuffleOrderItems(idx) {
+    const q = DRAFTS[idx];
+    if (!q || !Array.isArray(q.order_items) || q.order_items.length < 2) return;
+    const n = q.order_items.length;
+    // แปลงลำดับเฉลยเดิมเป็นชุดข้อมูลจริงก่อนสลับ เพื่อให้เฉลยคงความถูกต้อง 100%
+    const paired = q.order_items.map((text, i) => ({ origNum: i + 1, text }));
+    for (let i = paired.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [paired[i], paired[j]] = [paired[j], paired[i]];
+    }
+    const oldToNew = {};
+    paired.forEach((p, newIdx) => { oldToNew[p.origNum] = newIdx + 1; });
+    q.order_items = paired.map(p => p.text);
+    q.correct_order = q.correct_order.map(oldNum => oldToNew[oldNum]);
+    syncOrderingLegacyFields(q);
+    renderDrafts();
   }
 
   function removeDraft(idx) {
@@ -1025,10 +2601,48 @@ ${extraNote ? `- คำแนะนำเพิ่มเติมจากคร
     const targets = DRAFTS.filter(d => d.selected);
     if (targets.length === 0) return;
 
-    const invalid = targets.findIndex(q => !q.question_text.trim() || !q.choice_a.trim() || !q.choice_b.trim() || !q.choice_c.trim() || !q.choice_d.trim());
-    if (invalid !== -1) {
-      alert(`ข้อสอบที่เลือกข้อที่ ${invalid + 1} ยังกรอกโจทย์หรือตัวเลือกไม่ครบ กรุณาตรวจสอบก่อนบันทึก`);
-      return;
+    for (let i = 0; i < targets.length; i++) {
+      const q = targets[i];
+      if (q.question_type === 'ปรนัย 4 ตัวเลือก') {
+        if (!q.question_text.trim() || !q.choice_a.trim() || !q.choice_b.trim() || !q.choice_c.trim() || !q.choice_d.trim()) {
+          alert(`ข้อที่ ${i + 1} (ปรนัย) ยังกรอกโจทย์หรือตัวเลือกไม่ครบ กรุณาตรวจสอบก่อนบันทึก`);
+          return;
+        }
+      } else if (q.question_type === 'ถูก-ผิด') {
+        if (!q.question_text.trim()) {
+          alert(`ข้อที่ ${i + 1} (ถูก-ผิด) ยังไม่ได้กรอกข้อความประพจน์`);
+          return;
+        }
+      } else if (q.question_type === 'จับคู่') {
+        const leftArr = (q.match_left || []).map(x => String(x || '').trim());
+        const rightArr = (q.match_right || []).map(x => String(x || '').trim());
+        const ansArr = q.match_answers || [];
+        if (leftArr.filter(Boolean).length < 2 || rightArr.filter(Boolean).length < 2) {
+          alert(`ข้อที่ ${i + 1} (จับคู่) กรุณากรอกรายการฝั่งซ้ายและฝั่งขวาอย่างน้อย 2 คู่`);
+          return;
+        }
+        if (leftArr.some(x => !x)) {
+          alert(`ข้อที่ ${i + 1} (จับคู่) มีแถวฝั่งซ้ายที่เว้นว่างอยู่ กรุณากรอกให้ครบหรือกดปุ่ม × ลบแถวที่ไม่ได้ใช้`);
+          return;
+        }
+        for (let k = 0; k < leftArr.length; k++) {
+          const rIdx = THAI_RIGHT_LABELS.indexOf(ansArr[k]);
+          if (rIdx < 0 || !rightArr[rIdx]) {
+            alert(`ข้อที่ ${i + 1} (จับคู่) เฉลยของรายการที่ ${k + 1} ชี้ไปยังตัวเลือกฝั่งขวาที่ว่างอยู่ กรุณาตรวจสอบ`);
+            return;
+          }
+        }
+      } else if (q.question_type === 'เรียงลำดับเหตุการณ์') {
+        const items = (q.order_items || []).map(x => String(x || '').trim());
+        if (items.filter(Boolean).length < 3) {
+          alert(`ข้อที่ ${i + 1} (เรียงลำดับเหตุการณ์) กรุณากรอกเหตุการณ์อย่างน้อย 3 รายการ`);
+          return;
+        }
+        if (items.some(x => !x)) {
+          alert(`ข้อที่ ${i + 1} (เรียงลำดับเหตุการณ์) มีช่องเหตุการณ์ที่เว้นว่างอยู่ กรุณากรอกให้ครบหรือกดปุ่ม × ลบแถวที่ไม่ได้ใช้`);
+          return;
+        }
+      }
     }
 
     const btn = document.getElementById('btnSaveToBank');
@@ -1041,45 +2655,118 @@ ${extraNote ? `- คำแนะนำเพิ่มเติมจากคร
       const stamp = `${String(now.getFullYear()).slice(-2)}${pad(now.getMonth() + 1)}${pad(now.getDate())}-${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
       const isoNow = now.toISOString();
 
-      const rows = targets.map((q, i) => ({
-        question_id: `ES-${stamp}-${pad(i + 1)}`,
-        course_type: q.course_type,
-        grade_level: q.grade_level,
-        standard_code: q.standard_code,
-        indicator_text: q.indicator_text,
-        bloom_level: q.bloom_level,
-        question_type: 'ปรนัย 4 ตัวเลือก',
-        difficulty_level: q.difficulty_level,
-        question_text: q.question_text.trim(),
-        question_img: '',
-        choice_a: q.choice_a.trim(),
-        choice_a_img: '',
-        choice_b: q.choice_b.trim(),
-        choice_b_img: '',
-        choice_c: q.choice_c.trim(),
-        choice_c_img: '',
-        choice_d: q.choice_d.trim(),
-        choice_d_img: '',
-        choice_e: '',
-        choice_e_img: '',
-        correct_answer: String(q.correct_answer || '1'),
-        solution_text: q.solution_text.trim(),
-        p_value: null,
-        r_value: null,
-        status: 'Active',
-        updated_at: isoNow
-      }));
+      const rows = targets.map((q, i) => {
+        const isMatch = q.question_type === 'จับคู่';
+        const isOrder = q.question_type === 'เรียงลำดับเหตุการณ์';
+        const isTF = q.question_type === 'ถูก-ผิด';
+
+        let questionText = String(q.question_text || '').trim();
+        let cA = String(q.choice_a || '').trim();
+        let cB = String(q.choice_b || '').trim();
+        let cC = String(q.choice_c || '').trim();
+        let cD = String(q.choice_d || '').trim();
+        let cE = '';
+        let correctAns = String(q.correct_answer || (isTF ? 'ถูก' : '1')).trim();
+        let questionData = {};
+
+        if (isTF) {
+          cA = 'ถูก'; cB = 'ผิด'; cC = ''; cD = ''; cE = '';
+        } else if (isMatch) {
+          // ตัดตัวเลือกฝั่งขวาที่เว้นว่างทิ้งอย่างปลอดภัย พร้อมปรับอักษรเฉลยให้ตรงตำแหน่งใหม่
+          const leftClean = (q.match_left || []).map(x => String(x || '').trim());
+          const rightIndexMap = {};
+          const rightClean = [];
+          (q.match_right || []).forEach((txt, oldIdx) => {
+            const t = String(txt || '').trim();
+            if (t) {
+              rightIndexMap[oldIdx] = rightClean.length;
+              rightClean.push(t);
+            }
+          });
+          const ansClean = leftClean.map((_, lIdx) => {
+            const oldR = THAI_RIGHT_LABELS.indexOf(q.match_answers[lIdx]);
+            const newR = rightIndexMap[oldR] ?? 0;
+            return THAI_RIGHT_LABELS[newR];
+          });
+          const instr = (q.match_instruction || 'จงจับคู่ข้อความฝั่งซ้ายกับตัวเลือกฝั่งขวาให้สัมพันธ์กัน').trim();
+          questionText = composeMatchingQuestionText(instr, leftClean);
+          cA = rightClean[0] || '';
+          cB = rightClean[1] || '';
+          cC = rightClean[2] || '';
+          cD = rightClean[3] || '';
+          cE = rightClean[4] || '';
+          correctAns = formatMatchingAnswerString(ansClean, rightClean.length);
+          questionData = {
+            instruction: instr,
+            match_left: leftClean,
+            match_right: rightClean,
+            match_answers: ansClean
+          };
+        } else if (isOrder) {
+          const itemsClean = (q.order_items || []).map(x => String(x || '').trim());
+          const orderClean = normalizeOrderSequence(q.correct_order, itemsClean.length);
+          const instr = (q.order_instruction || 'จงเรียงลำดับเหตุการณ์หรือขั้นตอนต่อไปนี้ให้ถูกต้อง').trim();
+          const dir = (q.order_direction || 'จากก่อนไปหลัง (เก่า → ใหม่)').trim();
+          questionText = composeOrderingQuestionText(instr, dir, itemsClean);
+          cA = itemsClean[0] || '';
+          cB = itemsClean[1] || '';
+          cC = itemsClean[2] || '';
+          cD = itemsClean[3] || '';
+          cE = itemsClean[4] || '';
+          correctAns = formatOrderAnswerString(orderClean);
+          questionData = {
+            instruction: instr,
+            order_direction: dir,
+            order_items: itemsClean,
+            correct_order: orderClean
+          };
+        }
+
+        return {
+          question_id: `ES-${stamp}-${pad(i + 1)}`,
+          course_type: q.course_type,
+          grade_level: q.grade_level,
+          standard_code: q.standard_code,
+          indicator_text: q.indicator_text,
+          bloom_level: q.bloom_level,
+          question_type: q.question_type,
+          difficulty_level: q.difficulty_level,
+          question_text: questionText,
+          question_img: '',
+          choice_a: cA,
+          choice_a_img: '',
+          choice_b: cB,
+          choice_b_img: '',
+          choice_c: cC,
+          choice_c_img: '',
+          choice_d: cD,
+          choice_d_img: '',
+          choice_e: cE,
+          choice_e_img: '',
+          correct_answer: correctAns,
+          solution_text: String(q.solution_text || '').trim(),
+          question_data: questionData,
+          p_value: null,
+          r_value: null,
+          status: 'Active',
+          updated_at: isoNow
+        };
+      });
 
       const { error } = await sb.from('questions').insert(rows);
       if (error) throw error;
 
-      // นำข้อที่บันทึกแล้วออกจากรายการร่าง
       DRAFTS = DRAFTS.filter(d => !d.selected);
       renderDrafts();
       showGenStatus(`<i class="bi bi-cloud-check-fill me-1"></i>บันทึกข้อสอบจำนวน <strong>${rows.length}</strong> ข้อ เข้าสู่คลังข้อสอบเรียบร้อยแล้ว!`, 'success');
       alert(`บันทึกข้อสอบจำนวน ${rows.length} ข้อ เข้าสู่คลังข้อสอบ (Supabase) เรียบร้อยแล้ว`);
     } catch (err) {
-      alert('บันทึกข้อสอบไม่สำเร็จ: ' + err.message);
+      const msg = String(err?.message || err);
+      if (msg.includes('question_data') || msg.includes('questions_question_type_check')) {
+        alert('บันทึกข้อสอบไม่สำเร็จ เนื่องจากตาราง questions ใน Supabase ยังไม่ได้อัปเดตคอลัมน์ question_data หรือชนิดข้อสอบใหม่\nกรุณารันสคริปต์ SQL Migration ใน Supabase SQL Editor ก่อนแล้วลองใหม่อีกครั้ง\n\nรายละเอียด: ' + msg);
+      } else {
+        alert('บันทึกข้อสอบไม่สำเร็จ: ' + msg);
+      }
     } finally {
       btn.disabled = false;
       btn.innerHTML = '<i class="bi bi-cloud-arrow-up-fill me-1"></i> บันทึกข้อสอบที่เลือกลงคลังข้อสอบ';

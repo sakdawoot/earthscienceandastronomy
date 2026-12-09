@@ -422,6 +422,157 @@
       font-size: 12.5px;
       border-radius: 6px;
     }
+    .badge-qtype-mcq {
+      background-color: #EEF2FF;
+      color: #4338CA;
+      border: 1px solid #C7D2FE;
+      font-weight: 600;
+      font-size: 12px;
+      border-radius: 6px;
+    }
+    .badge-qtype-tf {
+      background-color: #ECFDF5;
+      color: #047857;
+      border: 1px solid #A7F3D0;
+      font-weight: 600;
+      font-size: 12px;
+      border-radius: 6px;
+    }
+    .badge-qtype-match {
+      background-color: #FFFBEB;
+      color: #B45309;
+      border: 1px solid #FDE68A;
+      font-weight: 600;
+      font-size: 12px;
+      border-radius: 6px;
+    }
+    .badge-qtype-order {
+      background-color: #F5F3FF;
+      color: #6D28D9;
+      border: 1px solid #DDD6FE;
+      font-weight: 600;
+      font-size: 12px;
+      border-radius: 6px;
+    }
+    .badge-qtype-essay {
+      background-color: #F1F5F9;
+      color: #475569;
+      border: 1px solid #CBD5E1;
+      font-weight: 600;
+      font-size: 12px;
+      border-radius: 6px;
+    }
+
+    /* True/False, Matching & Ordering Form Editors */
+    .tf-btn-choice {
+      border: 1.5px solid #CBD5E1;
+      background: #FFFFFF;
+      color: #334155;
+      border-radius: 10px;
+      padding: 0.65rem 1rem;
+      font-weight: 600;
+      transition: all 0.15s ease;
+    }
+    .tf-btn-choice:hover {
+      background: #F8FAFC;
+      border-color: #94A3B8;
+    }
+    .tf-btn-choice.active-true {
+      background: #ECFDF5;
+      border-color: #10B981;
+      color: #047857;
+      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.14);
+    }
+    .tf-btn-choice.active-false {
+      background: #FEF2F2;
+      border-color: #EF4444;
+      color: #B91C1C;
+      box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.14);
+    }
+    .structured-editor-card {
+      background: #F8FAFC;
+      border: 1px solid #E2E8F0;
+      border-radius: 12px;
+      padding: 0.9rem;
+    }
+    .match-row-item, .order-row-item {
+      background: #FFFFFF;
+      border: 1px solid #E2E8F0;
+      border-radius: 9px;
+      padding: 0.45rem 0.6rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin-bottom: 0.45rem;
+    }
+    .match-index-pill {
+      min-width: 28px;
+      height: 28px;
+      border-radius: 7px;
+      background: #EFF6FF;
+      color: #1D4ED8;
+      font-weight: 700;
+      font-size: 13px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .match-right-pill {
+      min-width: 28px;
+      height: 28px;
+      border-radius: 7px;
+      background: #FEF3C7;
+      color: #92400E;
+      font-weight: 700;
+      font-size: 13px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .order-letter-pill {
+      min-width: 28px;
+      height: 28px;
+      border-radius: 7px;
+      background: #F5F3FF;
+      color: #6D28D9;
+      font-weight: 700;
+      font-size: 13px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .order-seq-chip {
+      background: #FFFFFF;
+      border: 1px solid #DDD6FE;
+      border-radius: 9px;
+      padding: 0.4rem 0.65rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      margin-bottom: 0.4rem;
+    }
+    .q-match-preview-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+      background: #FFFFFF;
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    .q-match-preview-table th, .q-match-preview-table td {
+      border: 1px solid #E2E8F0;
+      padding: 0.4rem 0.65rem;
+      vertical-align: top;
+    }
+    .q-match-preview-table thead th {
+      background: #F8FAFC;
+      font-weight: 600;
+      color: #334155;
+    }
     .question-item-card {
       background: var(--bg-surface);
       border: 1px solid var(--border-soft);
@@ -629,11 +780,9 @@
           <i class="bi bi-plus-circle"></i> <span>เพิ่ม / แก้ไขข้อสอบ</span>
         </button>
 
-	</button>
-	<a class="nav-link" href="ai-generator.html">
- 	 <i class="bi bi-stars text-primary"></i> สร้างข้อสอบอัตโนมัติ (AI)
-	</a>
-	</button>
+        <a class="nav-link" href="ai-generator.html">
+          <i class="bi bi-stars text-primary"></i> <span>สร้างข้อสอบอัตโนมัติ (AI)</span>
+        </a>
 
         <div class="sidebar-section-label mt-2">การออกข้อสอบและจัดสอบ</div>
         <button class="nav-link justify-content-between" data-bs-toggle="pill" data-bs-target="#tab-examset" data-title="จัดชุดข้อสอบ & Test Blueprint" type="button" onclick="onNavSelect(this)">
@@ -888,6 +1037,9 @@
                   <select class="form-select form-select-sm" id="filterQType" onchange="renderBank()">
                     <option value="">ทั้งหมด</option>
                     <option value="ปรนัย">ปรนัย (เลือกตอบ)</option>
+                    <option value="ถูก-ผิด">ถูก-ผิด (True / False)</option>
+                    <option value="จับคู่">จับคู่ (Matching)</option>
+                    <option value="เรียงลำดับเหตุการณ์">เรียงลำดับเหตุการณ์ (Ordering)</option>
                     <option value="อัตนัย">อัตนัย / เติมคำ</option>
                   </select>
                 </div>
@@ -991,6 +1143,9 @@
                         <select class="form-select form-select-sm" id="fQType" onchange="toggleChoicesSection()">
                           <option value="ปรนัย 4 ตัวเลือก">ปรนัย 4 ตัวเลือก (1-4)</option>
                           <option value="ปรนัย 5 ตัวเลือก">ปรนัย 5 ตัวเลือก (1-5)</option>
+                          <option value="ถูก-ผิด">ถูก-ผิด (True / False)</option>
+                          <option value="จับคู่">จับคู่ (ไม่จำกัดข้อ ก–ท)</option>
+                          <option value="เรียงลำดับเหตุการณ์">เรียงลำดับเหตุการณ์ (Ordering)</option>
                           <option value="อัตนัย/เติมคำ">อัตนัย / เติมคำ</option>
                         </select>
                       </div>
@@ -1030,7 +1185,7 @@
                     </div>
 
                     <div class="mb-4">
-                      <label class="form-label mb-1">โจทย์คำถาม (ครอบสูตรด้วย $...$) <span class="text-danger">*</span></label>
+                      <label class="form-label mb-1" id="fQTextLabel">โจทย์คำถาม (ครอบสูตรด้วย $...$) <span class="text-danger">*</span></label>
                       <textarea class="form-control" id="fQText" rows="4" required oninput="renderLivePreview()" placeholder="เช่น: ดาวฤกษ์ดวงหนึ่งมีโชติมาตรปรากฏ $m = 6.5$ และมุมแพรัลแลกซ์ $p = 0.01$ พิลิปดา จงหาโชติมาตรสัมบูรณ์ $M$"></textarea>
                       <div class="mt-2">
                         <label class="form-label text-muted small mb-1"><i class="bi bi-image"></i> รูปภาพประกอบโจทย์ (อัปโหลดตรงเข้า Supabase Storage หรือวาง URL)</label>
@@ -1099,6 +1254,111 @@
                       </div>
                     </div>
 
+                    <!-- ส่วนกำหนดเฉลยข้อสอบถูก-ผิด -->
+                    <div id="tfSection" class="mb-4" style="display:none;">
+                      <div class="section-heading border-bottom pb-2 mb-3">
+                        <span class="badge rounded-pill bg-success">3</span> ตัวเลือกคำตอบ (ถูก – ผิด)
+                      </div>
+                      <div class="structured-editor-card">
+                        <div class="small text-muted mb-2"><i class="bi bi-check2-square text-success me-1"></i>คลิกเลือกคำตอบที่ถูกต้องสำหรับข้อความประพจน์ด้านบน</div>
+                        <div class="row g-2">
+                          <div class="col-6">
+                            <button type="button" class="btn w-100 tf-btn-choice" id="btnTFTrue" onclick="setTFAnswer('ถูก')">
+                              <i class="bi bi-check-circle-fill me-1"></i> ถูก (True)
+                            </button>
+                          </div>
+                          <div class="col-6">
+                            <button type="button" class="btn w-100 tf-btn-choice" id="btnTFFalse" onclick="setTFAnswer('ผิด')">
+                              <i class="bi bi-x-circle-fill me-1"></i> ผิด (False)
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <!-- ส่วนจัดการข้อสอบจับคู่ (ไม่จำกัดข้อ ก-ท) -->
+                    <div id="matchingSection" class="mb-4" style="display:none;">
+                      <div class="section-heading border-bottom pb-2 mb-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+                        <span><span class="badge rounded-pill bg-warning text-dark">3</span> รายการจับคู่ (เพิ่มฝั่งซ้าย / ตัวลวงฝั่งขวาได้ไม่จำกัด สูงสุด ก–ท)</span>
+                        <span class="badge bg-warning bg-opacity-10 text-warning border border-warning border-opacity-25">บันทึกโครงสร้างเต็มใน question_data</span>
+                      </div>
+                      <div class="structured-editor-card">
+                        <div class="row g-3">
+                          <div class="col-md-6">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                              <span class="fw-bold small text-primary"><i class="bi bi-list-ol me-1"></i>โจทย์ฝั่งซ้าย (1, 2, 3...) + เฉลย</span>
+                              <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2" onclick="matchAddLeft()">
+                                <i class="bi bi-plus-lg"></i> เพิ่มข้อซ้าย
+                              </button>
+                            </div>
+                            <div id="matchLeftContainer"></div>
+                          </div>
+                          <div class="col-md-6">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                              <span class="fw-bold small text-warning-emphasis"><i class="bi bi-tags me-1"></i>ตัวเลือกฝั่งขวา (ก–ท เพิ่มตัวลวงได้)</span>
+                              <button type="button" class="btn btn-sm btn-outline-warning text-dark py-0 px-2" onclick="matchAddRight()">
+                                <i class="bi bi-plus-lg"></i> เพิ่มตัวเลือกขวา
+                              </button>
+                            </div>
+                            <div id="matchRightContainer"></div>
+                          </div>
+                        </div>
+                        <div class="mt-2 pt-2 border-top d-flex flex-wrap justify-content-between align-items-center gap-2 small">
+                          <span class="text-success fw-semibold"><i class="bi bi-key-fill me-1"></i>เฉลยจับคู่ที่สร้างอัตโนมัติ: <code id="matchAnswerSummary">-</code></span>
+                          <span class="text-muted">สามารถมีตัวเลือกฝั่งขวามากกว่าฝั่งซ้ายเพื่อเป็นตัวลวงได้</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <!-- ส่วนจัดการข้อสอบเรียงลำดับเหตุการณ์ -->
+                    <div id="orderingSection" class="mb-4" style="display:none;">
+                      <div class="section-heading border-bottom pb-2 mb-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+                        <span><span class="badge rounded-pill" style="background:#7C3AED;">3</span> เหตุการณ์ / ขั้นตอนที่ต้องการเรียงลำดับ</span>
+                        <span class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25">บันทึกโครงสร้างเต็มใน question_data</span>
+                      </div>
+                      <div class="structured-editor-card">
+                        <div class="mb-3">
+                          <label class="form-label mb-1 small fw-semibold">ทิศทางการเรียงลำดับ</label>
+                          <div class="input-group input-group-sm mb-1">
+                            <span class="input-group-text"><i class="bi bi-arrow-down-up"></i></span>
+                            <input type="text" class="form-control" id="fOrderDirection" value="จากก่อนไปหลัง (เก่า → ใหม่)" oninput="renderLivePreview()" placeholder="เช่น จากก่อนไปหลัง (เก่า → ใหม่)">
+                          </div>
+                          <div class="d-flex flex-wrap gap-1">
+                            <button type="button" class="btn btn-light border btn-sm py-0 px-2" style="font-size:12px;" onclick="setOrderDirection('จากก่อนไปหลัง (เก่า → ใหม่)')">เก่า → ใหม่</button>
+                            <button type="button" class="btn btn-light border btn-sm py-0 px-2" style="font-size:12px;" onclick="setOrderDirection('จากน้อยไปมาก')">น้อย → มาก</button>
+                            <button type="button" class="btn btn-light border btn-sm py-0 px-2" style="font-size:12px;" onclick="setOrderDirection('จากใกล้โลกไปไกลโลก')">ใกล้ → ไกล</button>
+                            <button type="button" class="btn btn-light border btn-sm py-0 px-2" style="font-size:12px;" onclick="setOrderDirection('จากชั้นในสุดออกสู่ชั้นนอกสุด')">ชั้นใน → ชั้นนอก</button>
+                          </div>
+                        </div>
+
+                        <div class="row g-3">
+                          <div class="col-md-7">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                              <span class="fw-bold small" style="color:#6D28D9;"><i class="bi bi-card-list me-1"></i>รายการเหตุการณ์ที่แสดงในโจทย์ (ก, ข, ค...)</span>
+                              <div class="d-flex gap-1">
+                                <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2" onclick="orderShuffleItems()" title="สลับตำแหน่งเหตุการณ์ในโจทย์พร้อมปรับเฉลยให้อัตโนมัติ">
+                                  <i class="bi bi-shuffle"></i> สลับโจทย์
+                                </button>
+                                <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2" onclick="orderAddItem()">
+                                  <i class="bi bi-plus-lg"></i> เพิ่มเหตุการณ์
+                                </button>
+                              </div>
+                            </div>
+                            <div id="orderItemsContainer"></div>
+                          </div>
+                          <div class="col-md-5">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                              <span class="fw-bold small text-success"><i class="bi bi-sort-numeric-down me-1"></i>ลำดับเฉลยที่ถูกต้อง (กด ↑ ↓ จัดลำดับ)</span>
+                            </div>
+                            <div id="orderSequenceContainer"></div>
+                          </div>
+                        </div>
+                        <div class="mt-2 pt-2 border-top small text-success fw-semibold">
+                          <i class="bi bi-key-fill me-1"></i>เฉลยลำดับที่จะบันทึก: <code id="orderAnswerSummary">-</code>
+                        </div>
+                      </div>
+                    </div>
+
                     <div class="section-heading border-bottom pb-2 mb-3">
                       <span class="badge rounded-pill bg-primary">4</span> เฉลยและคำอธิบาย (Scoring Rubric)
                     </div>
@@ -1113,6 +1373,7 @@
                           <button type="button" class="btn btn-outline-primary" onclick="setQuickAnswer('4')">4</button>
                           <button type="button" class="btn btn-outline-primary" onclick="setQuickAnswer('5')">5</button>
                         </div>
+                        <div class="small text-muted mt-1" id="fAnswerHint" style="display:none;"></div>
                       </div>
                       <div class="col-md-8">
                         <label class="form-label mb-1">วิธีคิด / คำอธิบายเฉลย (รองรับ LaTeX $...$)</label>
@@ -2004,6 +2265,7 @@
           cE: r.choice_e || '', cEImg: r.choice_e_img || '',
           answer: r.correct_answer,
           solution: r.solution_text || '',
+          questionData: (r.question_data && typeof r.question_data === 'object') ? r.question_data : {},
           pVal: r.p_value != null ? String(r.p_value) : '',
           rVal: r.r_value != null ? String(r.r_value) : '',
           status: r.status
@@ -2294,14 +2556,404 @@
     }).join('');
   }
 
+  /* ==================== ตัวช่วยจัดการชนิดข้อสอบทุกรูปแบบ (ตรงสคีมา ai-generator.html) ==================== */
+  const THAI_RIGHT_LABELS = ['ก', 'ข', 'ค', 'ง', 'จ', 'ฉ', 'ช', 'ซ', 'ฌ', 'ญ', 'ฎ', 'ฏ', 'ฐ', 'ฑ', 'ฒ', 'ณ', 'ด', 'ต', 'ถ', 'ท'];
+
+  function isMcqType(qType) { return String(qType || '').includes('ปรนัย'); }
+  function isTFType(qType) { return String(qType || '').includes('ถูก'); }
+  function isMatchType(qType) { return String(qType || '').includes('จับคู่'); }
+  function isOrderType(qType) { return String(qType || '').includes('เรียง'); }
+  function isEssayType(qType) { return String(qType || '').includes('อัตนัย') || String(qType || '').includes('เติมคำ'); }
+  function isAutoGradableType(qType) { return !isEssayType(qType); }
+
+  function getQTypeBadgeHtml(qType) {
+    const t = String(qType || '');
+    if (isTFType(t)) return '<span class="badge badge-qtype-tf"><i class="bi bi-check2-square me-1"></i>ถูก-ผิด</span>';
+    if (isMatchType(t)) return '<span class="badge badge-qtype-match"><i class="bi bi-diagram-2 me-1"></i>จับคู่</span>';
+    if (isOrderType(t)) return '<span class="badge badge-qtype-order"><i class="bi bi-list-ol me-1"></i>เรียงลำดับเหตุการณ์</span>';
+    if (isEssayType(t)) return '<span class="badge badge-qtype-essay"><i class="bi bi-pencil-square me-1"></i>อัตนัย</span>';
+    return `<span class="badge badge-qtype-mcq"><i class="bi bi-ui-radios me-1"></i>${oeEsc(t || 'ปรนัย')}</span>`;
+  }
+
+  function normalizeTFAnswer(rawAns) {
+    const s = String(rawAns || '').trim().toLowerCase();
+    if (s === 'ผิด' || s === 'false' || s === 'f' || s === '2' || s === 'ข' || s === '0') return 'ผิด';
+    return 'ถูก';
+  }
+
+  function normalizeMatchLetter(raw, maxCount = THAI_RIGHT_LABELS.length) {
+    const cap = Math.max(1, Math.min(THAI_RIGHT_LABELS.length, maxCount || THAI_RIGHT_LABELS.length));
+    const s = String(raw || '').trim();
+    const tIdx = THAI_RIGHT_LABELS.indexOf(s);
+    if (tIdx >= 0) return THAI_RIGHT_LABELS[Math.min(tIdx, cap - 1)];
+    const upper = s.toUpperCase();
+    if (/^[A-T]$/.test(upper)) return THAI_RIGHT_LABELS[Math.min(upper.charCodeAt(0) - 65, cap - 1)];
+    if (/^\d+$/.test(s)) return THAI_RIGHT_LABELS[Math.min(Math.max(0, parseInt(s, 10) - 1), cap - 1)];
+    return THAI_RIGHT_LABELS[0];
+  }
+
+  function formatMatchingAnswerString(arr, maxCount = THAI_RIGHT_LABELS.length) {
+    return (arr || []).map((ans, idx) => `${idx + 1}-${normalizeMatchLetter(ans, maxCount)}`).join(', ');
+  }
+
+  function composeMatchingQuestionText(instruction, leftItems) {
+    const head = (instruction || 'จงจับคู่ข้อความฝั่งซ้ายกับตัวเลือกฝั่งขวาให้สัมพันธ์กัน').trim();
+    const lines = (leftItems || [])
+      .map((t, i) => `${i + 1}. ${String(t || '').trim()}`)
+      .filter(l => l.replace(/^\d+\.\s*/, '').length > 0);
+    return lines.length ? `${head}
+${lines.join('
+')}` : head;
+  }
+
+  function normalizeOrderSequence(rawOrder, itemCount) {
+    const n = Math.max(1, Math.min(THAI_RIGHT_LABELS.length, itemCount || 4));
+    let tokens = [];
+    if (Array.isArray(rawOrder)) {
+      tokens = rawOrder;
+    } else if (typeof rawOrder === 'string' && rawOrder.trim()) {
+      tokens = rawOrder.split(/[→\->,\s]+/).filter(Boolean);
+    }
+    const parsed = [];
+    const seen = new Set();
+    tokens.forEach(tok => {
+      const s = String(tok || '').trim();
+      let num = null;
+      if (/^\d+$/.test(s)) {
+        num = parseInt(s, 10);
+      } else {
+        const tIdx = THAI_RIGHT_LABELS.indexOf(s);
+        if (tIdx >= 0) num = tIdx + 1;
+        else if (/^[A-Ta-t]$/.test(s)) num = s.toUpperCase().charCodeAt(0) - 64;
+      }
+      if (num != null && num >= 1 && num <= n && !seen.has(num)) {
+        seen.add(num);
+        parsed.push(num);
+      }
+    });
+    for (let i = 1; i <= n; i++) {
+      if (!seen.has(i)) parsed.push(i);
+    }
+    return parsed;
+  }
+
+  function formatOrderAnswerString(correctOrder) {
+    return (correctOrder || [])
+      .map(num => THAI_RIGHT_LABELS[Math.max(0, Math.min(THAI_RIGHT_LABELS.length - 1, Number(num) - 1))])
+      .join(' → ');
+  }
+
+  function composeOrderingQuestionText(instruction, direction, orderItems) {
+    const head = (instruction || 'จงเรียงลำดับเหตุการณ์หรือขั้นตอนต่อไปนี้ให้ถูกต้อง').trim();
+    const dir = String(direction || '').trim();
+    const title = dir ? `${head} (${dir})` : head;
+    const lines = (orderItems || [])
+      .map((t, i) => `${THAI_RIGHT_LABELS[i] || (i + 1)}. ${String(t || '').trim()}`)
+      .filter(l => l.replace(/^[^.]+\.\s*/, '').length > 0);
+    return lines.length ? `${title}
+${lines.join('
+')}` : title;
+  }
+
+  function getStructuredMatchData(q) {
+    const qd = (q && q.questionData && typeof q.questionData === 'object') ? q.questionData : {};
+    let left = Array.isArray(qd.match_left) ? qd.match_left.map(x => String(x || '').trim()).filter(Boolean) : [];
+    let right = Array.isArray(qd.match_right) ? qd.match_right.map(x => String(x || '').trim()).filter(Boolean) : [];
+    let instruction = String(qd.instruction || '').trim();
+
+    if (!left.length && q && q.qText) {
+      const lines = String(q.qText).split('
+').map(l => l.trim()).filter(Boolean);
+      const parsedLeft = [];
+      lines.forEach((line, idx) => {
+        if (/^\d+\.\s+/.test(line)) parsedLeft.push(line.replace(/^\d+\.\s+/, '').trim());
+        else if (idx === 0 && !instruction) instruction = line;
+      });
+      left = parsedLeft;
+    }
+    if (!instruction) instruction = 'จงจับคู่ข้อความฝั่งซ้ายกับตัวเลือกฝั่งขวาให้สัมพันธ์กัน';
+    if (!right.length && q) {
+      right = [q.cA, q.cB, q.cC, q.cD, q.cE].map(x => String(x || '').trim()).filter(Boolean);
+    }
+
+    let answers = Array.isArray(qd.match_answers) ? qd.match_answers.map(a => normalizeMatchLetter(a, right.length || 5)) : [];
+    if (!answers.length && q && q.answer) {
+      const pairs = String(q.answer).split(',');
+      pairs.forEach(p => {
+        const m = p.trim().match(/^(\d+)\s*[-:=]\s*(.+)$/);
+        if (m) answers[parseInt(m[1], 10) - 1] = normalizeMatchLetter(m[2], right.length || 5);
+      });
+    }
+    while (answers.length < left.length) answers.push(THAI_RIGHT_LABELS[Math.min(answers.length, Math.max(0, right.length - 1))]);
+    if (answers.length > left.length) answers = answers.slice(0, left.length);
+
+    return { instruction, left, right, answers };
+  }
+
+  function getStructuredOrderData(q) {
+    const qd = (q && q.questionData && typeof q.questionData === 'object') ? q.questionData : {};
+    let items = Array.isArray(qd.order_items) ? qd.order_items.map(x => String(x || '').trim()).filter(Boolean) : [];
+    let instruction = String(qd.instruction || '').trim();
+    let direction = String(qd.order_direction || '').trim();
+
+    if (!items.length && q && q.qText) {
+      const lines = String(q.qText).split('
+').map(l => l.trim()).filter(Boolean);
+      const parsedItems = [];
+      lines.forEach((line, idx) => {
+        if (/^[ก-ทA-T\d]+\.\s+/.test(line)) parsedItems.push(line.replace(/^[ก-ทA-T\d]+\.\s+/, '').trim());
+        else if (idx === 0 && !instruction) instruction = line;
+      });
+      items = parsedItems;
+    }
+    if (!items.length && q) {
+      items = [q.cA, q.cB, q.cC, q.cD, q.cE].map(x => String(x || '').trim()).filter(Boolean);
+    }
+    if (!instruction) instruction = 'จงเรียงลำดับเหตุการณ์หรือขั้นตอนต่อไปนี้ให้ถูกต้อง';
+    if (!direction) direction = 'จากก่อนไปหลัง (เก่า → ใหม่)';
+
+    const correctOrder = normalizeOrderSequence(qd.correct_order || (q ? q.answer : ''), items.length || 4);
+    return { instruction, direction, items, correctOrder };
+  }
+
   function normalizeChoiceAnswer(ans, qType) {
-    if (!ans) return '';
-    if (qType && qType.includes('ปรนัย')) {
+    if (ans == null || ans === '') return '';
+    if (isMcqType(qType)) {
       const mapOld = { 'ก': '1', 'ก.': '1', 'ข': '2', 'ข.': '2', 'ค': '3', 'ค.': '3', 'ง': '4', 'ง.': '4', 'จ': '5', 'จ.': '5' };
       const trimmed = String(ans).trim();
       if (mapOld[trimmed]) return mapOld[trimmed];
+    } else if (isTFType(qType)) {
+      return normalizeTFAnswer(ans);
     }
-    return ans;
+    return String(ans);
+  }
+
+  /* ==================== สถานะและฟังก์ชัน Editor ข้อสอบ ถูก-ผิด / จับคู่ / เรียงลำดับ ==================== */
+  let FORM_MATCH_STATE = {
+    left: ['', '', '', ''],
+    right: ['', '', '', '', ''],
+    answers: ['ก', 'ข', 'ค', 'ง']
+  };
+  let FORM_ORDER_STATE = {
+    items: ['', '', '', ''],
+    correctOrder: [1, 2, 3, 4]
+  };
+
+  function setTFAnswer(val) {
+    const norm = normalizeTFAnswer(val);
+    document.getElementById('fAnswer').value = norm;
+    const btnT = document.getElementById('btnTFTrue');
+    const btnF = document.getElementById('btnTFFalse');
+    if (btnT && btnF) {
+      btnT.classList.toggle('active-true', norm === 'ถูก');
+      btnF.classList.toggle('active-false', norm === 'ผิด');
+    }
+    renderLivePreview();
+  }
+
+  function syncMatchingAnswerField() {
+    const ansStr = formatMatchingAnswerString(FORM_MATCH_STATE.answers, FORM_MATCH_STATE.right.length);
+    const sumEl = document.getElementById('matchAnswerSummary');
+    if (sumEl) sumEl.textContent = ansStr || '-';
+    if (isMatchType(document.getElementById('fQType').value)) {
+      document.getElementById('fAnswer').value = ansStr;
+    }
+  }
+
+  function renderMatchingEditor() {
+    const leftBox = document.getElementById('matchLeftContainer');
+    const rightBox = document.getElementById('matchRightContainer');
+    if (!leftBox || !rightBox) return;
+
+    const rLen = Math.max(1, FORM_MATCH_STATE.right.length);
+    const letterOpts = THAI_RIGHT_LABELS.slice(0, rLen);
+
+    leftBox.innerHTML = FORM_MATCH_STATE.left.map((txt, idx) => {
+      const curAns = normalizeMatchLetter(FORM_MATCH_STATE.answers[idx] || 'ก', rLen);
+      FORM_MATCH_STATE.answers[idx] = curAns;
+      return `<div class="match-row-item">
+        <span class="match-index-pill">${idx + 1}</span>
+        <input type="text" class="form-control form-control-sm" value="${oeEsc(txt)}" placeholder="ข้อความฝั่งซ้ายข้อที่ ${idx + 1} (รองรับ $...$)" oninput="matchUpdateLeft(${idx}, this.value)">
+        <select class="form-select form-select-sm" style="width:70px;flex-shrink:0;" title="เลือกตัวอักษรเฉลยฝั่งขวา" onchange="matchUpdateAnswer(${idx}, this.value)">
+          ${letterOpts.map(l => `<option value="${l}" ${l === curAns ? 'selected' : ''}>${l}</option>`).join('')}
+        </select>
+        <button type="button" class="btn btn-sm btn-light border text-danger px-2" onclick="matchRemoveLeft(${idx})" ${FORM_MATCH_STATE.left.length <= 2 ? 'disabled' : ''} title="ลบแถว">&times;</button>
+      </div>`;
+    }).join('');
+
+    rightBox.innerHTML = FORM_MATCH_STATE.right.map((txt, idx) => {
+      const lbl = THAI_RIGHT_LABELS[idx] || String(idx + 1);
+      return `<div class="match-row-item">
+        <span class="match-right-pill">${lbl}</span>
+        <input type="text" class="form-control form-control-sm" value="${oeEsc(txt)}" placeholder="ตัวเลือกฝั่งขวา ${lbl} (รองรับ $...$)" oninput="matchUpdateRight(${idx}, this.value)">
+        <button type="button" class="btn btn-sm btn-light border text-danger px-2" onclick="matchRemoveRight(${idx})" ${FORM_MATCH_STATE.right.length <= 2 ? 'disabled' : ''} title="ลบตัวเลือก">&times;</button>
+      </div>`;
+    }).join('');
+
+    syncMatchingAnswerField();
+  }
+
+  function matchUpdateLeft(idx, val) {
+    FORM_MATCH_STATE.left[idx] = val;
+    renderLivePreview();
+  }
+  function matchUpdateRight(idx, val) {
+    FORM_MATCH_STATE.right[idx] = val;
+    renderLivePreview();
+  }
+  function matchUpdateAnswer(idx, letter) {
+    FORM_MATCH_STATE.answers[idx] = letter;
+    syncMatchingAnswerField();
+    renderLivePreview();
+  }
+  function matchAddLeft() {
+    if (FORM_MATCH_STATE.left.length >= THAI_RIGHT_LABELS.length) return alert('เพิ่มได้สูงสุด ' + THAI_RIGHT_LABELS.length + ' ข้อ');
+    FORM_MATCH_STATE.left.push('');
+    const nextLetter = THAI_RIGHT_LABELS[Math.min(FORM_MATCH_STATE.left.length - 1, FORM_MATCH_STATE.right.length - 1)];
+    FORM_MATCH_STATE.answers.push(nextLetter);
+    renderMatchingEditor();
+    renderLivePreview();
+  }
+  function matchRemoveLeft(idx) {
+    if (FORM_MATCH_STATE.left.length <= 2) return;
+    FORM_MATCH_STATE.left.splice(idx, 1);
+    FORM_MATCH_STATE.answers.splice(idx, 1);
+    renderMatchingEditor();
+    renderLivePreview();
+  }
+  function matchAddRight() {
+    if (FORM_MATCH_STATE.right.length >= THAI_RIGHT_LABELS.length) return alert('เพิ่มตัวเลือกได้สูงสุด ' + THAI_RIGHT_LABELS.length + ' ตัวเลือก (ก–ท)');
+    FORM_MATCH_STATE.right.push('');
+    renderMatchingEditor();
+    renderLivePreview();
+  }
+  function matchRemoveRight(idx) {
+    if (FORM_MATCH_STATE.right.length <= 2) return;
+    FORM_MATCH_STATE.right.splice(idx, 1);
+    FORM_MATCH_STATE.answers = FORM_MATCH_STATE.answers.map(a => {
+      const oldIdx = THAI_RIGHT_LABELS.indexOf(a);
+      if (oldIdx === idx) return THAI_RIGHT_LABELS[0];
+      if (oldIdx > idx) return THAI_RIGHT_LABELS[oldIdx - 1];
+      return a;
+    });
+    renderMatchingEditor();
+    renderLivePreview();
+  }
+
+  function setOrderDirection(dir) {
+    document.getElementById('fOrderDirection').value = dir;
+    renderLivePreview();
+  }
+
+  function syncOrderingAnswerField() {
+    FORM_ORDER_STATE.correctOrder = normalizeOrderSequence(FORM_ORDER_STATE.correctOrder, FORM_ORDER_STATE.items.length);
+    const ansStr = formatOrderAnswerString(FORM_ORDER_STATE.correctOrder);
+    const sumEl = document.getElementById('orderAnswerSummary');
+    if (sumEl) sumEl.textContent = ansStr || '-';
+    if (isOrderType(document.getElementById('fQType').value)) {
+      document.getElementById('fAnswer').value = ansStr;
+    }
+  }
+
+  function renderOrderingEditor() {
+    const itemsBox = document.getElementById('orderItemsContainer');
+    const seqBox = document.getElementById('orderSequenceContainer');
+    if (!itemsBox || !seqBox) return;
+
+    FORM_ORDER_STATE.correctOrder = normalizeOrderSequence(FORM_ORDER_STATE.correctOrder, FORM_ORDER_STATE.items.length);
+
+    itemsBox.innerHTML = FORM_ORDER_STATE.items.map((txt, idx) => {
+      const lbl = THAI_RIGHT_LABELS[idx] || String(idx + 1);
+      return `<div class="order-row-item">
+        <span class="order-letter-pill">${lbl}</span>
+        <input type="text" class="form-control form-control-sm" value="${oeEsc(txt)}" placeholder="เหตุการณ์ / ขั้นตอน ${lbl} (รองรับ $...$)" oninput="orderUpdateItem(${idx}, this.value)">
+        <button type="button" class="btn btn-sm btn-light border text-danger px-2" onclick="orderRemoveItem(${idx})" ${FORM_ORDER_STATE.items.length <= 3 ? 'disabled' : ''} title="ลบเหตุการณ์">&times;</button>
+      </div>`;
+    }).join('');
+
+    seqBox.innerHTML = FORM_ORDER_STATE.correctOrder.map((oneBasedNum, pos) => {
+      const itemIdx = oneBasedNum - 1;
+      const lbl = THAI_RIGHT_LABELS[itemIdx] || String(oneBasedNum);
+      const previewTxt = String(FORM_ORDER_STATE.items[itemIdx] || '').trim() || `(เหตุการณ์ ${lbl})`;
+      return `<div class="order-seq-chip">
+        <div class="d-flex align-items-center gap-2 text-truncate" style="min-width:0;">
+          <span class="badge bg-success rounded-pill">${pos + 1}</span>
+          <span class="order-letter-pill" style="min-width:24px;height:24px;font-size:12px;">${lbl}</span>
+          <span class="small text-truncate" title="${oeEsc(previewTxt)}">${oeEsc(previewTxt)}</span>
+        </div>
+        <div class="btn-group btn-group-sm flex-shrink-0">
+          <button type="button" class="btn btn-light border py-0 px-1" onclick="orderMoveSeq(${pos}, -1)" ${pos === 0 ? 'disabled' : ''}><i class="bi bi-arrow-up"></i></button>
+          <button type="button" class="btn btn-light border py-0 px-1" onclick="orderMoveSeq(${pos}, 1)" ${pos === FORM_ORDER_STATE.correctOrder.length - 1 ? 'disabled' : ''}><i class="bi bi-arrow-down"></i></button>
+        </div>
+      </div>`;
+    }).join('');
+
+    syncOrderingAnswerField();
+  }
+
+  function orderUpdateItem(idx, val) {
+    FORM_ORDER_STATE.items[idx] = val;
+    // อัปเดตข้อความตัวอย่างในช่องลำดับเฉลยโดยไม่ทำให้เสียโฟกัสช่องกรอก
+    const seqBox = document.getElementById('orderSequenceContainer');
+    if (seqBox) {
+      FORM_ORDER_STATE.correctOrder.forEach((oneBasedNum, pos) => {
+        if (oneBasedNum - 1 === idx) {
+          const chip = seqBox.children[pos];
+          if (chip) {
+            const txtSpan = chip.querySelector('.small.text-truncate');
+            const lbl = THAI_RIGHT_LABELS[idx] || String(idx + 1);
+            const pTxt = String(val || '').trim() || `(เหตุการณ์ ${lbl})`;
+            if (txtSpan) { txtSpan.textContent = pTxt; txtSpan.title = pTxt; }
+          }
+        }
+      });
+    }
+    renderLivePreview();
+  }
+
+  function orderAddItem() {
+    if (FORM_ORDER_STATE.items.length >= THAI_RIGHT_LABELS.length) return alert('เพิ่มได้สูงสุด ' + THAI_RIGHT_LABELS.length + ' เหตุการณ์');
+    FORM_ORDER_STATE.items.push('');
+    FORM_ORDER_STATE.correctOrder.push(FORM_ORDER_STATE.items.length);
+    renderOrderingEditor();
+    renderLivePreview();
+  }
+
+  function orderRemoveItem(idx) {
+    if (FORM_ORDER_STATE.items.length <= 3) return;
+    FORM_ORDER_STATE.items.splice(idx, 1);
+    const removedOneBased = idx + 1;
+    FORM_ORDER_STATE.correctOrder = FORM_ORDER_STATE.correctOrder
+      .filter(n => n !== removedOneBased)
+      .map(n => (n > removedOneBased ? n - 1 : n));
+    renderOrderingEditor();
+    renderLivePreview();
+  }
+
+  function orderMoveSeq(pos, dir) {
+    const target = pos + dir;
+    if (target < 0 || target >= FORM_ORDER_STATE.correctOrder.length) return;
+    [FORM_ORDER_STATE.correctOrder[pos], FORM_ORDER_STATE.correctOrder[target]] =
+      [FORM_ORDER_STATE.correctOrder[target], FORM_ORDER_STATE.correctOrder[pos]];
+    renderOrderingEditor();
+    renderLivePreview();
+  }
+
+  function orderShuffleItems() {
+    const n = FORM_ORDER_STATE.items.length;
+    if (n < 2) return;
+    const perm = Array.from({ length: n }, (_, i) => i);
+    for (let i = n - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [perm[i], perm[j]] = [perm[j], perm[i]];
+    }
+    const newItems = perm.map(oldIdx => FORM_ORDER_STATE.items[oldIdx]);
+    const oldToNew = {};
+    perm.forEach((oldIdx, newIdx) => { oldToNew[oldIdx + 1] = newIdx + 1; });
+    FORM_ORDER_STATE.items = newItems;
+    FORM_ORDER_STATE.correctOrder = FORM_ORDER_STATE.correctOrder.map(oldOne => oldToNew[oldOne]);
+    renderOrderingEditor();
+    renderLivePreview();
   }
 
   function setQuickAnswer(val) {
@@ -2455,25 +3107,109 @@
 
   function toggleChoicesSection() {
     const qType = document.getElementById('fQType').value;
-    const isMcq = qType.includes('ปรนัย');
+    const isMcq = isMcqType(qType);
+    const isTF = isTFType(qType);
+    const isMatch = isMatchType(qType);
+    const isOrder = isOrderType(qType);
+
     document.getElementById('choicesSection').style.display = isMcq ? 'block' : 'none';
     document.getElementById('choiceEBlock').style.display = qType === 'ปรนัย 5 ตัวเลือก' ? 'block' : 'none';
+    document.getElementById('tfSection').style.display = isTF ? 'block' : 'none';
+    document.getElementById('matchingSection').style.display = isMatch ? 'block' : 'none';
+    document.getElementById('orderingSection').style.display = isOrder ? 'block' : 'none';
     document.getElementById('quickAnsGroup').style.display = isMcq ? 'inline-flex' : 'none';
+
+    const lbl = document.getElementById('fQTextLabel');
+    const ta = document.getElementById('fQText');
+    const ansInput = document.getElementById('fAnswer');
+    const ansHint = document.getElementById('fAnswerHint');
+
+    if (isTF) {
+      lbl.innerHTML = 'ข้อความประพจน์ (ถูก-ผิด) (ครอบสูตรด้วย $...$) <span class="text-danger">*</span>';
+      ta.rows = 3;
+      ta.placeholder = 'เช่น: คลื่นทุติยภูมิ (S-wave) สามารถเคลื่อนที่ผ่านแก่นโลกชั้นนอกที่เป็นของเหลวได้';
+      ansInput.readOnly = true;
+      ansHint.style.display = 'block';
+      ansHint.textContent = 'กำหนดคำตอบจากปุ่ม ถูก / ผิด ด้านบน';
+      setTFAnswer(ansInput.value || 'ถูก');
+    } else if (isMatch) {
+      lbl.innerHTML = 'คำชี้แจงโจทย์จับคู่ (ครอบสูตรด้วย $...$) <span class="text-danger">*</span>';
+      ta.rows = 2;
+      ta.placeholder = 'เช่น: จงจับคู่ปรากฏการณ์ทางธรณีวิทยากับสาเหตุให้สัมพันธ์กัน';
+      if (!ta.value.trim()) ta.value = 'จงจับคู่ข้อความฝั่งซ้ายกับตัวเลือกฝั่งขวาให้สัมพันธ์กัน';
+      ansInput.readOnly = true;
+      ansHint.style.display = 'block';
+      ansHint.textContent = 'คำตอบจะอัปเดตอัตโนมัติจากตารางจับคู่ด้านบน';
+      renderMatchingEditor();
+    } else if (isOrder) {
+      lbl.innerHTML = 'คำชี้แจงโจทย์เรียงลำดับเหตุการณ์ (ครอบสูตรด้วย $...$) <span class="text-danger">*</span>';
+      ta.rows = 2;
+      ta.placeholder = 'เช่น: จงเรียงลำดับขั้นตอนวิวัฒนาการของดาวฤกษ์มวลน้อย';
+      if (!ta.value.trim()) ta.value = 'จงเรียงลำดับเหตุการณ์หรือขั้นตอนต่อไปนี้ให้ถูกต้อง';
+      ansInput.readOnly = true;
+      ansHint.style.display = 'block';
+      ansHint.textContent = 'คำตอบจะอัปเดตอัตโนมัติจากลำดับเฉลยด้านบน';
+      renderOrderingEditor();
+    } else if (isMcq) {
+      lbl.innerHTML = 'โจทย์คำถาม (ครอบสูตรด้วย $...$) <span class="text-danger">*</span>';
+      ta.rows = 4;
+      ta.placeholder = 'เช่น: ดาวฤกษ์ดวงหนึ่งมีโชติมาตรปรากฏ $m = 6.5$ และมุมแพรัลแลกซ์ $p = 0.01$ พิลิปดา จงหาโชติมาตรสัมบูรณ์ $M$';
+      ansInput.readOnly = false;
+      ansHint.style.display = 'none';
+    } else {
+      lbl.innerHTML = 'โจทย์คำถามอัตนัย / เติมคำ (ครอบสูตรด้วย $...$) <span class="text-danger">*</span>';
+      ta.rows = 4;
+      ta.placeholder = 'ระบุโจทย์คำถามและเงื่อนไขการตอบให้ชัดเจน...';
+      ansInput.readOnly = false;
+      ansHint.style.display = 'none';
+    }
+    renderLivePreview();
   }
 
   function renderLivePreview() {
+    const qType = document.getElementById('fQType').value;
     const qText = document.getElementById('fQText').value || '';
     const qImg = document.getElementById('fQImgData').value || '';
-    const choices = ['fCA', 'fCB', 'fCC', 'fCD', 'fCE'].map((id, i) => {
-      const val = document.getElementById(id).value || '';
-      return val ? `<div class="choice-pill mb-1"><strong>${i + 1}.</strong> ${formatMathText(val)}</div>` : '';
-    }).filter(Boolean);
     const ans = document.getElementById('fAnswer').value || '';
     const sol = document.getElementById('fSolution').value || '';
 
-    let html = '<div class="fw-semibold mb-2 text-dark">' + (formatMathText(qText) || '<span class="text-muted fw-normal">พิมพ์โจทย์ทางด้านซ้ายเพื่อดูตัวอย่างการแสดงผล...</span>') + '</div>';
+    let html = `<div class="mb-2">${getQTypeBadgeHtml(qType)}</div>`;
+    html += '<div class="fw-semibold mb-2 text-dark">' + (formatMathText(qText) || '<span class="text-muted fw-normal">พิมพ์โจทย์ทางด้านซ้ายเพื่อดูตัวอย่างการแสดงผล...</span>') + '</div>';
     if (qImg && /^https?:|^data:/.test(qImg)) html += `<img src="${qImg}" class="q-img-thumb mb-2">`;
-    if (choices.length > 0) html += '<div class="mt-2">' + choices.join('') + '</div>';
+
+    if (isMcqType(qType)) {
+      const ids = qType === 'ปรนัย 5 ตัวเลือก' ? ['fCA', 'fCB', 'fCC', 'fCD', 'fCE'] : ['fCA', 'fCB', 'fCC', 'fCD'];
+      const choices = ids.map((id, i) => {
+        const val = document.getElementById(id).value || '';
+        return val ? `<div class="choice-pill mb-1"><strong>${i + 1}.</strong> ${formatMathText(val)}</div>` : '';
+      }).filter(Boolean);
+      if (choices.length > 0) html += '<div class="mt-2">' + choices.join('') + '</div>';
+    } else if (isTFType(qType)) {
+      const norm = normalizeTFAnswer(ans);
+      html += `<div class="row g-2 mt-2">
+        <div class="col-6"><div class="choice-pill text-center ${norm === 'ถูก' ? 'border-success bg-success bg-opacity-10 text-success fw-bold' : ''}">✓ ถูก</div></div>
+        <div class="col-6"><div class="choice-pill text-center ${norm === 'ผิด' ? 'border-danger bg-danger bg-opacity-10 text-danger fw-bold' : ''}">✗ ผิด</div></div>
+      </div>`;
+    } else if (isMatchType(qType)) {
+      const maxRows = Math.max(FORM_MATCH_STATE.left.length, FORM_MATCH_STATE.right.length);
+      let rowsHtml = '';
+      for (let i = 0; i < maxRows; i++) {
+        const lVal = FORM_MATCH_STATE.left[i];
+        const rVal = FORM_MATCH_STATE.right[i];
+        rowsHtml += `<tr>
+          <td style="width:50%;">${lVal !== undefined ? `<strong>${i + 1}.</strong> ${formatMathText(lVal) || '<span class="text-muted">...</span>'}` : ''}</td>
+          <td style="width:50%;">${rVal !== undefined ? `<strong>${THAI_RIGHT_LABELS[i]}.</strong> ${formatMathText(rVal) || '<span class="text-muted">...</span>'}` : ''}</td>
+        </tr>`;
+      }
+      html += `<table class="q-match-preview-table mt-2"><thead><tr><th>ฝั่งซ้าย (โจทย์)</th><th>ฝั่งขวา (ตัวเลือก)</th></tr></thead><tbody>${rowsHtml}</tbody></table>`;
+    } else if (isOrderType(qType)) {
+      const dir = (document.getElementById('fOrderDirection') || {}).value || '';
+      if (dir) html += `<div class="small text-primary mb-2"><i class="bi bi-arrow-down-up me-1"></i>ทิศทาง: ${formatMathText(dir)}</div>`;
+      html += '<div class="mt-1">' + FORM_ORDER_STATE.items.map((txt, i) =>
+        `<div class="choice-pill mb-1"><strong>${THAI_RIGHT_LABELS[i]}.</strong> ${formatMathText(txt) || '<span class="text-muted">...</span>'}</div>`
+      ).join('') + '</div>';
+    }
+
     if (ans || sol) {
       html += '<div class="mt-3 p-2 px-3 bg-success bg-opacity-10 rounded-3 border border-success border-opacity-25">' +
               '<div class="text-success fw-bold">เฉลย: ' + formatMathText(ans) + '</div>' +
@@ -2488,6 +3224,10 @@
     document.getElementById('questionForm').reset();
     document.getElementById('qId').value = '';
     document.getElementById('formTitle').innerHTML = '<i class="bi bi-plus-circle text-primary me-2"></i>เพิ่มข้อสอบใหม่';
+    FORM_MATCH_STATE = { left: ['', '', '', ''], right: ['', '', '', '', ''], answers: ['ก', 'ข', 'ค', 'ง'] };
+    FORM_ORDER_STATE = { items: ['', '', '', ''], correctOrder: [1, 2, 3, 4] };
+    const dirEl = document.getElementById('fOrderDirection');
+    if (dirEl) dirEl.value = 'จากก่อนไปหลัง (เก่า → ใหม่)';
     populateFormIndicators();
     toggleChoicesSection();
     document.getElementById('livePreviewBox').innerHTML = 'พิมพ์โจทย์ทางด้านซ้ายเพื่อดูตัวอย่างการแสดงผล...';
@@ -2500,6 +3240,42 @@
     if (!indSel.value) {
       alert('กรุณาเลือกตัวชี้วัด / ผลการเรียนรู้ก่อนบันทึกข้อสอบ');
       return;
+    }
+
+    const qType = document.getElementById('fQType').value;
+    const isTF = isTFType(qType);
+    const isMatch = isMatchType(qType);
+    const isOrder = isOrderType(qType);
+
+    // ตรวจสอบความครบถ้วนตามชนิดข้อสอบ
+    if (isMatch) {
+      const validLeft = FORM_MATCH_STATE.left.filter(x => String(x || '').trim());
+      const validRight = FORM_MATCH_STATE.right.filter(x => String(x || '').trim());
+      if (validLeft.length < 2 || validRight.length < 2) {
+        alert('ข้อสอบจับคู่ต้องมีรายการฝั่งซ้ายและฝั่งขวาอย่างน้อย 2 คู่');
+        return;
+      }
+      if (FORM_MATCH_STATE.left.some(x => !String(x || '').trim())) {
+        alert('มีช่องฝั่งซ้ายที่เว้นว่างอยู่ กรุณากรอกให้ครบหรือกดปุ่ม × ลบแถวที่ไม่ได้ใช้');
+        return;
+      }
+      for (let k = 0; k < FORM_MATCH_STATE.left.length; k++) {
+        const rIdx = THAI_RIGHT_LABELS.indexOf(FORM_MATCH_STATE.answers[k]);
+        if (rIdx < 0 || !String(FORM_MATCH_STATE.right[rIdx] || '').trim()) {
+          alert(`เฉลยของข้อฝั่งซ้ายลำดับที่ ${k + 1} ชี้ไปยังตัวเลือกฝั่งขวาที่ว่างอยู่ กรุณาตรวจสอบ`);
+          return;
+        }
+      }
+    } else if (isOrder) {
+      const validItems = FORM_ORDER_STATE.items.filter(x => String(x || '').trim());
+      if (validItems.length < 3) {
+        alert('ข้อสอบเรียงลำดับเหตุการณ์ควรมีอย่างน้อย 3 เหตุการณ์');
+        return;
+      }
+      if (FORM_ORDER_STATE.items.some(x => !String(x || '').trim())) {
+        alert('มีช่องเหตุการณ์ที่เว้นว่างอยู่ กรุณากรอกให้ครบหรือกดปุ่ม × ลบแถวที่ไม่ได้ใช้');
+        return;
+      }
     }
 
     const btn = document.getElementById('btnSave');
@@ -2518,6 +3294,68 @@
       const pValRaw = document.getElementById('fPVal').value.trim();
       const rValRaw = document.getElementById('fRVal').value.trim();
 
+      let questionText = document.getElementById('fQText').value.trim();
+      let cA = document.getElementById('fCA').value;
+      let cB = document.getElementById('fCB').value;
+      let cC = document.getElementById('fCC').value;
+      let cD = document.getElementById('fCD').value;
+      let cE = document.getElementById('fCE').value;
+      let correctAns = document.getElementById('fAnswer').value.trim();
+      let questionData = {};
+
+      if (isTF) {
+        cA = 'ถูก'; cB = 'ผิด'; cC = ''; cD = ''; cE = '';
+        correctAns = normalizeTFAnswer(correctAns);
+      } else if (isMatch) {
+        const leftClean = FORM_MATCH_STATE.left.map(x => String(x || '').trim());
+        const rightIndexMap = {};
+        const rightClean = [];
+        FORM_MATCH_STATE.right.forEach((txt, oldIdx) => {
+          const t = String(txt || '').trim();
+          if (t) {
+            rightIndexMap[oldIdx] = rightClean.length;
+            rightClean.push(t);
+          }
+        });
+        const ansClean = leftClean.map((_, lIdx) => {
+          const oldR = THAI_RIGHT_LABELS.indexOf(FORM_MATCH_STATE.answers[lIdx]);
+          const newR = rightIndexMap[oldR] ?? 0;
+          return THAI_RIGHT_LABELS[newR];
+        });
+        const instr = questionText || 'จงจับคู่ข้อความฝั่งซ้ายกับตัวเลือกฝั่งขวาให้สัมพันธ์กัน';
+        questionText = composeMatchingQuestionText(instr, leftClean);
+        cA = rightClean[0] || '';
+        cB = rightClean[1] || '';
+        cC = rightClean[2] || '';
+        cD = rightClean[3] || '';
+        cE = rightClean[4] || '';
+        correctAns = formatMatchingAnswerString(ansClean, rightClean.length);
+        questionData = {
+          instruction: instr,
+          match_left: leftClean,
+          match_right: rightClean,
+          match_answers: ansClean
+        };
+      } else if (isOrder) {
+        const itemsClean = FORM_ORDER_STATE.items.map(x => String(x || '').trim());
+        const orderClean = normalizeOrderSequence(FORM_ORDER_STATE.correctOrder, itemsClean.length);
+        const instr = questionText || 'จงเรียงลำดับเหตุการณ์หรือขั้นตอนต่อไปนี้ให้ถูกต้อง';
+        const dir = ((document.getElementById('fOrderDirection') || {}).value || 'จากก่อนไปหลัง (เก่า → ใหม่)').trim();
+        questionText = composeOrderingQuestionText(instr, dir, itemsClean);
+        cA = itemsClean[0] || '';
+        cB = itemsClean[1] || '';
+        cC = itemsClean[2] || '';
+        cD = itemsClean[3] || '';
+        cE = itemsClean[4] || '';
+        correctAns = formatOrderAnswerString(orderClean);
+        questionData = {
+          instruction: instr,
+          order_direction: dir,
+          order_items: itemsClean,
+          correct_order: orderClean
+        };
+      }
+
       const row = {
         question_id: qId,
         course_type: document.getElementById('fCourseType').value,
@@ -2525,22 +3363,23 @@
         standard_code: indSel.value,
         indicator_text: descText,
         bloom_level: document.getElementById('fBloom').value,
-        question_type: document.getElementById('fQType').value,
+        question_type: qType,
         difficulty_level: document.getElementById('fDifficulty').value,
-        question_text: document.getElementById('fQText').value,
+        question_text: questionText,
         question_img: document.getElementById('fQImgData').value.trim(),
-        choice_a: document.getElementById('fCA').value,
-        choice_a_img: document.getElementById('fCAImg').value.trim(),
-        choice_b: document.getElementById('fCB').value,
-        choice_b_img: document.getElementById('fCBImg').value.trim(),
-        choice_c: document.getElementById('fCC').value,
-        choice_c_img: document.getElementById('fCCImg').value.trim(),
-        choice_d: document.getElementById('fCD').value,
-        choice_d_img: document.getElementById('fCDImg').value.trim(),
-        choice_e: document.getElementById('fCE').value,
-        choice_e_img: document.getElementById('fCEImg').value.trim(),
-        correct_answer: document.getElementById('fAnswer').value.trim(),
+        choice_a: cA,
+        choice_a_img: isMcqType(qType) ? document.getElementById('fCAImg').value.trim() : '',
+        choice_b: cB,
+        choice_b_img: isMcqType(qType) ? document.getElementById('fCBImg').value.trim() : '',
+        choice_c: cC,
+        choice_c_img: isMcqType(qType) ? document.getElementById('fCCImg').value.trim() : '',
+        choice_d: cD,
+        choice_d_img: isMcqType(qType) ? document.getElementById('fCDImg').value.trim() : '',
+        choice_e: cE,
+        choice_e_img: isMcqType(qType) ? document.getElementById('fCEImg').value.trim() : '',
+        correct_answer: correctAns,
         solution_text: document.getElementById('fSolution').value,
+        question_data: questionData,
         p_value: pValRaw !== '' ? Number(pValRaw) : null,
         r_value: rValRaw !== '' ? Number(rValRaw) : null,
         status: 'Active',
@@ -2554,7 +3393,13 @@
       await loadData();
       switchToTab('#tab-bank');
     } catch (err) {
-      alert('บันทึกข้อสอบไม่สำเร็จ: ' + err.message);
+      const msg = String(err.message || err);
+      if (msg.includes('question_data') || msg.includes('questions_question_type_check')) {
+        alert('บันทึกข้อสอบไม่สำเร็จ เนื่องจากตาราง questions ใน Supabase ยังไม่ได้อัปเดตคอลัมน์ question_data (JSONB) หรือชนิดข้อสอบใหม่
+รายละเอียด: ' + msg);
+      } else {
+        alert('บันทึกข้อสอบไม่สำเร็จ: ' + msg);
+      }
     } finally {
       btn.disabled = false;
       btn.innerHTML = '<i class="bi bi-cloud-arrow-up me-1"></i> บันทึกข้อสอบลงฐานข้อมูล';
@@ -2642,11 +3487,49 @@
     container.innerHTML = list.map(q => {
       const inCart = EXAM_CART.includes(q.id);
       const dispAns = normalizeChoiceAnswer(q.answer, q.qType);
+      let stemHtml = `<div class="fw-semibold">${formatMathText(q.qText)}</div>`;
+      let bodyHtml = '';
+
+      if (isMcqType(q.qType)) {
+        bodyHtml = `<div class="row g-2 mb-2">
+          <div class="col-md-6"><div class="choice-pill"><strong>1.</strong> ${formatMathText(q.cA)} ${q.cAImg ? `<img src="${q.cAImg}" class="choice-img-thumb">` : ''}</div></div>
+          <div class="col-md-6"><div class="choice-pill"><strong>2.</strong> ${formatMathText(q.cB)} ${q.cBImg ? `<img src="${q.cBImg}" class="choice-img-thumb">` : ''}</div></div>
+          <div class="col-md-6"><div class="choice-pill"><strong>3.</strong> ${formatMathText(q.cC)} ${q.cCImg ? `<img src="${q.cCImg}" class="choice-img-thumb">` : ''}</div></div>
+          <div class="col-md-6"><div class="choice-pill"><strong>4.</strong> ${formatMathText(q.cD)} ${q.cDImg ? `<img src="${q.cDImg}" class="choice-img-thumb">` : ''}</div></div>
+          ${(q.qType === 'ปรนัย 5 ตัวเลือก' || q.cE || q.cEImg) ? `<div class="col-md-6"><div class="choice-pill"><strong>5.</strong> ${formatMathText(q.cE)} ${q.cEImg ? `<img src="${q.cEImg}" class="choice-img-thumb">` : ''}</div></div>` : ''}
+        </div>`;
+      } else if (isTFType(q.qType)) {
+        bodyHtml = `<div class="d-flex gap-2 mb-2">
+          <span class="choice-pill py-1 px-3 ${dispAns === 'ถูก' ? 'border-success bg-success bg-opacity-10 text-success fw-semibold' : ''}">✓ ถูก</span>
+          <span class="choice-pill py-1 px-3 ${dispAns === 'ผิด' ? 'border-danger bg-danger bg-opacity-10 text-danger fw-semibold' : ''}">✗ ผิด</span>
+        </div>`;
+      } else if (isMatchType(q.qType)) {
+        const md = getStructuredMatchData(q);
+        stemHtml = `<div class="fw-semibold">${formatMathText(md.instruction)}</div>`;
+        const maxR = Math.max(md.left.length, md.right.length);
+        let rows = '';
+        for (let i = 0; i < maxR; i++) {
+          rows += `<tr>
+            <td style="width:50%;">${md.left[i] ? `<strong>${i + 1}.</strong> ${formatMathText(md.left[i])}` : ''}</td>
+            <td style="width:50%;">${md.right[i] ? `<strong>${THAI_RIGHT_LABELS[i]}.</strong> ${formatMathText(md.right[i])}` : ''}</td>
+          </tr>`;
+        }
+        bodyHtml = `<div class="mb-2"><table class="q-match-preview-table"><thead><tr><th>ฝั่งซ้าย (${md.left.length} ข้อ)</th><th>ฝั่งขวา (${md.right.length} ตัวเลือก)</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+      } else if (isOrderType(q.qType)) {
+        const od = getStructuredOrderData(q);
+        stemHtml = `<div class="fw-semibold">${formatMathText(od.instruction)}</div>` +
+          (od.direction ? `<div class="small text-primary mt-1"><i class="bi bi-arrow-down-up me-1"></i>${formatMathText(od.direction)}</div>` : '');
+        bodyHtml = `<div class="row g-2 mb-2">` + od.items.map((txt, i) =>
+          `<div class="col-md-6"><div class="choice-pill"><strong>${THAI_RIGHT_LABELS[i]}.</strong> ${formatMathText(txt)}</div></div>`
+        ).join('') + `</div>`;
+      }
+
       return `
       <div class="question-item-card ${inCart ? 'in-cart' : ''}">
         <div class="d-flex justify-content-between align-items-start mb-2 flex-wrap gap-2">
           <div class="d-flex flex-wrap align-items-center gap-1">
             <span class="badge bg-dark">${q.id}</span>
+            ${getQTypeBadgeHtml(q.qType)}
             <span class="badge badge-indicator">${q.courseType} ${q.grade} · ${q.code}</span>
             <span class="badge badge-bloom">${q.bloom}</span>
             <span class="badge bg-light text-secondary border">${q.difficulty} ${q.pVal ? `(p=${q.pVal}, r=${q.rVal})` : ''}</span>
@@ -2661,17 +3544,10 @@
         </div>
         <div class="text-muted small mb-2"><i class="bi bi-bookmark-check text-primary me-1"></i>${formatMathText(q.indicatorText)}</div>
         <div class="q-stem-box mb-2">
-          <div class="fw-semibold">${formatMathText(q.qText)}</div>
+          ${stemHtml}
           ${q.qImg ? `<img src="${q.qImg}" class="q-img-thumb">` : ''}
         </div>
-        ${q.qType && q.qType.includes('ปรนัย') ? `
-        <div class="row g-2 mb-2">
-          <div class="col-md-6"><div class="choice-pill"><strong>1.</strong> ${formatMathText(q.cA)} ${q.cAImg ? `<img src="${q.cAImg}" class="choice-img-thumb">` : ''}</div></div>
-          <div class="col-md-6"><div class="choice-pill"><strong>2.</strong> ${formatMathText(q.cB)} ${q.cBImg ? `<img src="${q.cBImg}" class="choice-img-thumb">` : ''}</div></div>
-          <div class="col-md-6"><div class="choice-pill"><strong>3.</strong> ${formatMathText(q.cC)} ${q.cCImg ? `<img src="${q.cCImg}" class="choice-img-thumb">` : ''}</div></div>
-          <div class="col-md-6"><div class="choice-pill"><strong>4.</strong> ${formatMathText(q.cD)} ${q.cDImg ? `<img src="${q.cDImg}" class="choice-img-thumb">` : ''}</div></div>
-          ${(q.qType === 'ปรนัย 5 ตัวเลือก' || q.cE || q.cEImg) ? `<div class="col-md-6"><div class="choice-pill"><strong>5.</strong> ${formatMathText(q.cE)} ${q.cEImg ? `<img src="${q.cEImg}" class="choice-img-thumb">` : ''}</div></div>` : ''}
-        </div>` : ''}
+        ${bodyHtml}
         <details class="small">
           <summary class="fw-semibold text-success" style="cursor:pointer;">ดูเฉลยและคำอธิบาย (คำตอบ: ${formatMathText(dispAns)})</summary>
           <div class="p-2 px-3 mt-2 bg-success bg-opacity-10 rounded-3 border border-success border-opacity-25 text-dark">${formatMathText(q.solution || '-')}</div>
@@ -2698,12 +3574,39 @@
     }
     indSel.value = q.code;
     document.getElementById('fBloom').value = q.bloom;
-    document.getElementById('fQType').value = q.qType;
-    toggleChoicesSection();
+
+    const qtSel = document.getElementById('fQType');
+    if (q.qType && !Array.from(qtSel.options).some(o => o.value === q.qType)) {
+      const opt = document.createElement('option');
+      opt.value = q.qType; opt.textContent = q.qType;
+      qtSel.appendChild(opt);
+    }
+    qtSel.value = q.qType;
+
+    // เตรียมข้อมูลเฉพาะสำหรับ จับคู่ / เรียงลำดับ ก่อน toggleChoicesSection
+    if (isMatchType(q.qType)) {
+      const md = getStructuredMatchData(q);
+      FORM_MATCH_STATE = {
+        left: md.left.length >= 2 ? md.left : ['', ''],
+        right: md.right.length >= 2 ? md.right : ['', ''],
+        answers: md.answers.length >= 2 ? md.answers : ['ก', 'ข']
+      };
+      document.getElementById('fQText').value = md.instruction;
+    } else if (isOrderType(q.qType)) {
+      const od = getStructuredOrderData(q);
+      FORM_ORDER_STATE = {
+        items: od.items.length >= 3 ? od.items : ['', '', ''],
+        correctOrder: od.correctOrder
+      };
+      document.getElementById('fOrderDirection').value = od.direction;
+      document.getElementById('fQText').value = od.instruction;
+    } else {
+      document.getElementById('fQText').value = q.qText;
+    }
+
     document.getElementById('fDifficulty').value = q.difficulty;
     document.getElementById('fPVal').value = q.pVal;
     document.getElementById('fRVal').value = q.rVal;
-    document.getElementById('fQText').value = q.qText;
     document.getElementById('fQImgData').value = q.qImg;
     document.getElementById('fCA').value = q.cA; document.getElementById('fCAImg').value = q.cAImg;
     document.getElementById('fCB').value = q.cB; document.getElementById('fCBImg').value = q.cBImg;
@@ -2712,6 +3615,9 @@
     document.getElementById('fCE').value = q.cE; document.getElementById('fCEImg').value = q.cEImg;
     document.getElementById('fAnswer').value = normalizeChoiceAnswer(q.answer, q.qType);
     document.getElementById('fSolution').value = q.solution;
+
+    toggleChoicesSection();
+    if (isTFType(q.qType)) setTFAnswer(q.answer);
     document.getElementById('formTitle').innerHTML = `<i class="bi bi-pencil-square text-primary me-2"></i>แก้ไขข้อสอบ ${q.id}`;
     renderLivePreview();
     switchToTab('#tab-form');
@@ -2872,8 +3778,19 @@
     const grandTotal = selectedQs.length;
     const lotsCount = colTotals[0] + colTotals[1] + colTotals[2];
     const hotsCount = colTotals[3] + colTotals[4] + colTotals[5];
-    const mcqCount = selectedQs.filter(q => q.qType && q.qType.includes('ปรนัย')).length;
-    return { rows, colTotals, grandTotal, lotsCount, hotsCount, mcqCount, essayCount: grandTotal - mcqCount };
+    const mcqCount = selectedQs.filter(q => isMcqType(q.qType)).length;
+    const tfCount = selectedQs.filter(q => isTFType(q.qType)).length;
+    const matchCount = selectedQs.filter(q => isMatchType(q.qType)).length;
+    const orderCount = selectedQs.filter(q => isOrderType(q.qType)).length;
+    const essayCount = selectedQs.filter(q => isEssayType(q.qType)).length;
+    const typeSummaryParts = [];
+    if (mcqCount) typeSummaryParts.push(`ปรนัย ${mcqCount}`);
+    if (tfCount) typeSummaryParts.push(`ถูก-ผิด ${tfCount}`);
+    if (matchCount) typeSummaryParts.push(`จับคู่ ${matchCount}`);
+    if (orderCount) typeSummaryParts.push(`เรียงลำดับ ${orderCount}`);
+    if (essayCount) typeSummaryParts.push(`อัตนัย ${essayCount}`);
+    const typeSummaryText = typeSummaryParts.join(' | ') || '0 ข้อ';
+    return { rows, colTotals, grandTotal, lotsCount, hotsCount, mcqCount, tfCount, matchCount, orderCount, essayCount, typeSummaryText };
   }
 
   function renderExamSet() {
@@ -2902,7 +3819,7 @@
         <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
           <div class="section-heading mb-0"><i class="bi bi-clipboard-data text-primary"></i> ตารางวิเคราะห์ข้อสอบ (Test Blueprint)</div>
           <div class="d-flex flex-wrap gap-1">
-            <span class="badge bg-primary">รวม ${bp.grandTotal} ข้อ (ปรนัย ${bp.mcqCount} | อัตนัย ${bp.essayCount})</span>
+            <span class="badge bg-primary">รวม ${bp.grandTotal} ข้อ (${bp.typeSummaryText})</span>
             <span class="badge bg-secondary">LOTS (จำ-ประยุกต์): ${bp.lotsCount} ข้อ</span>
             <span class="badge bg-warning text-dark">HOTS (วิเคราะห์-สร้างสรรค์): ${bp.hotsCount} ข้อ</span>
           </div>
@@ -2942,6 +3859,7 @@
       <div class="border rounded-3 p-2 px-3 mb-2 bg-light bg-opacity-50 d-flex justify-content-between align-items-start gap-2">
         <div>
           <span class="badge bg-primary me-1">ข้อที่ ${i + 1}</span>
+          ${getQTypeBadgeHtml(q.qType)}
           <span class="badge badge-indicator">${q.code}</span>
           <span class="badge badge-bloom">${q.bloom}</span>
           <span class="badge bg-white text-dark border">เฉลย: ${formatMathText(normalizeChoiceAnswer(q.answer, q.qType))}</span>
@@ -3097,7 +4015,7 @@
       <table class="bp-table"><thead><tr><th rowspan="2">ที่</th><th rowspan="2">ตัวชี้วัด / ผลการเรียนรู้</th><th colspan="6">ระดับพฤติกรรม Bloom</th><th rowspan="2">รวม</th><th rowspan="2">ข้อที่</th></tr>
       <tr><th>จำ</th><th>เข้าใจ</th><th>ประยุกต์</th><th>วิเคราะห์</th><th>ประเมิน</th><th>สร้างสรรค์</th></tr></thead>
       <tbody>${rowsHtml}</tbody><tfoot><tr><td colspan="2" style="text-align:right;font-weight:bold;">รวมทั้งสิ้น</td>${bp.colTotals.map(c=>`<td><b>${c||'-'}</b></td>`).join('')}<td><b>${bp.grandTotal}</b></td><td>-</td></tr></tfoot></table>
-      <div style="margin-top:8px;"><strong>สรุป:</strong> ปรนัย ${bp.mcqCount} ข้อ | อัตนัย ${bp.essayCount} ข้อ &nbsp;&nbsp; <strong>การคิด:</strong> LOTS ${bp.lotsCount} ข้อ | HOTS ${bp.hotsCount} ข้อ</div>
+      <div style="margin-top:8px;"><strong>สรุปรูปแบบข้อสอบ:</strong> ${bp.typeSummaryText} (รวม ${bp.grandTotal} ข้อ) &nbsp;&nbsp; <strong>การคิด:</strong> LOTS ${bp.lotsCount} ข้อ | HOTS ${bp.hotsCount} ข้อ</div>
       ${signHtml}</div></body></html>`);
     printWin.document.close();
   }
@@ -3114,8 +4032,10 @@
     if (!printWin) return alert('กรุณาอนุญาต Pop-up');
 
     const questionsHtml = selectedQs.map((q, idx) => {
+      let stemTextHtml = formatMathText(q.qText);
       let choicesHtml = '';
-      if (q.qType && q.qType.includes('ปรนัย')) {
+
+      if (isMcqType(q.qType)) {
         const opts = [
           { label: '1.', text: q.cA, img: q.cAImg }, { label: '2.', text: q.cB, img: q.cBImg },
           { label: '3.', text: q.cC, img: q.cCImg }, { label: '4.', text: q.cD, img: q.cDImg }
@@ -3124,13 +4044,33 @@
         choicesHtml = '<div class="choices-grid">' + opts.map(o =>
           `<div class="choice-item"><strong>${o.label}</strong> ${formatMathText(o.text)}${o.img ? `<div><img src="${o.img}" class="choice-img"></div>` : ''}</div>`
         ).join('') + '</div>';
+      } else if (isTFType(q.qType)) {
+        choicesHtml = `<div style="padding-left:18px;margin-top:4px;">&#9744; ถูก &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; &#9744; ผิด</div>`;
+      } else if (isMatchType(q.qType)) {
+        const md = getStructuredMatchData(q);
+        stemTextHtml = formatMathText(md.instruction);
+        const maxR = Math.max(md.left.length, md.right.length);
+        let rows = '';
+        for (let i = 0; i < maxR; i++) {
+          rows += `<tr>
+            <td style="width:50%;">${md.left[i] ? `......... <strong>${i + 1}.</strong> ${formatMathText(md.left[i])}` : ''}</td>
+            <td style="width:50%;">${md.right[i] ? `<strong>${THAI_RIGHT_LABELS[i]}.</strong> ${formatMathText(md.right[i])}` : ''}</td>
+          </tr>`;
+        }
+        choicesHtml = `<table class="match-print-table"><thead><tr><th>คำถาม (เติมอักษร ก–${THAI_RIGHT_LABELS[Math.max(0, md.right.length - 1)]})</th><th>ตัวเลือกคำตอบ</th></tr></thead><tbody>${rows}</tbody></table>`;
+      } else if (isOrderType(q.qType)) {
+        const od = getStructuredOrderData(q);
+        stemTextHtml = formatMathText(od.instruction) + (od.direction ? ` <em>(${formatMathText(od.direction)})</em>` : '');
+        choicesHtml = '<div style="padding-left:18px;margin-top:3px;">' +
+          od.items.map((txt, i) => `<div><strong>${THAI_RIGHT_LABELS[i]}.</strong> ${formatMathText(txt)}</div>`).join('') +
+          `<div style="margin-top:6px;"><strong>ลำดับที่ถูกต้อง:</strong> ${od.items.map(() => '.........').join(' &rarr; ')}</div></div>`;
       } else {
         choicesHtml = '<div class="essay-lines"><div></div><div></div><div></div></div>';
       }
 
       const dispAns = normalizeChoiceAnswer(q.answer, q.qType);
       const keyHtml = withKey ? `<div class="answer-key-box"><div><strong>เฉลย:</strong> ${formatMathText(dispAns)}</div><div><strong>คำอธิบาย:</strong> ${formatMathText(q.solution || '-')}</div></div>` : '';
-      return `<div class="question-block"><div><strong>${idx + 1}.</strong> ${formatMathText(q.qText)} ${withKey ? `<span style="font-size:12pt;color:#475569">[${q.code} | ${q.bloom}]</span>` : ''}</div>
+      return `<div class="question-block"><div><strong>${idx + 1}.</strong> ${stemTextHtml} ${withKey ? `<span style="font-size:12pt;color:#475569">[${q.qType} | ${q.code} | ${q.bloom}]</span>` : ''}</div>
         ${q.qImg ? `<div style="margin:4px 0 4px 18px"><img src="${q.qImg}" style="max-height:160px;max-width:100%"></div>` : ''}${choicesHtml}${keyHtml}</div>`;
     }).join('');
 
@@ -3156,6 +4096,9 @@
         .choices-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 3px 18px; padding-left: 18px; margin-top: 2px; }
         .choice-img { max-height: 95px; max-width: 100%; }
         .essay-lines div { border-bottom: 1px dotted #475569; height: 22px; margin-left: 18px; }
+        .match-print-table { width: calc(100% - 18px); margin: 5px 0 4px 18px; border-collapse: collapse; font-size: 13.5pt; }
+        .match-print-table th, .match-print-table td { border: 1px solid #334155; padding: 3px 7px; text-align: left; vertical-align: top; }
+        .match-print-table thead th { background: #f1f5f9; text-align: center; }
         .answer-key-box { margin-top: 5px; margin-left: 18px; padding: 5px 10px; border: 1px solid #000; border-radius: 4px; background: #f8fafc; }
         @media print { body { background: #fff; } .no-print { display: none !important; } .paper { margin: 0; padding: 0; box-shadow: none; } }
       </style>
@@ -3212,13 +4155,51 @@
       children.push(new D.Table({ rows, width: { size: 100, type: D.WidthType.PERCENTAGE } }));
     } else {
       const withKey = kind === 'key';
+      const wCell = (t, bold = false) => new D.TableCell({
+        width: { size: 50, type: D.WidthType.PERCENTAGE },
+        children: [new D.Paragraph({ children: [new D.TextRun({ text: String(t || ''), font: FONT, size: 30, bold })] })]
+      });
+
       qs.forEach((q, idx) => {
-        children.push(P(`${idx + 1}. ${q.qText}${withKey ? ` [${q.code} | ${q.bloom}]` : ''}`, { bold: true, after: 40 }));
-        if (q.qType && q.qType.includes('ปรนัย')) {
+        const tag = withKey ? ` [${q.qType} | ${q.code} | ${q.bloom}]` : '';
+        if (isMcqType(q.qType)) {
+          children.push(P(`${idx + 1}. ${q.qText}${tag}`, { bold: true, after: 40 }));
           [q.cA, q.cB, q.cC, q.cD, q.cE].forEach((c, ci) => {
             if (c) children.push(P(`      ${ci + 1}. ${c}`, { after: 20 }));
           });
+        } else if (isTFType(q.qType)) {
+          children.push(P(`${idx + 1}. ${q.qText}${tag}`, { bold: true, after: 30 }));
+          children.push(P(`      [  ] ถูก          [  ] ผิด`, { after: 50 }));
+        } else if (isMatchType(q.qType)) {
+          const md = getStructuredMatchData(q);
+          children.push(P(`${idx + 1}. ${md.instruction}${tag}`, { bold: true, after: 40 }));
+          const maxR = Math.max(md.left.length, md.right.length);
+          const mRows = [
+            new D.TableRow({ children: [wCell('คำถามฝั่งซ้าย (เติมอักษร)', true), wCell('ตัวเลือกฝั่งขวา', true)] })
+          ];
+          for (let i = 0; i < maxR; i++) {
+            mRows.push(new D.TableRow({
+              children: [
+                wCell(md.left[i] ? `........ ${i + 1}. ${md.left[i]}` : ''),
+                wCell(md.right[i] ? `${THAI_RIGHT_LABELS[i]}. ${md.right[i]}` : '')
+              ]
+            }));
+          }
+          children.push(new D.Table({ rows: mRows, width: { size: 100, type: D.WidthType.PERCENTAGE } }));
+          children.push(P('', { after: 40 }));
+        } else if (isOrderType(q.qType)) {
+          const od = getStructuredOrderData(q);
+          children.push(P(`${idx + 1}. ${od.instruction}${od.direction ? ` (${od.direction})` : ''}${tag}`, { bold: true, after: 30 }));
+          od.items.forEach((it, i) => {
+            children.push(P(`      ${THAI_RIGHT_LABELS[i]}. ${it}`, { after: 20 }));
+          });
+          children.push(P(`      ลำดับที่ถูกต้อง: ${od.items.map(() => '........').join(' → ')}`, { after: 50 }));
+        } else {
+          children.push(P(`${idx + 1}. ${q.qText}${tag}`, { bold: true, after: 40 }));
+          children.push(P('      ........................................................................................................................', { after: 30 }));
+          children.push(P('      ........................................................................................................................', { after: 50 }));
         }
+
         if (withKey) {
           children.push(P(`      เฉลย: ${normalizeChoiceAnswer(q.answer, q.qType)} | คำอธิบาย: ${q.solution || '-'}`, { bold: true, after: 100 }));
         }
@@ -3416,20 +4397,31 @@
   }
 
   function oeCartQuestions() {
-    return EXAM_CART.map(id => QUESTIONS.find(q => q.id === id)).filter(q => q && !/อัตนัย/.test(q.qType || ''));
+    return EXAM_CART.map(id => QUESTIONS.find(q => q.id === id)).filter(q => q && isAutoGradableType(q.qType));
   }
 
   function oeRenderCartInfo() {
-    const all = EXAM_CART.length, ok = oeCartQuestions().length;
+    const all = EXAM_CART.length, qs = oeCartQuestions(), ok = qs.length;
+    const cMcq = qs.filter(q => isMcqType(q.qType)).length;
+    const cTf = qs.filter(q => isTFType(q.qType)).length;
+    const cMatch = qs.filter(q => isMatchType(q.qType)).length;
+    const cOrder = qs.filter(q => isOrderType(q.qType)).length;
+    const breakdown = [
+      cMcq ? `ปรนัย ${cMcq}` : '',
+      cTf ? `ถูก-ผิด ${cTf}` : '',
+      cMatch ? `จับคู่ ${cMatch}` : '',
+      cOrder ? `เรียงลำดับ ${cOrder}` : ''
+    ].filter(Boolean).join(', ');
+
     document.getElementById('oeCartInfo').innerHTML =
-      `<i class="bi bi-info-circle text-primary me-1"></i> ข้อสอบในตะกร้า <b>${all}</b> ข้อ (เป็นปรนัยตรวจอัตโนมัติ <b>${ok}</b> ข้อ)` +
+      `<i class="bi bi-info-circle text-primary me-1"></i> ข้อสอบในตะกร้า <b>${all}</b> ข้อ (ตรวจอัตโนมัติได้ <b>${ok}</b> ข้อ${breakdown ? ` — ${breakdown}` : ''})` +
       (all > ok ? ' <span class="text-danger">(ข้อสอบอัตนัยจะไม่ถูกนำเข้าสอบออนไลน์)</span>' : '') +
       (!all ? '<br><span class="text-muted">กรุณาเลือกข้อสอบจากแท็บ "คลังข้อสอบ" ก่อนสร้างรอบสอบ</span>' : '');
   }
 
   async function oeCreateSession() {
     const qs = oeCartQuestions();
-    if (!qs.length) return alert('ไม่มีข้อสอบปรนัยในตะกร้า');
+    if (!qs.length) return alert('ไม่มีข้อสอบที่ตรวจอัตโนมัติได้ในตะกร้า (ปรนัย / ถูก-ผิด / จับคู่ / เรียงลำดับ)');
     const v = id => document.getElementById(id).value.trim(), c = id => document.getElementById(id).checked;
     const g = v('oeGrade');
     const title = v('oeTitle');
@@ -4082,6 +5074,26 @@
       const ansObj = sub.answers || sub.student_answers || sub.responses || {};
       const given = ansObj[qid];
       if (given == null || !qObj) return false;
+      if (isMatchType(qObj.qType)) {
+        const md = getStructuredMatchData(qObj);
+        const expected = formatMatchingAnswerString(md.answers, md.right.length);
+        let givenStr = '';
+        if (typeof given === 'string') {
+          givenStr = given.trim();
+        } else if (Array.isArray(given)) {
+          givenStr = formatMatchingAnswerString(given, md.right.length);
+        } else if (typeof given === 'object') {
+          const arr = md.left.map((_, i) => given[i] ?? given[String(i + 1)] ?? '');
+          givenStr = formatMatchingAnswerString(arr, md.right.length);
+        }
+        return expected !== '' && givenStr.replace(/\s+/g, '') === expected.replace(/\s+/g, '');
+      }
+      if (isOrderType(qObj.qType)) {
+        const od = getStructuredOrderData(qObj);
+        const expected = formatOrderAnswerString(od.correctOrder);
+        const givenNorm = formatOrderAnswerString(normalizeOrderSequence(given, od.items.length));
+        return expected !== '' && givenNorm === expected;
+      }
       const normA = String(normalizeChoiceAnswer(given, qObj.qType)).trim();
       const normB = String(normalizeChoiceAnswer(qObj.answer, qObj.qType)).trim();
       return normA !== '' && normA === normB;
