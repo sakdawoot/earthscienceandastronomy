@@ -1,0 +1,2200 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ระบบดูคะแนนรายบุคคลและตรวจสอบการทุจริต | Student Score & Anti-Cheat Report</title>
+  <!-- Google Fonts: Sarabun & Prompt -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700&family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- ExcelJS (for rich styled .xlsx export) -->
+  <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
+  <!-- SheetJS (for importing .xlsx/.csv and fallback export) -->
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+  <!-- Supabase SDK & Shared Project Config -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="config.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Sarabun', 'system-ui', 'sans-serif'],
+            display: ['Prompt', 'Sarabun', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+              900: '#312e81',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      font-family: 'Sarabun', sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    h1, h2, h3, .font-display {
+      font-family: 'Prompt', 'Sarabun', sans-serif;
+    }
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #f1f5f9; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+    /* Print styling */
+    @media print {
+      body { background: #ffffff !important; }
+      .no-print { display: none !important; }
+      .print-only-flex { display: flex !important; }
+      .print-full { width: 100% !important; max-width: 100% !important; margin: 0 !important; padding: 0 !important; }
+      .card-shadow { box-shadow: none !important; border: 1px solid #cbd5e1 !important; break-inside: avoid; }
+      .print-break-before { page-break-before: always; }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Navigation Bar -->
+  <header class="no-print bg-white border-b border-slate-200 sticky top-0 z-30">
+    <div class="max-w-[1600px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <!-- โลโก้โรงเรียนจาก Supabase (app_settings.logo_url) -->
+        <img id="navSchoolLogo" src="" alt="โลโก้โรงเรียน" onerror="fallbackSchoolLogoUI()"
+          class="hidden w-10 h-10 rounded-xl bg-white p-1 object-contain border border-slate-200 shadow-sm shrink-0" />
+        <div id="navDefaultIcon" class="w-10 h-10 rounded-xl bg-brand-600 text-white flex items-center justify-center shadow-sm shrink-0">
+          <i data-lucide="file-spreadsheet" class="w-5 h-5"></i>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-base sm:text-lg font-bold text-slate-900 truncate leading-tight">
+            รายงานผลสอบและตรวจสอบการทุจริตรายบุคคล
+          </h1>
+          <p id="navSchoolSubtitle" class="text-xs text-slate-500 truncate">
+            ตรวจสอบคะแนนรายข้อ ประวัติทุจริตรายบุคคล
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <span id="dataSourceBadge" class="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-amber-50 text-amber-700 border border-amber-200">
+          <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+          กำลังเชื่อมต่อ Supabase...
+        </span>
+        <button onclick="loadFromSupabase(true)" title="รีเฟรชข้อมูลล่าสุดจาก Supabase"
+          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 transition">
+          <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+          <span class="hidden sm:inline">รีเฟรช Supabase</span>
+        </button>
+        <button onclick="openConnectModal()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 transition">
+          <i data-lucide="database" class="w-4 h-4"></i>
+          <span class="hidden sm:inline">เชื่อมต่อ/นำเข้าข้อมูล</span>
+        </button>
+
+<a href="admin.html" id="btnBackAdminTop" title="กลับไปยังหน้าหลักระบบคลังข้อสอบ Admin"
+          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium text-brand-700 bg-brand-50 hover:bg-brand-100 border border-brand-200 transition">
+          <i data-lucide="arrow-left" class="w-4 h-4"></i>
+          <span class="hidden sm:inline">คลังข้อสอบหลัก</span>
+        </a>
+
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <div class="flex-1 max-w-[1600px] w-full mx-auto px-4 sm:px-6 py-5 grid grid-cols-1 lg:grid-cols-12 gap-5 print-full">
+
+    <!-- Left Sidebar: Student List -->
+    <aside class="no-print lg:col-span-4 xl:col-span-3 flex flex-col bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden lg:h-[calc(100vh-6.5rem)] lg:sticky lg:top-20">
+      <div class="p-4 border-b border-slate-100 space-y-3 bg-slate-50/70">
+        <div class="flex items-center justify-between">
+          <h2 class="font-display font-semibold text-slate-800 flex items-center gap-2">
+            <i data-lucide="users" class="w-4 h-4 text-brand-600"></i>
+            รายชื่อนักเรียน
+          </h2>
+          <span id="studentCountBadge" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-slate-200 text-slate-700">0 คน</span>
+        </div>
+
+        <!-- Exam Session Filter (Supabase) -->
+        <select id="sessionFilter" onchange="onSessionFilterChange()"
+          class="w-full text-xs px-2.5 py-2 bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500/30">
+          <option value="ALL">ทุกรอบการสอบ</option>
+        </select>
+
+        <!-- Search input -->
+        <div class="relative">
+          <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+          <input id="searchInput" type="text" placeholder="ค้นหาชื่อ, รหัส, ห้องเรียน..."
+            oninput="renderStudentList()"
+            class="w-full pl-9 pr-3 py-2 text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500" />
+        </div>
+
+        <!-- Filters -->
+        <div class="grid grid-cols-2 gap-2">
+          <select id="classFilter" onchange="renderStudentList()"
+            class="text-xs px-2.5 py-2 bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500/30">
+            <option value="ALL">ทุกห้องเรียน</option>
+          </select>
+          <select id="riskFilter" onchange="renderStudentList()"
+            class="text-xs px-2.5 py-2 bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500/30">
+            <option value="ALL">ทุกสถานะทุจริต</option>
+            <option value="HIGH">ความเสี่ยงสูง</option>
+            <option value="MEDIUM">เฝ้าระวัง</option>
+            <option value="CLEAN">ปกติ (ไม่พบเหตุ)</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Student Cards Container -->
+      <div id="studentListContainer" class="flex-1 overflow-y-auto divide-y divide-slate-100">
+        <!-- Rendered dynamically -->
+      </div>
+    </aside>
+
+    <!-- Right Main Panel: Individual Detail -->
+    <main class="lg:col-span-8 xl:col-span-9 space-y-5 print-full">
+
+      <!-- Empty State -->
+      <div id="emptyState" class="hidden bg-white rounded-2xl border border-slate-200 p-12 text-center">
+        <div class="w-16 h-16 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-4">
+          <i data-lucide="user-search" class="w-8 h-8"></i>
+        </div>
+        <h3 id="emptyStateTitle" class="text-lg font-semibold text-slate-800">เลือกนักเรียนเพื่อดูข้อมูลโดยละเอียด</h3>
+        <p id="emptyStateDesc" class="text-sm text-slate-500 mt-1">คลิกที่รายชื่อนักเรียนทางด้านซ้าย หรือเชื่อมต่อฐานข้อมูล Supabase เพื่อโหลดผลสอบล่าสุด</p>
+      </div>
+
+      <!-- Detail Container -->
+      <div id="detailContent" class="space-y-5">
+
+        <!-- Print-Only Official School Header (แสดงเฉพาะตอนสั่งพิมพ์ / PDF) -->
+        <div id="printSchoolHeader" class="hidden print-only-flex items-center gap-4 pb-4 mb-2 border-b-2 border-slate-300">
+          <img id="printSchoolLogo" src="" alt="โลโก้โรงเรียน" onerror="this.classList.add('hidden')"
+            class="hidden h-16 w-auto max-w-[80px] object-contain shrink-0" />
+          <div class="min-w-0">
+            <p id="printSchoolName" class="font-display font-bold text-lg text-slate-900 leading-snug">
+              รายงานผลสอบและตรวจสอบการทุจริตรายบุคคล
+            </p>
+            <p class="text-sm text-slate-600">
+              รายงานสรุปผลคะแนนรายข้อและประวัติการตรวจสอบพฤติกรรมระหว่างสอบ
+            </p>
+          </div>
+        </div>
+
+        <!-- Student Profile & Export Header Card -->
+        <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 card-shadow">
+          <div class="flex flex-col md:flex-row md:items-start justify-between gap-4">
+            <div class="flex items-start gap-4">
+              <div id="studentAvatar" class="w-14 h-14 rounded-2xl bg-gradient-to-br from-brand-500 to-brand-700 text-white font-display font-bold text-xl flex items-center justify-center shadow-sm shrink-0">
+                น
+              </div>
+              <div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <h2 id="stName" class="text-xl sm:text-2xl font-bold text-slate-900">-</h2>
+                  <span id="stRiskBadge" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold">
+                    -
+                  </span>
+                </div>
+                <div class="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-slate-600">
+                  <span class="inline-flex items-center gap-1">
+                    <i data-lucide="id-card" class="w-4 h-4 text-slate-400"></i>
+                    รหัส: <strong id="stId" class="text-slate-800">-</strong>
+                  </span>
+                  <span class="inline-flex items-center gap-1">
+                    <i data-lucide="school" class="w-4 h-4 text-slate-400"></i>
+                    ห้อง: <strong id="stClass" class="text-slate-800">-</strong>
+                  </span>
+                  <span class="inline-flex items-center gap-1">
+                    <i data-lucide="hash" class="w-4 h-4 text-slate-400"></i>
+                    เลขที่: <strong id="stNo" class="text-slate-800">-</strong>
+                  </span>
+                </div>
+                <div class="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500">
+                  <span class="inline-flex items-center gap-1">
+                    <i data-lucide="book-open" class="w-3.5 h-3.5"></i>
+                    ชุดข้อสอบ: <span id="stExamTitle" class="text-slate-700 font-medium">-</span>
+                  </span>
+                  <span class="inline-flex items-center gap-1">
+                    <i data-lucide="clock" class="w-3.5 h-3.5"></i>
+                    ส่งข้อสอบ: <span id="stSubmittedAt" class="text-slate-700 font-medium">-</span>
+                  </span>
+                  <span class="inline-flex items-center gap-1">
+                    <i data-lucide="timer" class="w-3.5 h-3.5"></i>
+                    เวลาที่ใช้: <span id="stDuration" class="text-slate-700 font-medium">-</span>
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="no-print flex flex-wrap items-center gap-2 shrink-0">
+              <button onclick="exportIndividualExcel()"
+                class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] shadow-sm transition">
+                <i data-lucide="file-down" class="w-4 h-4"></i>
+                ส่งออก Excel รายบุคคล (.xlsx)
+              </button>
+              </div>
+          </div>
+
+          <!-- KPI Summary Grid -->
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mt-6 pt-5 border-t border-slate-100">
+            <!-- Score -->
+            <div class="rounded-xl p-4 bg-brand-50/60 border border-brand-100">
+              <div class="flex items-center justify-between text-xs font-medium text-brand-700">
+                <span>คะแนนรวม</span>
+                <i data-lucide="award" class="w-4 h-4"></i>
+              </div>
+              <div class="mt-2 flex items-baseline gap-1.5">
+                <span id="kpiScore" class="text-2xl sm:text-3xl font-display font-bold text-brand-900">0</span>
+                <span id="kpiMaxScore" class="text-sm text-brand-700/80">/ 0</span>
+              </div>
+              <div class="mt-2 flex items-center justify-between text-xs">
+                <span id="kpiPercent" class="font-semibold text-brand-700">0%</span>
+                <span id="kpiPassStatus" class="px-2 py-0.5 rounded-full font-semibold">-</span>
+              </div>
+            </div>
+
+            <!-- Correct -->
+            <div class="rounded-xl p-4 bg-emerald-50/60 border border-emerald-100">
+              <div class="flex items-center justify-between text-xs font-medium text-emerald-700">
+                <span>ตอบถูก</span>
+                <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+              </div>
+              <div class="mt-2 flex items-baseline gap-1.5">
+                <span id="kpiCorrect" class="text-2xl sm:text-3xl font-display font-bold text-emerald-900">0</span>
+                <span class="text-sm text-emerald-700/80">ข้อ</span>
+              </div>
+              <div class="mt-2 w-full bg-emerald-200/60 h-1.5 rounded-full overflow-hidden">
+                <div id="kpiCorrectBar" class="bg-emerald-500 h-full rounded-full" style="width: 0%"></div>
+              </div>
+            </div>
+
+            <!-- Wrong / Unanswered -->
+            <div class="rounded-xl p-4 bg-rose-50/60 border border-rose-100">
+              <div class="flex items-center justify-between text-xs font-medium text-rose-700">
+                <span>ตอบผิด / ไม่ตอบ</span>
+                <i data-lucide="x-circle" class="w-4 h-4"></i>
+              </div>
+              <div class="mt-2 flex items-baseline gap-1.5">
+                <span id="kpiWrong" class="text-2xl sm:text-3xl font-display font-bold text-rose-900">0</span>
+                <span id="kpiBlank" class="text-xs text-rose-700/80">(ไม่ตอบ 0)</span>
+              </div>
+              <div class="mt-2 text-xs text-rose-700">
+                รวม <span id="kpiTotalQuestions" class="font-semibold">0</span> ข้อสอบ
+              </div>
+            </div>
+
+            <!-- Cheat Events -->
+            <div id="kpiCheatCard" class="rounded-xl p-4 bg-slate-50 border border-slate-200">
+              <div class="flex items-center justify-between text-xs font-medium text-slate-700">
+                <span>เหตุการณ์ทุจริต</span>
+                <i data-lucide="shield-alert" class="w-4 h-4"></i>
+              </div>
+              <div class="mt-2 flex items-baseline gap-1.5">
+                <span id="kpiCheatCount" class="text-2xl sm:text-3xl font-display font-bold text-slate-900">0</span>
+                <span class="text-sm text-slate-600">ครั้ง</span>
+              </div>
+              <div id="kpiCheatNote" class="mt-2 text-xs text-slate-600 truncate">
+                ไม่พบพฤติกรรมผิดปกติ
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Section 1: Anti-Cheating / Proctoring Details -->
+        <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden card-shadow">
+          <div class="px-5 sm:px-6 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3 bg-slate-50/60">
+            <div class="flex items-center gap-2.5">
+              <div class="w-8 h-8 rounded-lg bg-rose-100 text-rose-600 flex items-center justify-center">
+                <i data-lucide="shield-alert" class="w-4 h-4"></i>
+              </div>
+              <div>
+                <h3 class="font-display font-semibold text-slate-900 text-base">ข้อมูลการทุจริตและพฤติกรรมระหว่างสอบ</h3>
+                <p class="text-xs text-slate-500">สรุปประเภทพฤติกรรมผิดปกติและไทม์ไลน์เหตุการณ์ทั้งหมดของนักเรียน</p>
+              </div>
+            </div>
+            <div id="cheatSummaryPills" class="flex flex-wrap gap-1.5">
+              <!-- Populated dynamically -->
+            </div>
+          </div>
+
+          <div class="p-5 sm:p-6">
+            <!-- If no cheating events -->
+            <div id="noCheatBox" class="hidden flex items-center gap-3 p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800">
+              <i data-lucide="shield-check" class="w-6 h-6 text-emerald-600 shrink-0"></i>
+              <div>
+                <p class="font-semibold text-sm">ไม่พบประวัติการทุจริตหรือพฤติกรรมน่าสงสัย</p>
+                <p class="text-xs text-emerald-700 mt-0.5">นักเรียนทำข้อสอบจนเสร็จสมบูรณ์โดยไม่มีการสลับหน้าจอ ออกจากโหมดเต็มหน้าจอ หรือคัดลอกข้อความ</p>
+              </div>
+            </div>
+
+            <!-- Cheating Events Table -->
+            <div id="cheatTableWrap" class="overflow-x-auto">
+              <table class="w-full text-sm text-left border-collapse">
+                <thead>
+                  <tr class="border-b border-slate-200 text-xs uppercase text-slate-500 bg-slate-50">
+                    <th class="py-2.5 px-3 font-semibold w-12 text-center">#</th>
+                    <th class="py-2.5 px-3 font-semibold w-40">วัน-เวลาที่เกิดเหตุ</th>
+                    <th class="py-2.5 px-3 font-semibold w-44">ประเภทพฤติกรรม</th>
+                    <th class="py-2.5 px-3 font-semibold w-28 text-center">ข้อที่กำลังทำ</th>
+                    <th class="py-2.5 px-3 font-semibold">รายละเอียดเพิ่มเติม</th>
+                    <th class="py-2.5 px-3 font-semibold w-28 text-center">ระดับความเสี่ยง</th>
+                  </tr>
+                </thead>
+                <tbody id="cheatLogBody" class="divide-y divide-slate-100">
+                  <!-- Populated dynamically -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- Section 2: Detailed Item-by-Item Answers -->
+        <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden card-shadow print-break-before">
+          <div class="px-5 sm:px-6 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3 bg-slate-50/60">
+            <div class="flex items-center gap-2.5">
+              <div class="w-8 h-8 rounded-lg bg-brand-100 text-brand-600 flex items-center justify-center">
+                <i data-lucide="list-checks" class="w-4 h-4"></i>
+              </div>
+              <div>
+                <h3 class="font-display font-semibold text-slate-900 text-base">รายละเอียดคำตอบรายข้อ</h3>
+                <p class="text-xs text-slate-500">ตรวจสอบคำตอบที่นักเรียนเลือกเปรียบเทียบกับเฉลยและคะแนนในแต่ละข้อ</p>
+              </div>
+            </div>
+
+            <!-- Answer Status Filter -->
+            <div class="no-print inline-flex bg-slate-200/70 p-1 rounded-xl text-xs font-medium">
+              <button onclick="setAnswerFilter('ALL')" data-ans-filter="ALL" class="ans-filter-btn px-3 py-1.5 rounded-lg bg-white text-slate-900 shadow-sm">ทั้งหมด</button>
+              <button onclick="setAnswerFilter('CORRECT')" data-ans-filter="CORRECT" class="ans-filter-btn px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900">ตอบถูก</button>
+              <button onclick="setAnswerFilter('WRONG')" data-ans-filter="WRONG" class="ans-filter-btn px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900">ตอบผิด</button>
+              <button onclick="setAnswerFilter('BLANK')" data-ans-filter="BLANK" class="ans-filter-btn px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900">ไม่ตอบ</button>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left border-collapse">
+              <thead>
+                <tr class="border-b border-slate-200 text-xs uppercase text-slate-500 bg-slate-50">
+                  <th class="py-3 px-3 font-semibold w-14 text-center">ข้อที่</th>
+                  <th class="py-3 px-3 font-semibold min-w-[240px]">โจทย์ / หัวข้อคำถาม</th>
+                  <th class="py-3 px-3 font-semibold min-w-[170px]">คำตอบของนักเรียน</th>
+                  <th class="py-3 px-3 font-semibold min-w-[170px]">เฉลยที่ถูกต้อง</th>
+                  <th class="py-3 px-3 font-semibold w-24 text-center">ผลตรวจ</th>
+                  <th class="py-3 px-3 font-semibold w-20 text-center">คะแนน</th>
+                  <th class="py-3 px-3 font-semibold w-24 text-center">เวลาที่ใช้</th>
+                </tr>
+              </thead>
+              <tbody id="answersTableBody" class="divide-y divide-slate-100">
+                <!-- Populated dynamically -->
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- MODAL 1: Data Connection & Import -->
+  <div id="connectModal" class="no-print fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
+        <div>
+          <h3 class="font-display font-bold text-lg text-slate-900">เชื่อมต่อ / นำเข้าข้อมูลผลสอบและทุจริต</h3>
+          <p class="text-xs text-slate-500">ดึงข้อมูลโดยตรงจากฐานข้อมูล Supabase หรือนำเข้าจากไฟล์ภายนอก</p>
+        </div>
+        <button onclick="closeConnectModal()" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-600">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- Modal Tabs -->
+      <div class="px-6 pt-3 border-b border-slate-200 flex flex-wrap gap-4 text-sm font-medium">
+        <button onclick="switchConnectTab('supabase')" id="tab-supabase" class="connect-tab pb-2.5 border-b-2 border-brand-600 text-brand-700">1. Supabase (ฐานข้อมูลหลัก)</button>
+        <button onclick="switchConnectTab('file')" id="tab-file" class="connect-tab pb-2.5 border-b-2 border-transparent text-slate-500 hover:text-slate-800">2. นำเข้าไฟล์</button>
+        <button onclick="switchConnectTab('api')" id="tab-api" class="connect-tab pb-2.5 border-b-2 border-transparent text-slate-500 hover:text-slate-800">3. เชื่อมต่อ API</button>
+        <button onclick="switchConnectTab('json')" id="tab-json" class="connect-tab pb-2.5 border-b-2 border-transparent text-slate-500 hover:text-slate-800">4. วาง JSON</button>
+      </div>
+
+      <div class="p-6 overflow-y-auto space-y-4 flex-1">
+        <!-- Tab 1: Supabase -->
+        <div id="panel-supabase" class="connect-panel space-y-4">
+          <div id="sbStatusBox" class="p-4 rounded-xl bg-slate-50 border border-slate-200 text-sm">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <p class="font-semibold text-slate-800">สถานะการเชื่อมต่อฐานข้อมูล Supabase</p>
+                <p id="sbAuthStatusText" class="text-xs text-slate-500 mt-0.5">กำลังตรวจสอบสิทธิ์การเข้าใช้งาน...</p>
+              </div>
+              <button id="sbLogoutBtn" onclick="sbTeacherLogout()" class="hidden text-xs px-2.5 py-1.5 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 font-medium">
+                ออกจากระบบ
+              </button>
+            </div>
+          </div>
+
+          <!-- Teacher Login Form (shown if not signed in / RLS requires auth) -->
+          <form id="sbLoginForm" onsubmit="sbTeacherLogin(event)" class="hidden p-4 rounded-xl bg-brand-50/50 border border-brand-100 space-y-3">
+            <p class="text-xs font-semibold text-brand-800">เข้าสู่ระบบครูผู้สอน (บัญชีเดียวกับหน้า Admin)</p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <input id="sbLoginEmail" type="email" required placeholder="อีเมลครูผู้สอน (teacher@school.ac.th)"
+                class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500/30" />
+              <input id="sbLoginPass" type="password" required placeholder="รหัสผ่าน"
+                class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500/30" />
+            </div>
+            <div class="flex items-center justify-between gap-2">
+              <span id="sbLoginMsg" class="text-xs text-rose-600 font-medium"></span>
+              <button type="submit" id="sbLoginBtn" class="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold transition">
+                เข้าสู่ระบบและดึงข้อมูล
+              </button>
+            </div>
+          </form>
+
+          <div class="flex flex-wrap gap-2">
+            <button onclick="loadFromSupabase(true); closeConnectModal();" class="flex-1 py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold transition flex items-center justify-center gap-2">
+              <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+              ดึงข้อมูลล่าสุดจาก Supabase
+            </button>
+            <button onclick="loadDemoData(); closeConnectModal();" class="py-2.5 px-4 rounded-xl text-xs font-medium bg-amber-50 border border-amber-200 text-amber-800 hover:bg-amber-100 transition">
+              ดูข้อมูลตัวอย่าง (Demo)
+            </button>
+          </div>
+          <p class="text-xs text-slate-500">
+            ระบบจะเชื่อมข้อมูลจากตาราง <code>app_settings</code>, <code>exam_sessions</code>, <code>students</code>, <code>submissions</code> และ <code>questions</code> ผ่าน <code>config.js</code> โดยอัตโนมัติ
+          </p>
+        </div>
+
+        <!-- Tab 2: File Upload -->
+        <div id="panel-file" class="connect-panel hidden space-y-4">
+          <label for="fileUploadInput" class="block border-2 border-dashed border-slate-300 hover:border-brand-400 bg-slate-50 hover:bg-brand-50/30 rounded-2xl p-8 text-center cursor-pointer transition">
+            <i data-lucide="upload-cloud" class="w-10 h-10 text-brand-500 mx-auto mb-2"></i>
+            <p class="font-semibold text-slate-800">คลิกเพื่อเลือกไฟล์ หรือลากไฟล์มาวางที่นี่</p>
+            <p class="text-xs text-slate-500 mt-1">รองรับไฟล์ .json, .xlsx, .xls, .csv ที่ส่งออกจากหน้าตรวจสอบผลและทุจริต</p>
+            <input id="fileUploadInput" type="file" accept=".json,.xlsx,.xls,.csv" class="hidden" onchange="handleFileUpload(event)" />
+          </label>
+          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600 space-y-1.5">
+            <p class="font-semibold text-slate-800">ระบบตรวจจับคอลัมน์อัตโนมัติ (Smart Mapping):</p>
+            <p>• หากนำเข้า <strong>Excel / CSV</strong> ระบบจะจับคู่คอลัมน์อัตโนมัติ เช่น <code>รหัสนักเรียน/studentId</code>, <code>ชื่อ-สกุล/name</code>, <code>ห้อง/class</code>, <code>คะแนน/score</code>, <code>ข้อ 1, ข้อ 2...</code> หรือ <code>answers</code> และคอลัมน์ทุจริต เช่น <code>สลับหน้าจอ/tabSwitches</code>, <code>cheatLogs</code></p>
+            <p>• หากนำเข้า <strong>JSON</strong> สามารถดาวน์โหลดไฟล์ต้นแบบเพื่อดูโครงสร้างมาตรฐานได้ที่ปุ่มด้านล่าง</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="downloadSampleJson()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium bg-white border border-slate-300 text-slate-700 hover:bg-slate-50">
+              <i data-lucide="download" class="w-3.5 h-3.5"></i>
+              ดาวน์โหลดไฟล์ JSON ต้นแบบ
+            </button>
+            <button onclick="loadDemoData(); closeConnectModal();" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium bg-amber-50 border border-amber-200 text-amber-800 hover:bg-amber-100">
+              <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+              โหลดข้อมูลตัวอย่าง (Demo)
+            </button>
+          </div>
+        </div>
+
+        <!-- Tab 3: API / GAS -->
+        <div id="panel-api" class="connect-panel hidden space-y-4">
+          <div>
+            <label class="block text-sm font-medium text-slate-700 mb-1">Web App URL / API Endpoint (JSON)</label>
+            <input id="apiUrlInput" type="url" placeholder="https://script.google.com/macros/s/.../exec?action=getStudentReports"
+              class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500" />
+            <p class="text-xs text-slate-500 mt-1.5">
+              เคล็ดลับ: สามารถส่ง URL ผ่านลิงก์จากหน้า Admin ได้ทันที เช่น <code>student-score-report.html?api=YOUR_API_URL</code>
+            </p>
+          </div>
+          <div class="flex items-center gap-2">
+            <input id="saveApiCheckbox" type="checkbox" checked class="rounded border-slate-300 text-brand-600 focus:ring-brand-500" />
+            <label for="saveApiCheckbox" class="text-xs text-slate-600">บันทึก URL นี้ไว้ในเบราว์เซอร์ (เปิดครั้งต่อไปดึงข้อมูลอัตโนมัติ)</label>
+          </div>
+          <button onclick="fetchFromApi()" class="w-full py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold transition flex items-center justify-center gap-2">
+            <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+            ดึงข้อมูลจาก API ทันที
+          </button>
+        </div>
+
+        <!-- Tab 4: Paste JSON -->
+        <div id="panel-json" class="connect-panel hidden space-y-3">
+          <label class="block text-sm font-medium text-slate-700">วางข้อมูล JSON ของนักเรียน (Array หรือ Object)</label>
+          <textarea id="pasteJsonInput" rows="8" placeholder='[{"studentId":"66001","name":"เด็กชายสมชาย ใจดี", ...}]'
+            class="w-full p-3 text-xs font-mono border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500"></textarea>
+          <button onclick="loadFromPastedJson()" class="w-full py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold transition">
+            นำเข้าข้อมูลจาก JSON
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="no-print fixed bottom-5 right-5 z-50 hidden items-center gap-2.5 px-4 py-3 rounded-xl bg-slate-900 text-white text-sm shadow-lg">
+    <i data-lucide="check-circle" class="w-4 h-4 text-emerald-400"></i>
+    <span id="toastMsg">ดำเนินการสำเร็จ</span>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. STATE & REALISTIC DEMO DATA
+    // =========================================================================
+    let studentsData = [];
+    let selectedRecordKey = null;
+    let currentAnswerFilter = 'ALL';
+    let supabaseSessionsList = [];
+    let currentDataMode = 'supabase'; // 'supabase' | 'external' | 'demo'
+    let schoolBranding = { schoolName: '', logoUrl: '' };
+
+    const THAI_RIGHT_LABELS = ['ก', 'ข', 'ค', 'ง', 'จ', 'ฉ', 'ช', 'ซ', 'ฌ', 'ญ', 'ฎ', 'ฏ', 'ฐ', 'ฑ', 'ฒ', 'ณ', 'ด', 'ต', 'ถ', 'ท'];
+
+    const DEMO_STUDENTS = [
+      {
+        studentId: "66101",
+        name: "นายธนกฤต วัฒนากูล",
+        classRoom: "ม.4/1",
+        number: "01",
+        examTitle: "สอบกลางภาค วิชาโลก ดาราศาสตร์ และอวกาศ (ชุด A)",
+        submittedAt: "2026-12-13 09:42:18",
+        durationMinutes: 38,
+        passScorePercent: 60,
+        answers: [
+          { no: 1, question: "โครงสร้างโลกแบ่งตามองค์ประกอบทางเคมีออกเป็นกี่ชั้นหลัก อะไรบ้าง", studentAnswer: "ข. 3 ชั้น ได้แก่ เปลือกโลก เนื้อโลก แก่นโลก", correctAnswer: "ข. 3 ชั้น ได้แก่ เปลือกโลก เนื้อโลก แก่นโลก", isCorrect: true, score: 1, maxScore: 1, timeSpentSec: 32 },
+          { no: 2, question: "คลื่นไหวสะเทือนชนิดใดที่ไม่สามารถเคลื่อนที่ผ่านของเหลวได้", studentAnswer: "ก. คลื่นทุติยภูมิ (S-wave)", correctAnswer: "ก. คลื่นทุติยภูมิ (S-wave)", isCorrect: true, score: 1, maxScore: 1, timeSpentSec: 25 },
+          { no: 3, question: "บริเวณแนวรอยต่อของแผ่นธรณีแบบเคลื่อนที่แยกออกจากกันมักพบลักษณะธรณีสัณฐานใด", studentAnswer: "ค. สันเขากลางสมุทร (Mid-ocean ridge)", correctAnswer: "ค. สันเขากลางสมุทร (Mid-ocean ridge)", isCorrect: true, score: 1, maxScore: 1, timeSpentSec: 41 },
+          { no: 4, question: "ปรากฏการณ์ใดเป็นหลักฐานสำคัญที่สนับสนุนทฤษฎีการแผ่ขยายพื้นสมุทร", studentAnswer: "ง. แถบแม่เหล็กบรรพกาลสมมาตรสองข้างสันเขากลางสมุทร", correctAnswer: "ง. แถบแม่เหล็กบรรพกาลสมมาตรสองข้างสันเขากลางสมุทร", isCorrect: true, score: 1, maxScore: 1, timeSpentSec: 48 },
+          { no: 5, question: "ซากดึกดำบรรพ์ดัชนี (Index Fossil) ควรมีสมบัติอย่างไร", studentAnswer: "ก. มีอายุยืนยาวและพบเฉพาะบางพื้นที่", correctAnswer: "ข. มีช่วงชีวิตสั้นและกระจายตัวเป็นบริเวณกว้าง", isCorrect: false, score: 0, maxScore: 1, timeSpentSec: 55 },
+          { no: 6, question: "การหาอายุสัมบูรณ์ของหินอัคนีนิยมใช้วิธีการใด", studentAnswer: "ค. การหาอายุจากธาตุกัมมันตรังสี", correctAnswer: "ค. การหาอายุจากธาตุกัมมันตรังสี", isCorrect: true, score: 1, maxScore: 1, timeSpentSec: 29 },
+          { no: 7, question: "ดาวฤกษ์ที่มีอุณหภูมิผิวสูงที่สุดจะปรากฏเป็นสีใด", studentAnswer: "ก. สีน้ำเงิน-ขาว", correctAnswer: "ก. สีน้ำเงิน-ขาว", isCorrect: true, score: 1, maxScore: 1, timeSpentSec: 22 },
+          { no: 8, question: "ปฏิกิริยาที่สร้างพลังงานหลักในแก่นกลางของดวงอาทิตย์คือข้อใด", studentAnswer: "ข. ปฏิกิริยาเทอร์โมนิวเคลียร์ฟิวชัน", correctAnswer: "ข. ปฏิกิริยาเทอร์โมนิวเคลียร์ฟิวชัน", isCorrect: true, score: 1, maxScore: 1, timeSpentSec: 19 },
+          { no: 9, question: "กฎของฮับเบิล (Hubble's Law) อธิบายความสัมพันธ์ระหว่างปริมาณใด", studentAnswer: "ค. ความเร็วในการถอยห่างกับระยะทางของกาแล็กซี", correctAnswer: "ค. ความเร็วในการถอยห่างกับระยะทางของกาแล็กซี", isCorrect: true, score: 1, maxScore: 1, timeSpentSec: 36 },
+          { no: 10, question: "ดาวฤกษ์ที่มีมวลมากกว่าดวงอาทิตย์ 20 เท่า จะสิ้นสุดวิวัฒนาการเป็นวัตถุใด", studentAnswer: "ง. หลุมดำ (Black Hole)", correctAnswer: "ง. หลุมดำ (Black Hole)", isCorrect: true, score: 1, maxScore: 1, timeSpentSec: 28 }
+        ],
+        cheatLogs: []
+      },
+      {
+        studentId: "66102",
+        name: "นางสาวพิชญาภา สุขสมบูรณ์",
+        classRoom: "ม.4/1",
+        number: "02",
+        examTitle: "สอบกลางภาค วิชาโลก ดาราศาสตร์ และอวกาศ (ชุด A)",
+        submittedAt: "2026-12-13 09:51:04",
+        durationMinutes: 46,
+        passScorePercent: 60,
+        answers: [
+          { no: 1, question: "โครงสร้างโลกแบ่งตามองค์ประกอบทางเคมีออกเป็นกี่ชั้นหลัก อะไรบ้าง", studentAnswer: "ข. 3 ชั้น ได้แก่ เปลือกโลก เนื้อโลก แก่นโลก", correctAnswer: "ข. 3 ชั้น ได้แก่ เปลือกโลก เนื้อโลก แก่นโลก", isCorrect: true, score: 1, maxScore: 1, timeSpentSec: 40 },
+          { no: 2, question: "คลื่นไหวสะเทือนชนิดใดที่ไม่สามารถเคลื่อนที่ผ่านของเหลวได้", studentAnswer: "ก. คลื่นทุติยภูมิ (S-wave)", correctAnswer: "ก. คลื่นทุติยภูมิ (S-wave)", isCorrect: true, score: 1, maxScore: 1, timeSpentSec: 12 },
+          { no: 3, question: "บริเวณแนวรอยต่อของแผ่นธรณีแบบเคลื่อนที่แยกออกจากกันมักพบลักษณะธรณีสัณฐานใด", studentAnswer: "ค. สันเขากลางสมุทร (Mid-ocean ridge)", correctAnswer: "ค. สันเขากลางสมุทร (Mid-ocean ridge)", isCorrect: true, score: 1, maxScore: 1, timeSpentSec: 85 },
+          { no: 4, question: "ปรากฏการณ์ใดเป็นหลักฐานสำคัญที่สนับสนุนทฤษฎีการแผ่ขยายพื้นสมุทร", studentAnswer: "ง. แถบแม่เหล็กบรรพกาลสมมาตรสองข้างสันเขากลางสมุทร", correctAnswer: "ง. แถบแม่เหล็กบรรพกาลสมมาตรสองข้างสันเขากลางสมุทร", isCorrect: true, score: 1, maxScore: 1, timeSpentSec: 92 },
+          { no: 5, question: "ซากดึกดำบรรพ์ดัชนี (Index Fossil) ควรมีสมบัติอย่างไร", studentAnswer: "ข. มีช่วงชีวิตสั้นและกระจายตัวเป็นบริเวณกว้าง", correctAnswer: "ข. มีช่วงชีวิตสั้นและกระจายตัวเป็นบริเวณกว้าง", isCorrect: true, score: 1, maxScore: 1, timeSpentSec: 110 },
+          { no: 6, question: "การหาอายุสัมบูรณ์ของหินอัคนีนิยมใช้วิธีการใด", studentAnswer: "ก. การลำดับชั้นหิน", correctAnswer: "ค. การหาอายุจากธาตุกัมมันตรังสี", isCorrect: false, score: 0, maxScore: 1, timeSpentSec: 33 },
+          { no: 7, question: "ดาวฤกษ์ที่มีอุณหภูมิผิวสูงที่สุดจะปรากฏเป็นสีใด", studentAnswer: "ก. สีน้ำเงิน-ขาว", correctAnswer: "ก. สีน้ำเงิน-ขาว", isCorrect: true, score: 1, maxScore: 1, timeSpentSec: 18 },
+          { no: 8, question: "ปฏิกิริยาที่สร้างพลังงานหลักในแก่นกลางของดวงอาทิตย์คือข้อใด", studentAnswer: "ก. ปฏิกิริยานิวเคลียร์ฟิชชัน", correctAnswer: "ข. ปฏิกิริยาเทอร์โมนิวเคลียร์ฟิวชัน", isCorrect: false, score: 0, maxScore: 1, timeSpentSec: 44 },
+          { no: 9, question: "กฎของฮับเบิล (Hubble's Law) อธิบายความสัมพันธ์ระหว่างปริมาณใด", studentAnswer: "ค. ความเร็วในการถอยห่างกับระยะทางของกาแล็กซี", correctAnswer: "ค. ความเร็วในการถอยห่างกับระยะทางของกาแล็กซี", isCorrect: true, score: 1, maxScore: 1, timeSpentSec: 105 },
+          { no: 10, question: "ดาวฤกษ์ที่มีมวลมากกว่าดวงอาทิตย์ 20 เท่า จะสิ้นสุดวิวัฒนาการเป็นวัตถุใด", studentAnswer: "", correctAnswer: "ง. หลุมดำ (Black Hole)", isCorrect: false, score: 0, maxScore: 1, timeSpentSec: 5 }
+        ],
+        cheatLogs: [
+          { timestamp: "2026-12-13 09:14:22", type: "สลับแท็บ (Tab Switch)", questionNo: 3, detail: "ออกจากหน้าต่างสอบนาน 28 วินาที ก่อนกลับมาเลือกคำตอบที่ถูกต้อง", severity: "HIGH" },
+          { timestamp: "2026-12-13 09:19:05", type: "คัดลอกข้อความ (Copy)", questionNo: 4, detail: "พยายามคัดลอกข้อความโจทย์ข้อที่ 4 (Ctrl+C)", severity: "HIGH" },
+          { timestamp: "2026-12-13 09:20:11", type: "สลับแท็บ (Tab Switch)", questionNo: 4, detail: "ออกจากหน้าต่างสอบนาน 41 วินาที", severity: "HIGH" },
+          { timestamp: "2026-12-13 09:25:48", type: "ออกจากเต็มหน้าจอ (Fullscreen Exit)", questionNo: 5, detail: "กด ESC ออกจากโหมด Fullscreen ระหว่างทำข้อที่ 5", severity: "MEDIUM" },
+          { timestamp: "2026-12-13 09:44:30", type: "สลับแท็บ (Tab Switch)", questionNo: 9, detail: "ออกจากหน้าต่างสอบนาน 35 วินาที", severity: "HIGH" }
+        ]
+      }
+    ];
+
+    // =========================================================================
+    // 2. SUPABASE INTEGRATION (BRANDING + AUTH + DATA FETCH + MAPPING)
+    // =========================================================================
+    function getSupabaseClient() {
+      if (typeof sb !== 'undefined' && sb) return sb;
+      if (window.supabase && typeof SUPABASE_CONFIG !== 'undefined') {
+        return window.supabase.createClient(SUPABASE_CONFIG.URL, SUPABASE_CONFIG.ANON_KEY);
+      }
+      return null;
+    }
+
+    function applySchoolBranding(logoUrl, schoolName) {
+      const cleanLogo = String(logoUrl || '').trim();
+      const cleanName = String(schoolName || '').trim();
+      schoolBranding = { schoolName: cleanName, logoUrl: cleanLogo };
+
+      const navLogo = document.getElementById('navSchoolLogo');
+      const navDefaultIcon = document.getElementById('navDefaultIcon');
+      const printLogo = document.getElementById('printSchoolLogo');
+      const navSubtitle = document.getElementById('navSchoolSubtitle');
+      const printName = document.getElementById('printSchoolName');
+
+      if (cleanLogo) {
+        if (navLogo) {
+          navLogo.src = cleanLogo;
+          navLogo.classList.remove('hidden');
+        }
+        if (navDefaultIcon) navDefaultIcon.classList.add('hidden');
+        if (printLogo) {
+          printLogo.src = cleanLogo;
+          printLogo.classList.remove('hidden');
+        }
+      } else {
+        fallbackSchoolLogoUI();
+      }
+
+      if (cleanName) {
+        if (navSubtitle) {
+          navSubtitle.textContent = `${cleanName} · ตรวจสอบคะแนนรายข้อ ประวัติทุจริตรายบุคคล`;
+        }
+        if (printName) {
+          printName.textContent = cleanName;
+        }
+      }
+    }
+
+    function fallbackSchoolLogoUI() {
+      const navLogo = document.getElementById('navSchoolLogo');
+      const navDefaultIcon = document.getElementById('navDefaultIcon');
+      const printLogo = document.getElementById('printSchoolLogo');
+      if (navLogo) navLogo.classList.add('hidden');
+      if (navDefaultIcon) navDefaultIcon.classList.remove('hidden');
+      if (printLogo) printLogo.classList.add('hidden');
+    }
+
+    async function loadSchoolSettingsFromSupabase() {
+      const client = getSupabaseClient();
+      if (!client) return;
+      try {
+        const { data: st, error } = await client
+          .from('app_settings')
+          .select('school_name, logo_url')
+          .eq('id', 1)
+          .single();
+        if (!error && st) {
+          applySchoolBranding(st.logo_url || '', st.school_name || '');
+        }
+      } catch (_) {
+        fallbackSchoolLogoUI();
+      }
+    }
+
+    function setDataSourceBadge(label, badgeColorClass) {
+      const badge = document.getElementById('dataSourceBadge');
+      if (!badge) return;
+      badge.className = `hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border ${badgeColorClass}`;
+      badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-current"></span> ${escapeHtml(label)}`;
+    }
+
+    async function updateSupabaseAuthUI() {
+      const client = getSupabaseClient();
+      const statusText = document.getElementById('sbAuthStatusText');
+      const loginForm = document.getElementById('sbLoginForm');
+      const logoutBtn = document.getElementById('sbLogoutBtn');
+
+      if (!client) {
+        statusText.textContent = 'ไม่พบไฟล์ config.js หรือ Supabase SDK กรุณาวางไฟล์ไว้ในโฟลเดอร์เดียวกับ admin.html';
+        loginForm.classList.add('hidden');
+        logoutBtn.classList.add('hidden');
+        return null;
+      }
+
+      try {
+        const { data: { session } } = await client.auth.getSession();
+        if (session && session.user) {
+          statusText.textContent = `เข้าสู่ระบบแล้วในชื่อ: ${session.user.email}`;
+          loginForm.classList.add('hidden');
+          logoutBtn.classList.remove('hidden');
+          return session;
+        } else {
+          statusText.textContent = 'ยังไม่ได้เข้าสู่ระบบครูผู้สอน (หากฐานข้อมูลเปิด RLS กรุณาเข้าสู่ระบบด้านล่าง)';
+          loginForm.classList.remove('hidden');
+          logoutBtn.classList.add('hidden');
+          return null;
+        }
+      } catch (err) {
+        statusText.textContent = 'ไม่สามารถตรวจสอบสถานะ Supabase Auth ได้: ' + err.message;
+        return null;
+      }
+    }
+
+    async function sbTeacherLogin(e) {
+      e.preventDefault();
+      const client = getSupabaseClient();
+      if (!client) return;
+      const btn = document.getElementById('sbLoginBtn');
+      const msg = document.getElementById('sbLoginMsg');
+      const email = document.getElementById('sbLoginEmail').value.trim();
+      const password = document.getElementById('sbLoginPass').value;
+
+      btn.disabled = true;
+      msg.textContent = '';
+      try {
+        const { error } = await client.auth.signInWithPassword({ email, password });
+        if (error) throw error;
+        await updateSupabaseAuthUI();
+        await loadSchoolSettingsFromSupabase();
+        closeConnectModal();
+        await loadFromSupabase(true);
+        showToast('เข้าสู่ระบบครูผู้สอนและโหลดข้อมูลเรียบร้อยแล้ว');
+      } catch (err) {
+        msg.textContent = 'เข้าสู่ระบบไม่สำเร็จ: ' + (err.message || err);
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function sbTeacherLogout() {
+      const client = getSupabaseClient();
+      if (!client) return;
+      await client.auth.signOut();
+      await updateSupabaseAuthUI();
+      showToast('ออกจากระบบแล้ว');
+    }
+
+    function formatThaiDateTime(raw) {
+      if (!raw) return '-';
+      const d = new Date(raw);
+      if (isNaN(d.getTime())) return String(raw);
+      return d.toLocaleString('th-TH', {
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        hour12: false
+      });
+    }
+
+    function mapViolationCodeLabel(code) {
+      const map = {
+        TAB_SWITCH: 'สลับแท็บ / สลับไปแอปอื่น (Tab Switch)',
+        WINDOW_BLUR: 'คลิกออกนอกหน้าต่างสอบ (Window Blur)',
+        EXIT_FULLSCREEN: 'ออกจากโหมดเต็มหน้าจอ (Fullscreen Exit)',
+        SPLIT_SCREEN: 'แบ่งครึ่งหน้าจอ / ย่อหน้าต่าง (Split Screen)',
+        COPY_PASTE: 'คัดลอกหรือวางข้อความ (Copy/Paste)',
+        SCREENSHOT_KEY: 'กดปุ่มจับภาพหน้าจอ (Screenshot)',
+        DEVTOOLS: 'เปิดเครื่องมือผู้พัฒนา (DevTools)',
+        PRINT_ATTEMPT: 'พยายามพิมพ์หน้าข้อสอบ (Print)'
+      };
+      return map[String(code || '').toUpperCase()] || code || 'พฤติกรรมผิดกฎระหว่างสอบ';
+    }
+
+    function inferViolationSeverity(code, explicitSeverity) {
+      if (explicitSeverity) {
+        const s = String(explicitSeverity).toUpperCase();
+        if (['HIGH', 'MEDIUM', 'LOW'].includes(s)) return s;
+      }
+      const c = String(code || '').toUpperCase();
+      if (['TAB_SWITCH', 'COPY_PASTE', 'SCREENSHOT_KEY', 'DEVTOOLS', 'PRINT_ATTEMPT'].includes(c)) return 'HIGH';
+      if (['EXIT_FULLSCREEN', 'SPLIT_SCREEN'].includes(c)) return 'MEDIUM';
+      if (c === 'WINDOW_BLUR') return 'LOW';
+      return 'MEDIUM';
+    }
+
+    function parseSupabaseViolations(sub) {
+      let rawLogs = sub.violations ?? sub.proctor_logs ?? sub.cheat_logs ?? sub.warning_logs ?? sub.violation_logs ?? [];
+      if (typeof rawLogs === 'string' && rawLogs.trim().startsWith('[')) {
+        try { rawLogs = JSON.parse(rawLogs); } catch (_) { rawLogs = []; }
+      }
+      if (!Array.isArray(rawLogs)) rawLogs = [];
+
+      const logs = rawLogs.map(item => {
+        if (typeof item === 'string') {
+          return {
+            timestamp: formatThaiDateTime(sub.submitted_at || sub.updated_at),
+            type: 'พฤติกรรมผิดกฎระหว่างสอบ',
+            questionNo: '-',
+            detail: item,
+            severity: 'MEDIUM'
+          };
+        }
+        const code = item.code || item.type || item.event || '';
+        const typeLabel = mapViolationCodeLabel(code);
+        const detail = item.reason || item.detail || item.message || item.description || typeLabel;
+        const ts = item.at || item.timestamp || item.time || sub.submitted_at || sub.updated_at;
+        const qNo = item.question_no ?? item.questionNo ?? item.question ?? '-';
+        return {
+          timestamp: formatThaiDateTime(ts),
+          type: typeLabel,
+          questionNo: (qNo !== null && qNo !== undefined && qNo !== '') ? qNo : '-',
+          detail: String(detail),
+          severity: inferViolationSeverity(code, item.severity)
+        };
+      });
+
+      const explicitCount = Number(
+        sub.violation_count ?? sub.tab_switches ?? sub.cheat_count ?? sub.warning_count ?? 0
+      );
+      if (explicitCount > logs.length) {
+        const missing = explicitCount - logs.length;
+        for (let i = 0; i < missing; i++) {
+          logs.push({
+            timestamp: formatThaiDateTime(sub.submitted_at || sub.updated_at),
+            type: 'สลับแท็บ / ออกจากหน้าต่างสอบ',
+            questionNo: '-',
+            detail: 'ระบบตรวจจับพฤติกรรมผิดกฎระหว่างทำข้อสอบ (บันทึกจำนวนสะสม)',
+            severity: explicitCount >= 3 ? 'HIGH' : 'MEDIUM'
+          });
+        }
+      }
+
+      const stLower = String(sub.status || '').toLowerCase();
+      const isFlagged = sub.is_flagged === true || stLower.includes('cheat') || stLower.includes('flagged') || stLower.includes('auto');
+      if (isFlagged && logs.length === 0) {
+        logs.push({
+          timestamp: formatThaiDateTime(sub.submitted_at || sub.updated_at),
+          type: stLower.includes('auto') ? 'ถูกบังคับส่งอัตโนมัติ (ครบเกณฑ์ผิดกฎ)' : 'สถานะถูกตั้งค่าสถานะเฝ้าระวังทุจริต',
+          questionNo: '-',
+          detail: `สถานะการส่งข้อสอบในระบบ: ${sub.status || 'Flagged'}`,
+          severity: 'HIGH'
+        });
+      }
+
+      return logs;
+    }
+
+    function normalizeChoiceKey(val) {
+      const s = String(val ?? '').trim();
+      if (!s) return '';
+      const map = {
+        'ก': '1', 'ก.': '1', 'A': '1', 'a': '1', '1': '1',
+        'ข': '2', 'ข.': '2', 'B': '2', 'b': '2', '2': '2',
+        'ค': '3', 'ค.': '3', 'C': '3', 'c': '3', '3': '3',
+        'ง': '4', 'ง.': '4', 'D': '4', 'd': '4', '4': '4',
+        'จ': '5', 'จ.': '5', 'E': '5', 'e': '5', '5': '5'
+      };
+      return map[s] || s;
+    }
+
+    function normalizeTF(val) {
+      const s = String(val ?? '').trim().toLowerCase();
+      if (!s) return '';
+      if (['ผิด', 'false', 'f', '2', 'ข', '0', 'no'].includes(s)) return 'ผิด';
+      if (['ถูก', 'true', 't', '1', 'ก', 'yes'].includes(s)) return 'ถูก';
+      return String(val).trim();
+    }
+
+    function formatChoiceDisplay(rawVal, q) {
+      if (rawVal === null || rawVal === undefined || rawVal === '') return '';
+      if (!q) return typeof rawVal === 'object' ? JSON.stringify(rawVal) : String(rawVal);
+
+      const qType = String(q.question_type || '');
+      if (qType.includes('ปรนัย')) {
+        const key = normalizeChoiceKey(rawVal);
+        const choiceMap = {
+          '1': q.choice_a,
+          '2': q.choice_b,
+          '3': q.choice_c,
+          '4': q.choice_d,
+          '5': q.choice_e
+        };
+        if (choiceMap[key]) return `${key}. ${choiceMap[key]}`;
+        return String(rawVal);
+      }
+
+      if (qType.includes('ถูก')) {
+        return normalizeTF(rawVal);
+      }
+
+      if (qType.includes('จับคู่')) {
+        if (Array.isArray(rawVal)) {
+          return rawVal.map((v, i) => `${i + 1}-${v || '?'}`).join(', ');
+        }
+        if (typeof rawVal === 'object') {
+          return Object.keys(rawVal)
+            .sort((a, b) => Number(a) - Number(b))
+            .map(k => `${k}-${rawVal[k] || '?'}`)
+            .join(', ');
+        }
+        return String(rawVal);
+      }
+
+      if (qType.includes('เรียง')) {
+        if (Array.isArray(rawVal)) {
+          return rawVal.map(item => {
+            if (/^\d+$/.test(String(item))) {
+              const idx = parseInt(item, 10) - 1;
+              return THAI_RIGHT_LABELS[idx] || String(item);
+            }
+            return String(item);
+          }).join(' → ');
+        }
+        return String(rawVal);
+      }
+
+      return typeof rawVal === 'object' ? JSON.stringify(rawVal) : String(rawVal);
+    }
+
+    function formatCorrectAnswerDisplay(q) {
+      if (!q) return '-';
+      const qType = String(q.question_type || '');
+      const qd = (q.question_data && typeof q.question_data === 'object') ? q.question_data : {};
+
+      if (qType.includes('ปรนัย')) {
+        return formatChoiceDisplay(q.correct_answer, q) || '-';
+      }
+      if (qType.includes('ถูก')) {
+        return normalizeTF(q.correct_answer) || '-';
+      }
+      if (qType.includes('จับคู่') && Array.isArray(qd.match_answers) && qd.match_answers.length) {
+        return qd.match_answers.map((v, i) => `${i + 1}-${v}`).join(', ');
+      }
+      if (qType.includes('เรียง') && Array.isArray(qd.correct_order) && qd.correct_order.length) {
+        return qd.correct_order.map(num => THAI_RIGHT_LABELS[Number(num) - 1] || String(num)).join(' → ');
+      }
+      return String(q.correct_answer || '-');
+    }
+
+    function evaluateAnswerCorrectness(rawAns, q) {
+      if (!q) return false;
+      const qType = String(q.question_type || '');
+      if (rawAns === null || rawAns === undefined || String(rawAns).trim() === '') return false;
+
+      if (qType.includes('ปรนัย')) {
+        return normalizeChoiceKey(rawAns) === normalizeChoiceKey(q.correct_answer);
+      }
+      if (qType.includes('ถูก')) {
+        return normalizeTF(rawAns) === normalizeTF(q.correct_answer);
+      }
+      if (qType.includes('จับคู่')) {
+        const clean = s => String(s || '').replace(/\s+/g, '').toLowerCase();
+        return clean(formatChoiceDisplay(rawAns, q)) === clean(formatCorrectAnswerDisplay(q));
+      }
+      if (qType.includes('เรียง')) {
+        const clean = s => String(s || '').replace(/[→\->,\s]+/g, ' ').trim().toLowerCase();
+        return clean(formatChoiceDisplay(rawAns, q)) === clean(formatCorrectAnswerDisplay(q));
+      }
+      return String(rawAns).trim().toLowerCase() === String(q.correct_answer || '').trim().toLowerCase();
+    }
+
+    function parseJsonSafe(val, fallback) {
+      if (val === null || val === undefined) return fallback;
+      if (typeof val === 'object') return val;
+      if (typeof val === 'string') {
+        const t = val.trim();
+        if (t.startsWith('{') || t.startsWith('[')) {
+          try { return JSON.parse(t); } catch (_) { return fallback; }
+        }
+      }
+      return fallback;
+    }
+
+    function parseSessionQuestionIds(session) {
+      if (!session) return [];
+      const raw = session.question_ids ?? session.questions ?? session.question_list ?? [];
+      if (Array.isArray(raw)) return raw.map(x => typeof x === 'object' ? (x.question_id || x.id) : String(x)).filter(Boolean);
+      const parsed = parseJsonSafe(raw, null);
+      if (Array.isArray(parsed)) return parsed.map(x => typeof x === 'object' ? (x.question_id || x.id) : String(x)).filter(Boolean);
+      if (typeof raw === 'string' && raw.trim()) {
+        return raw.split(',').map(s => s.trim()).filter(Boolean);
+      }
+      return [];
+    }
+
+    function buildSubmissionAnswers(sub, session, questionMap) {
+      const rawAnswers = parseJsonSafe(
+        sub.answers ?? sub.answers_json ?? sub.responses ?? sub.answer_details ?? sub.item_results,
+        null
+      );
+      const rawTimings = parseJsonSafe(sub.question_timings ?? sub.item_times ?? sub.time_per_question, {});
+      const subOrder = parseJsonSafe(sub.question_order ?? sub.shuffled_questions, null);
+
+      // Case A: Array of detailed answer objects
+      if (Array.isArray(rawAnswers) && rawAnswers.length > 0 && typeof rawAnswers[0] === 'object') {
+        return rawAnswers.map((item, idx) => {
+          const qId = item.question_id || item.questionId || item.id || '';
+          const q = questionMap.get(String(qId));
+          const rawVal = item.student_answer ?? item.studentAnswer ?? item.answer ?? item.selected ?? '';
+          const stDisp = formatChoiceDisplay(rawVal, q);
+          const keyDisp = q ? formatCorrectAnswerDisplay(q) : String(item.correct_answer ?? item.correctAnswer ?? '-');
+          const maxSc = Number(item.max_score ?? item.maxScore ?? 1);
+          const isCorr = typeof item.is_correct === 'boolean'
+            ? item.is_correct
+            : (typeof item.isCorrect === 'boolean'
+              ? item.isCorrect
+              : (item.score !== undefined ? Number(item.score) > 0 : evaluateAnswerCorrectness(rawVal, q)));
+          const sc = item.score !== undefined ? Number(item.score) : (isCorr ? maxSc : 0);
+          return {
+            no: item.no ?? item.question_no ?? (idx + 1),
+            question: q ? q.question_text : (item.question_text || item.question || `ข้อที่ ${idx + 1}`),
+            studentAnswer: stDisp,
+            correctAnswer: keyDisp,
+            isCorrect: isCorr,
+            score: sc,
+            maxScore: maxSc,
+            timeSpentSec: item.time_spent_sec ?? item.timeSpentSec ?? rawTimings[qId] ?? null
+          };
+        });
+      }
+
+      // Case B: Object map { question_id: selectedAnswer }
+      const ansMap = (rawAnswers && typeof rawAnswers === 'object' && !Array.isArray(rawAnswers)) ? rawAnswers : {};
+      let orderedIds = [];
+      if (Array.isArray(subOrder) && subOrder.length > 0) {
+        orderedIds = subOrder.map(x => typeof x === 'object' ? (x.question_id || x.id) : String(x)).filter(Boolean);
+      } else {
+        orderedIds = parseSessionQuestionIds(session);
+      }
+      Object.keys(ansMap).forEach(k => {
+        if (!orderedIds.includes(k)) orderedIds.push(k);
+      });
+
+      return orderedIds.map((qId, idx) => {
+        const q = questionMap.get(String(qId));
+        const rawEntry = ansMap[qId];
+        let rawVal = rawEntry;
+        let explicitCorrect = undefined;
+        let explicitScore = undefined;
+        let explicitMax = 1;
+        let explicitTime = rawTimings[qId] ?? null;
+
+        if (rawEntry && typeof rawEntry === 'object' && !Array.isArray(rawEntry) && ('answer' in rawEntry || 'selected' in rawEntry || 'value' in rawEntry)) {
+          rawVal = rawEntry.answer ?? rawEntry.selected ?? rawEntry.value ?? '';
+          explicitCorrect = rawEntry.is_correct ?? rawEntry.isCorrect;
+          explicitScore = rawEntry.score;
+          explicitMax = Number(rawEntry.max_score ?? rawEntry.maxScore ?? 1);
+          explicitTime = rawEntry.time_spent_sec ?? rawEntry.timeSpentSec ?? explicitTime;
+        }
+
+        const stDisp = formatChoiceDisplay(rawVal, q);
+        const keyDisp = q ? formatCorrectAnswerDisplay(q) : '-';
+        const isCorr = typeof explicitCorrect === 'boolean'
+          ? explicitCorrect
+          : (explicitScore !== undefined ? Number(explicitScore) > 0 : evaluateAnswerCorrectness(rawVal, q));
+        const sc = explicitScore !== undefined ? Number(explicitScore) : (isCorr ? explicitMax : 0);
+
+        return {
+          no: idx + 1,
+          question: q ? q.question_text : `ข้อสอบรหัส ${qId}`,
+          studentAnswer: stDisp,
+          correctAnswer: keyDisp,
+          isCorrect: isCorr,
+          score: sc,
+          maxScore: explicitMax,
+          timeSpentSec: explicitTime
+        };
+      });
+    }
+
+    function computeDurationMinutes(sub) {
+      if (sub.duration_minutes !== null && sub.duration_minutes !== undefined && sub.duration_minutes !== '') {
+        return Math.round(Number(sub.duration_minutes) * 10) / 10;
+      }
+      const sec = sub.duration_sec ?? sub.duration_seconds ?? sub.time_spent_sec ?? sub.elapsed_seconds;
+	if (sec !== null && sec !== undefined && sec !== '') {
+  	return Math.round((Number(sec) / 60) * 10) / 10;
+	}
+      if (sub.started_at && sub.submitted_at) {
+        const diffMs = new Date(sub.submitted_at).getTime() - new Date(sub.started_at).getTime();
+        if (!isNaN(diffMs) && diffMs >= 0) {
+          return Math.max(1, Math.round(diffMs / 60000));
+        }
+      }
+      return '-';
+    }
+
+    function populateSessionFilter(sessions, targetSessionId) {
+      const select = document.getElementById('sessionFilter');
+      if (!select) return;
+      const prevVal = targetSessionId || select.value || 'ALL';
+      select.innerHTML = '<option value="ALL">ทุกรอบการสอบ (' + sessions.length + ' รอบ)</option>' +
+        sessions.map(se => `<option value="${escapeHtml(se.session_id)}">${escapeHtml(se.title || se.session_id)}</option>`).join('');
+      if (prevVal !== 'ALL' && sessions.some(se => String(se.session_id) === String(prevVal))) {
+        select.value = prevVal;
+      } else {
+        select.value = 'ALL';
+      }
+    }
+
+    function onSessionFilterChange() {
+      populateClassFilter();
+      renderStudentList();
+      const currentVisible = getFilteredStudents();
+      if (currentVisible.length > 0 && !currentVisible.some(s => s.recordKey === selectedRecordKey)) {
+        selectStudent(currentVisible[0].recordKey);
+      } else if (currentVisible.length === 0) {
+        selectedRecordKey = null;
+        renderStudentDetail();
+      }
+    }
+
+    async function loadFromSupabase(showNotify = false) {
+      const client = getSupabaseClient();
+      if (!client) {
+        setDataSourceBadge('ไม่พบ config.js (โหมดตัวอย่าง)', 'bg-amber-50 text-amber-700 border-amber-200');
+        loadDemoData();
+        return;
+      }
+
+      setDataSourceBadge('กำลังโหลดข้อมูลจาก Supabase...', 'bg-blue-50 text-blue-700 border-blue-200');
+      await updateSupabaseAuthUI();
+
+      try {
+        const [seRes, stRes, qRes] = await Promise.all([
+          client.from('exam_sessions').select('*').order('created_at', { ascending: false }),
+          client.from('students').select('*'),
+          client.from('questions').select('*'),
+          loadSchoolSettingsFromSupabase()
+        ]);
+
+        let suRes = await client.from('submissions').select('*').order('submitted_at', { ascending: false });
+        if (suRes.error && String(suRes.error.message || '').includes('submitted_at')) {
+          suRes = await client.from('submissions').select('*');
+        }
+
+        const firstErr = seRes.error || stRes.error || qRes.error || suRes.error;
+        if (firstErr) throw firstErr;
+
+        const sessions = seRes.data || [];
+        const students = stRes.data || [];
+        const questions = qRes.data || [];
+        const submissions = suRes.data || [];
+
+        supabaseSessionsList = sessions;
+        const sessionMap = new Map(sessions.map(s => [String(s.session_id), s]));
+        const studentMap = new Map(students.map(s => [String(s.student_id), s]));
+        const questionMap = new Map(questions.map(q => [String(q.question_id), q]));
+
+        const records = submissions.map((sub, idx) => {
+          const st = studentMap.get(String(sub.student_id)) || {};
+          const se = sessionMap.get(String(sub.session_id)) || {};
+
+          const fullName = st.full_name ||
+            [st.prefix, st.first_name, st.last_name].filter(Boolean).join(' ').trim() ||
+            `นักเรียนรหัส ${sub.student_id}`;
+
+          const classRoom = st.grade_level && st.room
+            ? `${st.grade_level}/${st.room}`
+            : (st.grade_level || st.room || '-');
+
+          const answers = buildSubmissionAnswers(sub, se, questionMap);
+          const cheatLogs = parseSupabaseViolations(sub);
+
+          const rawScore = sub.score ?? sub.total_score;
+          const rawMax = sub.max_score ?? sub.total_questions ?? (answers.length > 0 ? answers.reduce((acc, a) => acc + Number(a.maxScore || 1), 0) : undefined);
+
+          const recKey = `${sub.session_id || 's'}__${sub.student_id || 'u'}__${sub.submission_id || sub.id || idx}`;
+
+          return {
+            recordKey: recKey,
+            sessionId: String(sub.session_id || ''),
+            studentId: String(sub.student_id || `ST-${idx + 1}`),
+            name: fullName,
+            classRoom,
+            number: st.class_no !== null && st.class_no !== undefined && st.class_no !== '' ? String(st.class_no) : '-',
+            examTitle: se.title || (sub.session_id ? `รอบสอบ ${sub.session_id}` : 'แบบทดสอบออนไลน์'),
+            submittedAt: formatThaiDateTime(sub.submitted_at || sub.updated_at || sub.created_at),
+            durationMinutes: computeDurationMinutes(sub),
+            passScorePercent: Number(se.pass_score_percent ?? se.pass_percent ?? 60),
+            score: rawScore !== null && rawScore !== undefined ? Number(rawScore) : undefined,
+            maxScore: rawMax !== null && rawMax !== undefined ? Number(rawMax) : undefined,
+            submissionStatus: sub.status || '',
+            answers,
+            cheatLogs
+          };
+        });
+
+        currentDataMode = 'supabase';
+        studentsData = records;
+
+        const params = new URLSearchParams(window.location.search);
+        const paramSessionId = params.get('sessionId') || '';
+        const paramStudentId = params.get('studentId') || '';
+
+        populateSessionFilter(sessions, paramSessionId);
+        populateClassFilter();
+
+        if (records.length === 0) {
+          selectedRecordKey = null;
+          setDataSourceBadge('Supabase (ยังไม่มีข้อมูลส่งข้อสอบ)', 'bg-emerald-50 text-emerald-700 border-emerald-200');
+          document.getElementById('emptyStateTitle').textContent = 'ยังไม่มีข้อมูลการส่งข้อสอบใน Supabase';
+          document.getElementById('emptyStateDesc').textContent = 'เมื่อนักเรียนเข้าทำข้อสอบและส่งคำตอบ หรือหากยังไม่ได้เข้าสู่ระบบครูผู้สอน ให้กดปุ่ม "เชื่อมต่อ/นำเข้าข้อมูล" เพื่อตรวจสอบสิทธิ์';
+          renderStudentList();
+          renderStudentDetail();
+          return;
+        }
+
+        const visible = getFilteredStudents();
+        let matched = null;
+        if (paramStudentId) {
+          matched = visible.find(s => s.studentId === paramStudentId) || records.find(s => s.studentId === paramStudentId);
+        }
+        selectedRecordKey = matched ? matched.recordKey : (visible[0]?.recordKey || records[0].recordKey);
+
+        setDataSourceBadge(`Supabase (${records.length} รายการ)`, 'bg-emerald-50 text-emerald-700 border-emerald-200');
+        renderStudentList();
+        renderStudentDetail();
+
+        if (showNotify) {
+          showToast(`โหลดข้อมูลจาก Supabase สำเร็จ (${records.length} รายการ)`);
+        }
+      } catch (err) {
+        console.error('Supabase load error:', err);
+        setDataSourceBadge('เชื่อมต่อ Supabase ไม่สำเร็จ', 'bg-rose-50 text-rose-700 border-rose-200');
+        document.getElementById('emptyStateTitle').textContent = 'ไม่สามารถดึงข้อมูลจาก Supabase ได้';
+        document.getElementById('emptyStateDesc').textContent = `สาเหตุ: ${err.message || err} — กรุณากดปุ่ม "เชื่อมต่อ/นำเข้าข้อมูล" เพื่อเข้าสู่ระบบครูผู้สอน`;
+        studentsData = [];
+        selectedRecordKey = null;
+        renderStudentList();
+        renderStudentDetail();
+        switchConnectTab('supabase');
+        openConnectModal();
+      }
+    }
+
+    // =========================================================================
+    // 3. DATA NORMALIZATION & RISK CALCULATION
+    // =========================================================================
+    function computeStudentStats(st) {
+      const answers = Array.isArray(st.answers) ? st.answers : [];
+      let totalScore = 0;
+      let maxScore = 0;
+      let correctCount = 0;
+      let wrongCount = 0;
+      let blankCount = 0;
+
+      if (answers.length > 0) {
+        answers.forEach(a => {
+          const m = Number(a.maxScore ?? 1);
+          const s = Number(a.score ?? (a.isCorrect ? m : 0));
+          maxScore += m;
+          totalScore += s;
+          const ansText = (a.studentAnswer ?? '').toString().trim();
+          if (!ansText) {
+            blankCount++;
+          } else if (a.isCorrect === true || s > 0) {
+            correctCount++;
+          } else {
+            wrongCount++;
+          }
+        });
+        if (st.score !== undefined && st.score !== null && !isNaN(Number(st.score)) && totalScore === 0 && Number(st.score) > 0) {
+          totalScore = Number(st.score);
+        }
+        if (st.maxScore !== undefined && st.maxScore !== null && Number(st.maxScore) > maxScore) {
+          maxScore = Number(st.maxScore);
+        }
+      } else {
+        totalScore = Number(st.score ?? 0);
+        maxScore = Number(st.maxScore ?? 0);
+      }
+
+      const percent = maxScore > 0 ? Math.round((totalScore / maxScore) * 1000) / 10 : 0;
+      const passThreshold = Number(st.passScorePercent ?? 60);
+      const passed = maxScore > 0 ? percent >= passThreshold : false;
+
+      const cheatLogs = Array.isArray(st.cheatLogs) ? st.cheatLogs : [];
+      const cheatCount = cheatLogs.length;
+      const highCount = cheatLogs.filter(c => (c.severity || '').toUpperCase() === 'HIGH').length;
+
+      let riskLevel = 'CLEAN';
+      if (cheatCount >= 3 || highCount >= 2) {
+        riskLevel = 'HIGH';
+      } else if (cheatCount >= 1) {
+        riskLevel = 'MEDIUM';
+      }
+
+      return {
+        totalScore,
+        maxScore,
+        percent,
+        passed,
+        correctCount,
+        wrongCount,
+        blankCount,
+        totalQuestions: answers.length,
+        cheatCount,
+        riskLevel
+      };
+    }
+
+    function normalizeIncomingData(raw) {
+      let list = [];
+      if (Array.isArray(raw)) {
+        list = raw;
+      } else if (raw && Array.isArray(raw.students)) {
+        list = raw.students;
+      } else if (raw && Array.isArray(raw.data)) {
+        list = raw.data;
+      } else if (raw && Array.isArray(raw.results)) {
+        list = raw.results;
+      } else if (raw && typeof raw === 'object') {
+        list = [raw];
+      }
+
+      return list.map((item, idx) => {
+        let answers = [];
+        if (Array.isArray(item.answers)) {
+          answers = item.answers.map((a, i) => ({
+            no: a.no ?? a.questionNo ?? (i + 1),
+            question: a.question ?? a.questionText ?? a.prompt ?? `ข้อที่ ${i + 1}`,
+            studentAnswer: a.studentAnswer ?? a.answer ?? a.selected ?? '',
+            correctAnswer: a.correctAnswer ?? a.key ?? a.expected ?? '-',
+            isCorrect: typeof a.isCorrect === 'boolean'
+              ? a.isCorrect
+              : (a.score !== undefined ? Number(a.score) > 0 : String(a.studentAnswer || '').trim() !== '' && String(a.studentAnswer || '').trim() === String(a.correctAnswer || '').trim()),
+            score: a.score ?? (a.isCorrect ? (a.maxScore ?? 1) : 0),
+            maxScore: a.maxScore ?? 1,
+            timeSpentSec: a.timeSpentSec ?? a.time ?? null
+          }));
+        } else if (typeof item.answers === 'string' && item.answers.trim().startsWith('[')) {
+          try { answers = JSON.parse(item.answers); } catch (e) {}
+        } else {
+          Object.keys(item).forEach(k => {
+            const match = k.match(/^(?:ข้อที่|ข้อ|Q|q)[\s_.-]*(\d+)$/);
+            if (match) {
+              const qNum = Number(match[1]);
+              const val = String(item[k] ?? '').trim();
+              const isWrongFlag = val.includes('✗') || val.includes('❌') || val.toLowerCase().includes('wrong');
+              const isCorrectFlag = val.includes('✓') || val.includes('✅') || val.toLowerCase().includes('correct');
+              answers.push({
+                no: qNum,
+                question: `คำถามข้อที่ ${qNum}`,
+                studentAnswer: val,
+                correctAnswer: item[`เฉลย_${qNum}`] ?? item[`Key_${qNum}`] ?? '-',
+                isCorrect: isCorrectFlag ? true : (isWrongFlag ? false : (val !== '' && val === String(item[`เฉลย_${qNum}`] ?? ''))),
+                score: isCorrectFlag ? 1 : 0,
+                maxScore: 1,
+                timeSpentSec: null
+              });
+            }
+          });
+          answers.sort((a, b) => a.no - b.no);
+        }
+
+        let cheatLogs = [];
+        if (Array.isArray(item.cheatLogs)) {
+          cheatLogs = item.cheatLogs;
+        } else if (Array.isArray(item.violations)) {
+          cheatLogs = item.violations;
+        } else if (typeof item.cheatLogs === 'string' && item.cheatLogs.trim().startsWith('[')) {
+          try { cheatLogs = JSON.parse(item.cheatLogs); } catch (e) {}
+        } else {
+          const tabSwitch = Number(item.tabSwitches ?? item['สลับหน้าจอ'] ?? item['สลับแท็บ'] ?? 0);
+          const fsExit = Number(item.fullscreenExits ?? item['ออกเต็มจอ'] ?? 0);
+          const copyCount = Number(item.copyAttempts ?? item['คัดลอก'] ?? 0);
+          const cheatNote = item.cheatDetail ?? item['รายละเอียดทุจริต'] ?? item['หมายเหตุทุจริต'] ?? '';
+          for (let i = 0; i < tabSwitch; i++) {
+            cheatLogs.push({ timestamp: item.submittedAt || '-', type: 'สลับแท็บ (Tab Switch)', questionNo: '-', detail: 'ตรวจพบการสลับหน้าจอระหว่างสอบ', severity: 'HIGH' });
+          }
+          for (let i = 0; i < fsExit; i++) {
+            cheatLogs.push({ timestamp: item.submittedAt || '-', type: 'ออกจากเต็มหน้าจอ (Fullscreen Exit)', questionNo: '-', detail: 'ตรวจพบการออกจากโหมดเต็มหน้าจอ', severity: 'MEDIUM' });
+          }
+          for (let i = 0; i < copyCount; i++) {
+            cheatLogs.push({ timestamp: item.submittedAt || '-', type: 'คัดลอกข้อความ (Copy)', questionNo: '-', detail: 'ตรวจพบการคัดลอกข้อความ', severity: 'HIGH' });
+          }
+          if (cheatNote && cheatLogs.length === 0) {
+            cheatLogs.push({ timestamp: item.submittedAt || '-', type: 'บันทึกพฤติกรรมผิดปกติ', questionNo: '-', detail: String(cheatNote), severity: 'MEDIUM' });
+          }
+        }
+
+        const studentId = String(item.studentId ?? item.id ?? item['รหัสนักเรียน'] ?? item['รหัส'] ?? `ST-${idx + 1}`);
+        const sessionId = String(item.sessionId ?? item.session_id ?? '');
+
+        return {
+          recordKey: item.recordKey || `${sessionId || 'ext'}__${studentId}__${idx}`,
+          sessionId,
+          studentId,
+          name: String(item.name ?? item.fullName ?? item['ชื่อ-สกุล'] ?? item['ชื่อ'] ?? `นักเรียนคนที่ ${idx + 1}`),
+          classRoom: String(item.classRoom ?? item.room ?? item.class ?? item['ห้อง'] ?? item['ห้องเรียน'] ?? '-'),
+          number: String(item.number ?? item.no ?? item['เลขที่'] ?? '-'),
+          examTitle: String(item.examTitle ?? item.examName ?? item['ชุดข้อสอบ'] ?? item['วิชา'] ?? 'แบบทดสอบออนไลน์'),
+          submittedAt: String(item.submittedAt ?? item.timestamp ?? item['เวลาส่ง'] ?? item['วันที่สอบ'] ?? '-'),
+          durationMinutes: item.durationMinutes ?? item.duration ?? item['เวลาที่ใช้'] ?? '-',
+          passScorePercent: Number(item.passScorePercent ?? 60),
+          score: item.score ?? item['คะแนน'],
+          maxScore: item.maxScore ?? item['คะแนนเต็ม'],
+          answers,
+          cheatLogs: cheatLogs.map(c => ({
+            timestamp: c.timestamp ?? c.time ?? c.at ?? '-',
+            type: c.type ?? c.event ?? mapViolationCodeLabel(c.code) ?? 'พฤติกรรมน่าสงสัย',
+            questionNo: c.questionNo ?? c.question_no ?? c.question ?? '-',
+            detail: c.detail ?? c.reason ?? c.message ?? c.description ?? '-',
+            severity: (c.severity || 'MEDIUM').toUpperCase()
+          }))
+        };
+      });
+    }
+
+    // =========================================================================
+    // 4. RENDERING FUNCTIONS
+    // =========================================================================
+    function getFilteredStudents() {
+      const q = document.getElementById('searchInput').value.trim().toLowerCase();
+      const ses = document.getElementById('sessionFilter').value;
+      const cls = document.getElementById('classFilter').value;
+      const risk = document.getElementById('riskFilter').value;
+
+      return studentsData.filter(st => {
+        const stats = computeStudentStats(st);
+        const matchSession = ses === 'ALL' || st.sessionId === ses;
+        const matchSearch = !q ||
+          st.name.toLowerCase().includes(q) ||
+          st.studentId.toLowerCase().includes(q) ||
+          st.classRoom.toLowerCase().includes(q) ||
+          st.examTitle.toLowerCase().includes(q);
+        const matchClass = cls === 'ALL' || st.classRoom === cls;
+        const matchRisk = risk === 'ALL' || stats.riskLevel === risk;
+        return matchSession && matchSearch && matchClass && matchRisk;
+      });
+    }
+
+    function populateClassFilter() {
+      const select = document.getElementById('classFilter');
+      const ses = document.getElementById('sessionFilter').value;
+      const prev = select.value;
+      const pool = ses === 'ALL' ? studentsData : studentsData.filter(s => s.sessionId === ses);
+      const classes = [...new Set(pool.map(s => s.classRoom).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'th', { numeric: true }));
+      select.innerHTML = '<option value="ALL">ทุกห้องเรียน</option>' +
+        classes.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+      if (classes.includes(prev)) select.value = prev;
+    }
+
+    function renderStudentList() {
+      const filtered = getFilteredStudents();
+
+      document.getElementById('studentCountBadge').textContent = `${filtered.length} คน`;
+      const container = document.getElementById('studentListContainer');
+
+      if (filtered.length === 0) {
+        container.innerHTML = `<div class="p-8 text-center text-sm text-slate-400">ไม่พบนักเรียนที่ตรงกับเงื่อนไข</div>`;
+        return;
+      }
+
+      container.innerHTML = filtered.map(st => {
+        const stats = computeStudentStats(st);
+        const isActive = st.recordKey === selectedRecordKey;
+        const riskDot = stats.riskLevel === 'HIGH'
+          ? '<span class="px-1.5 py-0.5 rounded-md text-[11px] font-semibold bg-rose-100 text-rose-700">ทุจริต ' + stats.cheatCount + '</span>'
+          : stats.riskLevel === 'MEDIUM'
+            ? '<span class="px-1.5 py-0.5 rounded-md text-[11px] font-semibold bg-amber-100 text-amber-700">เฝ้าระวัง ' + stats.cheatCount + '</span>'
+            : '<span class="px-1.5 py-0.5 rounded-md text-[11px] font-semibold bg-emerald-100 text-emerald-700">ปกติ</span>';
+
+        return `
+          <button onclick="selectStudent('${escapeAttr(st.recordKey)}')"
+            class="w-full text-left p-3.5 transition flex items-start justify-between gap-2 ${isActive ? 'bg-brand-50/90 border-l-4 border-brand-600' : 'hover:bg-slate-50 border-l-4 border-transparent'}">
+            <div class="min-w-0">
+              <p class="font-semibold text-sm text-slate-900 truncate">${escapeHtml(st.name)}</p>
+              <p class="text-xs text-slate-500 mt-0.5">รหัส ${escapeHtml(st.studentId)} • ${escapeHtml(st.classRoom)} เลขที่ ${escapeHtml(st.number)}</p>
+              <p class="text-[11px] text-slate-400 truncate mt-0.5">${escapeHtml(st.examTitle)}</p>
+              <div class="mt-2 flex items-center gap-1.5">
+                ${riskDot}
+                <span class="text-[11px] font-medium px-1.5 py-0.5 rounded-md ${stats.passed ? 'bg-slate-100 text-slate-700' : 'bg-rose-50 text-rose-600'}">
+                  ${stats.totalScore}/${stats.maxScore} (${stats.percent}%)
+                </span>
+              </div>
+            </div>
+            <i data-lucide="chevron-right" class="w-4 h-4 shrink-0 mt-1 ${isActive ? 'text-brand-600' : 'text-slate-300'}"></i>
+          </button>
+        `;
+      }).join('');
+
+      lucide.createIcons();
+    }
+
+    function selectStudent(recordKey) {
+      selectedRecordKey = recordKey;
+      currentAnswerFilter = 'ALL';
+      updateFilterButtonsUI();
+      renderStudentList();
+      renderStudentDetail();
+    }
+
+    function renderStudentDetail() {
+      const st = studentsData.find(s => s.recordKey === selectedRecordKey);
+      const emptyEl = document.getElementById('emptyState');
+      const detailEl = document.getElementById('detailContent');
+
+      if (!st) {
+        emptyEl.classList.remove('hidden');
+        detailEl.classList.add('hidden');
+        return;
+      }
+
+      emptyEl.classList.add('hidden');
+      detailEl.classList.remove('hidden');
+
+      const stats = computeStudentStats(st);
+
+      const initials = st.name.replace(/^(นาย|นางสาว|เด็กชาย|เด็กหญิง|ด\.ช\.|ด\.ญ\.)\s*/i, '').charAt(0) || 'น';
+      document.getElementById('studentAvatar').textContent = initials;
+      document.getElementById('stName').textContent = st.name;
+      document.getElementById('stId').textContent = st.studentId;
+      document.getElementById('stClass').textContent = st.classRoom;
+      document.getElementById('stNo').textContent = st.number;
+      document.getElementById('stExamTitle').textContent = st.examTitle;
+      document.getElementById('stSubmittedAt').textContent = st.submittedAt;
+      document.getElementById('stDuration').textContent = st.durationMinutes !== '-' ? `${st.durationMinutes} นาที` : '-';
+
+      const riskBadge = document.getElementById('stRiskBadge');
+      if (stats.riskLevel === 'HIGH') {
+        riskBadge.className = 'inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-100 text-rose-700 border border-rose-200';
+        riskBadge.innerHTML = `<i data-lucide="alert-triangle" class="w-3.5 h-3.5"></i> ความเสี่ยงทุจริตสูง (${stats.cheatCount} เหตุการณ์)`;
+      } else if (stats.riskLevel === 'MEDIUM') {
+        riskBadge.className = 'inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 border border-amber-200';
+        riskBadge.innerHTML = `<i data-lucide="alert-circle" class="w-3.5 h-3.5"></i> เฝ้าระวัง (${stats.cheatCount} เหตุการณ์)`;
+      } else {
+        riskBadge.className = 'inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700 border border-emerald-200';
+        riskBadge.innerHTML = `<i data-lucide="shield-check" class="w-3.5 h-3.5"></i> ปกติ (ไม่พบการทุจริต)`;
+      }
+
+      document.getElementById('kpiScore').textContent = stats.totalScore;
+      document.getElementById('kpiMaxScore').textContent = `/ ${stats.maxScore}`;
+      document.getElementById('kpiPercent').textContent = `${stats.percent}%`;
+
+      const passEl = document.getElementById('kpiPassStatus');
+      passEl.textContent = stats.passed ? 'ผ่านเกณฑ์' : 'ไม่ผ่านเกณฑ์';
+      passEl.className = stats.passed
+        ? 'px-2 py-0.5 rounded-full font-semibold bg-emerald-100 text-emerald-700'
+        : 'px-2 py-0.5 rounded-full font-semibold bg-rose-100 text-rose-700';
+
+      document.getElementById('kpiCorrect').textContent = stats.correctCount;
+      const correctPct = stats.totalQuestions > 0 ? Math.round((stats.correctCount / stats.totalQuestions) * 100) : 0;
+      document.getElementById('kpiCorrectBar').style.width = `${correctPct}%`;
+
+      document.getElementById('kpiWrong').textContent = stats.wrongCount;
+      document.getElementById('kpiBlank').textContent = `(ไม่ตอบ ${stats.blankCount})`;
+      document.getElementById('kpiTotalQuestions').textContent = stats.totalQuestions;
+
+      const cheatCard = document.getElementById('kpiCheatCard');
+      document.getElementById('kpiCheatCount').textContent = stats.cheatCount;
+      if (stats.riskLevel === 'HIGH') {
+        cheatCard.className = 'rounded-xl p-4 bg-rose-50 border border-rose-200 text-rose-900';
+        document.getElementById('kpiCheatNote').textContent = 'ควรตรวจสอบพฤติกรรมอย่างเร่งด่วน';
+      } else if (stats.riskLevel === 'MEDIUM') {
+        cheatCard.className = 'rounded-xl p-4 bg-amber-50 border border-amber-200 text-amber-900';
+        document.getElementById('kpiCheatNote').textContent = 'พบเหตุการณ์ผิดปกติเล็กน้อย';
+      } else {
+        cheatCard.className = 'rounded-xl p-4 bg-slate-50 border border-slate-200 text-slate-900';
+        document.getElementById('kpiCheatNote').textContent = 'ไม่พบพฤติกรรมผิดปกติ';
+      }
+
+      renderCheatSection(st);
+      renderAnswersTable(st);
+
+      lucide.createIcons();
+    }
+
+    function renderCheatSection(st) {
+      const logs = st.cheatLogs || [];
+      const pillsEl = document.getElementById('cheatSummaryPills');
+      const noCheatBox = document.getElementById('noCheatBox');
+      const tableWrap = document.getElementById('cheatTableWrap');
+      const tbody = document.getElementById('cheatLogBody');
+
+      if (logs.length === 0) {
+        pillsEl.innerHTML = '';
+        noCheatBox.classList.remove('hidden');
+        tableWrap.classList.add('hidden');
+        return;
+      }
+
+      noCheatBox.classList.add('hidden');
+      tableWrap.classList.remove('hidden');
+
+      const typeCounts = {};
+      logs.forEach(l => { typeCounts[l.type] = (typeCounts[l.type] || 0) + 1; });
+      pillsEl.innerHTML = Object.entries(typeCounts).map(([type, count]) => `
+        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-rose-50 text-rose-700 border border-rose-200">
+          ${escapeHtml(type)}: <strong>${count}</strong>
+        </span>
+      `).join('');
+
+      tbody.innerHTML = logs.map((log, idx) => {
+        const sev = (log.severity || 'MEDIUM').toUpperCase();
+        const sevBadge = sev === 'HIGH'
+          ? '<span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-rose-100 text-rose-700">สูง</span>'
+          : sev === 'LOW'
+            ? '<span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-600">ต่ำ</span>'
+            : '<span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">ปานกลาง</span>';
+
+        return `
+          <tr class="hover:bg-rose-50/30 transition">
+            <td class="py-3 px-3 text-center text-slate-500 font-medium">${idx + 1}</td>
+            <td class="py-3 px-3 text-xs font-mono text-slate-600">${escapeHtml(log.timestamp)}</td>
+            <td class="py-3 px-3 font-semibold text-slate-800">${escapeHtml(log.type)}</td>
+            <td class="py-3 px-3 text-center">
+              <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-xs font-medium">
+                ${log.questionNo !== '-' ? 'ข้อ ' + escapeHtml(String(log.questionNo)) : '-'}
+              </span>
+            </td>
+            <td class="py-3 px-3 text-slate-700">${escapeHtml(log.detail)}</td>
+            <td class="py-3 px-3 text-center">${sevBadge}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function setAnswerFilter(filter) {
+      currentAnswerFilter = filter;
+      updateFilterButtonsUI();
+      const st = studentsData.find(s => s.recordKey === selectedRecordKey);
+      if (st) renderAnswersTable(st);
+    }
+
+    function updateFilterButtonsUI() {
+      document.querySelectorAll('.ans-filter-btn').forEach(btn => {
+        if (btn.dataset.ansFilter === currentAnswerFilter) {
+          btn.className = 'ans-filter-btn px-3 py-1.5 rounded-lg bg-white text-slate-900 shadow-sm';
+        } else {
+          btn.className = 'ans-filter-btn px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900';
+        }
+      });
+    }
+
+    function renderAnswersTable(st) {
+      const tbody = document.getElementById('answersTableBody');
+      const answers = st.answers || [];
+
+      const filtered = answers.filter(a => {
+        const isBlank = !String(a.studentAnswer ?? '').trim();
+        if (currentAnswerFilter === 'CORRECT') return !isBlank && a.isCorrect;
+        if (currentAnswerFilter === 'WRONG') return !isBlank && !a.isCorrect;
+        if (currentAnswerFilter === 'BLANK') return isBlank;
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-slate-400">ไม่มีรายการคำตอบในหมวดหมู่นี้</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(a => {
+        const ansText = String(a.studentAnswer ?? '').trim();
+        const isBlank = !ansText;
+        let statusHtml = '';
+        let rowBg = '';
+        let ansColor = '';
+
+        if (isBlank) {
+          statusHtml = '<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-600">ไม่ได้ตอบ</span>';
+          rowBg = 'bg-slate-50/40';
+          ansColor = 'text-slate-400 italic';
+        } else if (a.isCorrect) {
+          statusHtml = '<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700">✓ ถูก</span>';
+          rowBg = 'hover:bg-emerald-50/30';
+          ansColor = 'text-emerald-800 font-medium';
+        } else {
+          statusHtml = '<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-100 text-rose-700">✗ ผิด</span>';
+          rowBg = 'bg-rose-50/20 hover:bg-rose-50/40';
+          ansColor = 'text-rose-700 font-medium';
+        }
+
+        const timeLabel = a.timeSpentSec !== null && a.timeSpentSec !== undefined ? `${a.timeSpentSec} วินาที` : '-';
+
+        return `
+          <tr class="${rowBg} transition">
+            <td class="py-3 px-3 text-center font-semibold text-slate-700">${escapeHtml(String(a.no))}</td>
+            <td class="py-3 px-3 text-slate-800 leading-relaxed whitespace-pre-line">${escapeHtml(String(a.question))}</td>
+            <td class="py-3 px-3 ${ansColor}">${isBlank ? '(ไม่ได้เลือกคำตอบ)' : escapeHtml(ansText)}</td>
+            <td class="py-3 px-3 text-slate-700">${escapeHtml(String(a.correctAnswer))}</td>
+            <td class="py-3 px-3 text-center">${statusHtml}</td>
+            <td class="py-3 px-3 text-center font-semibold text-slate-800">${a.score} / ${a.maxScore}</td>
+            <td class="py-3 px-3 text-center text-xs text-slate-500">${timeLabel}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 5. INDIVIDUAL EXCEL EXPORT (ExcelJS Styled Multi-Sheet + Fallback)
+    // =========================================================================
+    async function exportIndividualExcel() {
+      const st = studentsData.find(s => s.recordKey === selectedRecordKey);
+      if (!st) {
+        showToast('กรุณาเลือกนักเรียนก่อนส่งออกไฟล์');
+        return;
+      }
+
+      const stats = computeStudentStats(st);
+      const safeName = `${st.studentId}_${st.name}`.replace(/[\\/:*?"<>|\s]+/g, '_');
+      const fileName = `รายงานผลสอบรายบุคคล_${safeName}.xlsx`;
+      const reportTitle = schoolBranding.schoolName
+        ? `รายงานสรุปผลคะแนนและตรวจสอบการทุจริตรายบุคคล — ${schoolBranding.schoolName}`
+        : 'รายงานสรุปผลคะแนนและตรวจสอบการทุจริตรายบุคคล';
+
+      if (typeof ExcelJS !== 'undefined') {
+        try {
+          const wb = new ExcelJS.Workbook();
+          wb.creator = schoolBranding.schoolName || 'Student Score & Anti-Cheat Report';
+          wb.created = new Date();
+
+          const headerFill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1E293B' } };
+          const subHeaderFill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE0E7FF' } };
+          const headerFont = { name: 'Sarabun', size: 11, bold: true, color: { argb: 'FFFFFFFF' } };
+          const baseFont = { name: 'Sarabun', size: 11 };
+          const boldFont = { name: 'Sarabun', size: 11, bold: true };
+          const thinBorder = {
+            top: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+            left: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+            bottom: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+            right: { style: 'thin', color: { argb: 'FFCBD5E1' } }
+          };
+
+          // --- SHEET 1: สรุปผลรายบุคคล ---
+          const ws1 = wb.addWorksheet('สรุปผลรายบุคคล');
+          ws1.columns = [
+            { width: 28 },
+            { width: 42 },
+            { width: 22 },
+            { width: 24 }
+          ];
+
+          ws1.mergeCells('A1:D1');
+          const titleCell = ws1.getCell('A1');
+          titleCell.value = reportTitle;
+          titleCell.font = { name: 'Sarabun', size: 15, bold: true, color: { argb: 'FFFFFFFF' } };
+          titleCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF4338CA' } };
+          titleCell.alignment = { vertical: 'middle', horizontal: 'center' };
+          ws1.getRow(1).height = 32;
+
+          const riskLabel = stats.riskLevel === 'HIGH' ? 'ความเสี่ยงสูง' : (stats.riskLevel === 'MEDIUM' ? 'เฝ้าระวัง' : 'ปกติ (ไม่พบการทุจริต)');
+          const infoRows = [
+            ['ชื่อ-นามสกุล', st.name, 'รหัสนักเรียน', st.studentId],
+            ['ห้องเรียน', st.classRoom, 'เลขที่', st.number],
+            ['ชุดข้อสอบ', st.examTitle, 'เวลาที่ใช้สอบ', st.durationMinutes !== '-' ? `${st.durationMinutes} นาที` : '-'],
+            ['วัน-เวลาที่ส่งข้อสอบ', st.submittedAt, 'ผลการประเมิน', stats.passed ? 'ผ่านเกณฑ์' : 'ไม่ผ่านเกณฑ์'],
+            ['คะแนนที่ได้ / คะแนนเต็ม', `${stats.totalScore} / ${stats.maxScore} (${stats.percent}%)`, 'ระดับความเสี่ยงทุจริต', riskLabel],
+            ['จำนวนข้อที่ตอบถูก', `${stats.correctCount} ข้อ`, 'จำนวนข้อที่ตอบผิด', `${stats.wrongCount} ข้อ`],
+            ['จำนวนข้อที่ไม่ได้ตอบ', `${stats.blankCount} ข้อ`, 'จำนวนเหตุการณ์ทุจริตทั้งหมด', `${stats.cheatCount} ครั้ง`]
+          ];
+
+          infoRows.forEach((r, idx) => {
+            const row = ws1.addRow(r);
+            row.height = 24;
+            row.eachCell((cell, colNumber) => {
+              cell.border = thinBorder;
+              cell.alignment = { vertical: 'middle', wrapText: true };
+              if (colNumber === 1 || colNumber === 3) {
+                cell.font = boldFont;
+                cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF1F5F9' } };
+              } else {
+                cell.font = baseFont;
+              }
+            });
+            if (idx === 4) {
+              const riskCell = row.getCell(4);
+              riskCell.font = { name: 'Sarabun', size: 11, bold: true, color: { argb: stats.riskLevel === 'HIGH' ? 'FFBE123C' : (stats.riskLevel === 'MEDIUM' ? 'FFB45309' : 'FF047857') } };
+            }
+          });
+
+          ws1.addRow([]);
+          const cheatSummaryHeader = ws1.addRow(['สรุปเหตุการณ์ทุจริตแยกตามประเภท', 'จำนวน (ครั้ง)']);
+          cheatSummaryHeader.height = 24;
+          [1, 2].forEach(c => {
+            const cell = cheatSummaryHeader.getCell(c);
+            cell.font = headerFont;
+            cell.fill = headerFill;
+            cell.border = thinBorder;
+            cell.alignment = { vertical: 'middle', horizontal: c === 2 ? 'center' : 'left' };
+          });
+
+          const typeCounts = {};
+          (st.cheatLogs || []).forEach(l => { typeCounts[l.type] = (typeCounts[l.type] || 0) + 1; });
+          const entries = Object.entries(typeCounts);
+          if (entries.length === 0) {
+            const r = ws1.addRow(['ไม่พบประวัติการทุจริต', 0]);
+            r.eachCell((cell, c) => {
+              cell.font = baseFont;
+              cell.border = thinBorder;
+              cell.alignment = { vertical: 'middle', horizontal: c === 2 ? 'center' : 'left' };
+            });
+          } else {
+            entries.forEach(([type, count]) => {
+              const r = ws1.addRow([type, count]);
+              r.eachCell((cell, c) => {
+                cell.font = baseFont;
+                cell.border = thinBorder;
+                cell.alignment = { vertical: 'middle', horizontal: c === 2 ? 'center' : 'left' };
+              });
+            });
+          }
+
+          // --- SHEET 2: รายละเอียดคำตอบรายข้อ ---
+          const ws2 = wb.addWorksheet('รายละเอียดคำตอบรายข้อ');
+          ws2.columns = [
+            { header: 'ข้อที่', key: 'no', width: 10 },
+            { header: 'โจทย์ / คำถาม', key: 'question', width: 48 },
+            { header: 'คำตอบของนักเรียน', key: 'studentAnswer', width: 34 },
+            { header: 'เฉลยที่ถูกต้อง', key: 'correctAnswer', width: 34 },
+            { header: 'ผลตรวจ', key: 'result', width: 14 },
+            { header: 'คะแนนที่ได้', key: 'score', width: 14 },
+            { header: 'คะแนนเต็ม', key: 'maxScore', width: 14 },
+            { header: 'เวลาที่ใช้ (วินาที)', key: 'time', width: 18 }
+          ];
+
+          const ws2Header = ws2.getRow(1);
+          ws2Header.height = 28;
+          ws2Header.eachCell(cell => {
+            cell.font = headerFont;
+            cell.fill = headerFill;
+            cell.border = thinBorder;
+            cell.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
+          });
+
+          (st.answers || []).forEach(a => {
+            const ansText = String(a.studentAnswer ?? '').trim();
+            const isBlank = !ansText;
+            const statusText = isBlank ? 'ไม่ได้ตอบ' : (a.isCorrect ? 'ถูก' : 'ผิด');
+            const row = ws2.addRow({
+              no: a.no,
+              question: a.question,
+              studentAnswer: isBlank ? '(ไม่ได้เลือกคำตอบ)' : ansText,
+              correctAnswer: a.correctAnswer,
+              result: statusText,
+              score: Number(a.score ?? 0),
+              maxScore: Number(a.maxScore ?? 1),
+              time: a.timeSpentSec ?? '-'
+            });
+            row.height = 24;
+            row.eachCell((cell, colNum) => {
+              cell.font = baseFont;
+              cell.border = thinBorder;
+              cell.alignment = {
+                vertical: 'middle',
+                horizontal: [1, 5, 6, 7, 8].includes(colNum) ? 'center' : 'left',
+                wrapText: true
+              };
+            });
+
+            const resCell = row.getCell(5);
+            if (isBlank) {
+              resCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF1F5F9' } };
+              resCell.font = { name: 'Sarabun', size: 11, bold: true, color: { argb: 'FF475569' } };
+            } else if (a.isCorrect) {
+              resCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFD1FAE5' } };
+              resCell.font = { name: 'Sarabun', size: 11, bold: true, color: { argb: 'FF065F46' } };
+            } else {
+              resCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFE4E6' } };
+              resCell.font = { name: 'Sarabun', size: 11, bold: true, color: { argb: 'FF9F1239' } };
+            }
+          });
+
+          const lastAnsRow = ws2.rowCount;
+          if (lastAnsRow >= 2) {
+            const totalRow = ws2.addRow({
+              no: '',
+              question: 'รวมคะแนนทั้งหมด',
+              studentAnswer: '',
+              correctAnswer: '',
+              result: `${stats.percent}%`,
+              score: { formula: `SUM(F2:F${lastAnsRow})` },
+              maxScore: { formula: `SUM(G2:G${lastAnsRow})` },
+              time: ''
+            });
+            totalRow.height = 26;
+            totalRow.eachCell((cell, colNum) => {
+              cell.font = boldFont;
+              cell.fill = subHeaderFill;
+              cell.border = thinBorder;
+              cell.alignment = { vertical: 'middle', horizontal: [5, 6, 7].includes(colNum) ? 'center' : 'left' };
+            });
+          }
+
+          // --- SHEET 3: บันทึกการทุจริต ---
+          const ws3 = wb.addWorksheet('บันทึกการทุจริต');
+          ws3.columns = [
+            { header: 'ลำดับ', key: 'idx', width: 10 },
+            { header: 'วัน-เวลาที่เกิดเหตุ', key: 'timestamp', width: 24 },
+            { header: 'ประเภทพฤติกรรม', key: 'type', width: 32 },
+            { header: 'ข้อที่กำลังทำ', key: 'qNo', width: 16 },
+            { header: 'รายละเอียด', key: 'detail', width: 50 },
+            { header: 'ระดับความเสี่ยง', key: 'severity', width: 18 }
+          ];
+
+          const ws3Header = ws3.getRow(1);
+          ws3Header.height = 28;
+          ws3Header.eachCell(cell => {
+            cell.font = headerFont;
+            cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF9F1239' } };
+            cell.border = thinBorder;
+            cell.alignment = { vertical: 'middle', horizontal: 'center' };
+          });
+
+          if ((st.cheatLogs || []).length === 0) {
+            const emptyRow = ws3.addRow({ idx: '-', timestamp: '-', type: 'ไม่พบประวัติการทุจริต', qNo: '-', detail: 'นักเรียนทำข้อสอบตามปกติ', severity: 'ปกติ' });
+            emptyRow.eachCell(c => { c.font = baseFont; c.border = thinBorder; });
+          } else {
+            st.cheatLogs.forEach((log, i) => {
+              const sevMap = { HIGH: 'สูง', MEDIUM: 'ปานกลาง', LOW: 'ต่ำ' };
+              const sevTh = sevMap[log.severity] || log.severity;
+              const row = ws3.addRow({
+                idx: i + 1,
+                timestamp: log.timestamp,
+                type: log.type,
+                qNo: log.questionNo !== '-' ? `ข้อ ${log.questionNo}` : '-',
+                detail: log.detail,
+                severity: sevTh
+              });
+              row.height = 24;
+              row.eachCell((cell, colNum) => {
+                cell.font = baseFont;
+                cell.border = thinBorder;
+                cell.alignment = {
+                  vertical: 'middle',
+                  horizontal: [1, 4, 6].includes(colNum) ? 'center' : 'left',
+                  wrapText: true
+                };
+              });
+              if (log.severity === 'HIGH') {
+                const sCell = row.getCell(6);
+                sCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFE4E6' } };
+                sCell.font = { name: 'Sarabun', size: 11, bold: true, color: { argb: 'FF9F1239' } };
+              }
+            });
+          }
+
+          const buffer = await wb.xlsx.writeBuffer();
+          const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+          triggerDownload(blob, fileName);
+          showToast(`ส่งออกไฟล์ ${fileName} เรียบร้อยแล้ว`);
+          return;
+        } catch (err) {
+          console.error('ExcelJS export error, falling back to SheetJS:', err);
+        }
+      }
+
+      // Fallback: SheetJS
+      if (typeof XLSX !== 'undefined') {
+        const wb = XLSX.utils.book_new();
+        const summaryAoA = [
+          [reportTitle],
+          ['ชื่อ-สกุล', st.name, 'รหัสนักเรียน', st.studentId],
+          ['ห้องเรียน', st.classRoom, 'เลขที่', st.number],
+          ['ชุดข้อสอบ', st.examTitle, 'ส่งข้อสอบ', st.submittedAt],
+          ['คะแนนที่ได้', stats.totalScore, 'คะแนนเต็ม', stats.maxScore],
+          ['ร้อยละ', `${stats.percent}%`, 'จำนวนเหตุการณ์ทุจริต', stats.cheatCount]
+        ];
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(summaryAoA), 'สรุปผลรายบุคคล');
+
+        const ansData = (st.answers || []).map(a => ({
+          'ข้อที่': a.no,
+          'โจทย์': a.question,
+          'คำตอบนักเรียน': a.studentAnswer || '(ไม่ตอบ)',
+          'เฉลย': a.correctAnswer,
+          'ผลตรวจ': !a.studentAnswer ? 'ไม่ตอบ' : (a.isCorrect ? 'ถูก' : 'ผิด'),
+          'คะแนนที่ได้': a.score,
+          'คะแนนเต็ม': a.maxScore
+        }));
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(ansData), 'รายละเอียดคำตอบรายข้อ');
+
+        const cheatData = (st.cheatLogs || []).length > 0
+          ? st.cheatLogs.map((l, i) => ({ 'ลำดับ': i + 1, 'วัน-เวลา': l.timestamp, 'ประเภท': l.type, 'ข้อที่': l.questionNo, 'รายละเอียด': l.detail, 'ความเสี่ยง': l.severity }))
+          : [{ 'หมายเหตุ': 'ไม่พบประวัติการทุจริต' }];
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(cheatData), 'บันทึกการทุจริต');
+
+        XLSX.writeFile(wb, fileName);
+        showToast(`ส่งออกไฟล์ ${fileName} เรียบร้อยแล้ว`);
+      } else {
+        alert('ไม่สามารถโหลดไลบรารีส่งออก Excel ได้ กรุณาตรวจสอบการเชื่อมต่ออินเทอร์เน็ต');
+      }
+    }
+
+    function triggerDownload(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    // =========================================================================
+    // 6. EXTERNAL DATA SOURCES (UPLOAD, API, JSON, LOCALSTORAGE, DEMO)
+    // =========================================================================
+    function applyNewData(raw, sourceLabel, badgeColorClass) {
+      const normalized = normalizeIncomingData(raw);
+      if (normalized.length === 0) {
+        alert('ไม่พบข้อมูลนักเรียนในแหล่งข้อมูลนี้ กรุณาตรวจสอบรูปแบบข้อมูล');
+        return;
+      }
+      currentDataMode = 'external';
+      studentsData = normalized;
+
+      const uniqueSessions = [...new Set(normalized.map(s => s.sessionId).filter(Boolean))];
+      const sesSelect = document.getElementById('sessionFilter');
+      sesSelect.innerHTML = '<option value="ALL">ทุกรอบการสอบ</option>' +
+        uniqueSessions.map(id => `<option value="${escapeHtml(id)}">${escapeHtml(id)}</option>`).join('');
+      sesSelect.value = 'ALL';
+
+      populateClassFilter();
+
+      const params = new URLSearchParams(window.location.search);
+      const targetId = params.get('studentId');
+      const found = targetId && studentsData.find(s => s.studentId === targetId);
+      selectedRecordKey = found ? found.recordKey : studentsData[0].recordKey;
+
+      setDataSourceBadge(sourceLabel, badgeColorClass);
+      renderStudentList();
+      renderStudentDetail();
+    }
+
+    function loadDemoData() {
+      applyNewData(DEMO_STUDENTS, 'ข้อมูลตัวอย่าง (Demo)', 'bg-amber-50 text-amber-700 border-amber-200');
+      showToast('โหลดข้อมูลตัวอย่างเรียบร้อยแล้ว');
+    }
+
+    function handleFileUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const ext = file.name.split('.').pop().toLowerCase();
+
+      if (ext === 'json') {
+        const reader = new FileReader();
+        reader.onload = e => {
+          try {
+            const parsed = JSON.parse(e.target.result);
+            applyNewData(parsed, `ไฟล์: ${file.name}`, 'bg-emerald-50 text-emerald-700 border-emerald-200');
+            closeConnectModal();
+            showToast(`นำเข้าข้อมูลจาก ${file.name} สำเร็จ`);
+          } catch (err) {
+            alert('ไฟล์ JSON ไม่ถูกต้อง: ' + err.message);
+          }
+        };
+        reader.readAsText(file, 'utf-8');
+      } else if (['xlsx', 'xls', 'csv'].includes(ext)) {
+        const reader = new FileReader();
+        reader.onload = e => {
+          try {
+            const data = new Uint8Array(e.target.result);
+            const workbook = XLSX.read(data, { type: 'array' });
+            const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+            const jsonRows = XLSX.utils.sheet_to_json(firstSheet, { defval: '' });
+            applyNewData(jsonRows, `ไฟล์: ${file.name}`, 'bg-emerald-50 text-emerald-700 border-emerald-200');
+            closeConnectModal();
+            showToast(`นำเข้าข้อมูลจาก ${file.name} สำเร็จ (${jsonRows.length} รายการ)`);
+          } catch (err) {
+            alert('ไม่สามารถอ่านไฟล์ตารางได้: ' + err.message);
+          }
+        };
+        reader.readAsArrayBuffer(file);
+      }
+      event.target.value = '';
+    }
+
+    async function fetchFromApi(customUrl) {
+      const url = (customUrl || document.getElementById('apiUrlInput').value || '').trim();
+      if (!url) {
+        alert('กรุณากรอก URL ของ API / Google Apps Script');
+        return;
+      }
+      try {
+        showToast('กำลังดึงข้อมูลจาก API...');
+        const res = await fetch(url);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const json = await res.json();
+        if (document.getElementById('saveApiCheckbox')?.checked) {
+          localStorage.setItem('EXAM_REPORT_API_URL', url);
+        }
+        applyNewData(json, 'เชื่อมต่อ API แล้ว', 'bg-emerald-50 text-emerald-700 border-emerald-200');
+        closeConnectModal();
+        showToast('ดึงข้อมูลจาก API สำเร็จ');
+      } catch (err) {
+        alert('ไม่สามารถดึงข้อมูลจาก API ได้:\n' + err.message);
+      }
+    }
+
+    function loadFromPastedJson() {
+      const text = document.getElementById('pasteJsonInput').value.trim();
+      if (!text) return;
+      try {
+        const parsed = JSON.parse(text);
+        applyNewData(parsed, 'ข้อมูล JSON ที่นำเข้า', 'bg-emerald-50 text-emerald-700 border-emerald-200');
+        closeConnectModal();
+        showToast('นำเข้าข้อมูล JSON สำเร็จ');
+      } catch (err) {
+        alert('รูปแบบ JSON ไม่ถูกต้อง: ' + err.message);
+      }
+    }
+
+    function downloadSampleJson() {
+      const blob = new Blob([JSON.stringify(DEMO_STUDENTS, null, 2)], { type: 'application/json;charset=utf-8' });
+      triggerDownload(blob, 'sample-student-reports.json');
+      showToast('ดาวน์โหลดไฟล์ JSON ต้นแบบแล้ว');
+    }
+
+    // =========================================================================
+    // 7. MODALS & UTILITIES
+    // =========================================================================
+    function openConnectModal() {
+      updateSupabaseAuthUI();
+      document.getElementById('connectModal').classList.remove('hidden');
+    }
+    function closeConnectModal() { document.getElementById('connectModal').classList.add('hidden'); }
+
+    function switchConnectTab(tab) {
+      ['supabase', 'file', 'api', 'json'].forEach(t => {
+        document.getElementById(`panel-${t}`).classList.toggle('hidden', t !== tab);
+        const btn = document.getElementById(`tab-${t}`);
+        if (t === tab) {
+          btn.className = 'connect-tab pb-2.5 border-b-2 border-brand-600 text-brand-700';
+        } else {
+          btn.className = 'connect-tab pb-2.5 border-b-2 border-transparent text-slate-500 hover:text-slate-800';
+        }
+      });
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      document.getElementById('toastMsg').textContent = msg;
+      el.classList.remove('hidden');
+      el.classList.add('flex');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        el.classList.add('hidden');
+        el.classList.remove('flex');
+      }, 3000);
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function escapeAttr(str) {
+      return String(str ?? '').replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '&quot;');
+    }
+
+    window.addEventListener('message', (event) => {
+      if (event.data && event.data.type === 'EXAM_ADMIN_REPORT_DATA' && event.data.payload) {
+        applyNewData(event.data.payload, 'รับข้อมูลจากหน้า Admin', 'bg-emerald-50 text-emerald-700 border-emerald-200');
+        showToast('รับข้อมูลนักเรียนจากหน้า Admin เรียบร้อยแล้ว');
+      }
+    });
+
+    // =========================================================================
+    // 8. INITIALIZATION (AUTO-CONNECT SUPABASE BY DEFAULT)
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', async () => {
+      lucide.createIcons();
+      const params = new URLSearchParams(window.location.search);
+      const apiParam = params.get('api');
+      const savedApi = localStorage.getItem('EXAM_REPORT_API_URL');
+
+      if (savedApi) {
+        document.getElementById('apiUrlInput').value = savedApi;
+      }
+
+      // โหลดโลโก้และชื่อโรงเรียนจาก Supabase (app_settings) ทันที
+      loadSchoolSettingsFromSupabase();
+
+      if (apiParam) {
+        document.getElementById('apiUrlInput').value = apiParam;
+        await fetchFromApi(apiParam);
+      } else {
+        // เชื่อมต่อฐานข้อมูล Supabase โดยอัตโนมัติเป็นค่าเริ่มต้น
+        await loadFromSupabase(false);
+      }
+    });
+  </script>
+</body>
+</html>

@@ -2380,6 +2380,7 @@
 
     const seMap = new Map(PORTAL_SESSIONS.map(s => [s.session_id, s]));
     tbody.innerHTML = done.map(sub => {
+      const subIdx = PORTAL_SUBMISSIONS.indexOf(sub);
       const se = seMap.get(sub.session_id) || {};
       const showScore = se.show_score !== false;
       const showAns = se.show_answers === true;
@@ -2407,9 +2408,12 @@
         <td class="text-center">${showScore ? `${sub.percent}%` : '-'}</td>
         <td class="text-center small">${sub.duration_sec ? `${(sub.duration_sec / 60).toFixed(1)} นาที` : '-'}</td>
         <td>${statusHtml}</td>
-        <td class="text-end">
-          ${showAns ? `<button class="btn btn-sm btn-outline-primary rounded-3" onclick="openAnswerReview('${esc(sub.session_id)}')">ดูเฉลยละเอียด</button>` : '<span class="small text-muted">-</span>'}
-        </td>
+        <td class="text-end text-nowrap">
+       <button class="btn btn-sm btn-outline-secondary rounded-3 ${showAns ? 'me-1' : ''}" onclick="openSubmittedAnswersView(${PORTAL_SUBMISSIONS.indexOf(sub)})">
+         <i class="bi bi-eye me-1"></i>ดูคำตอบที่ส่ง
+       </button>
+       ${showAns ? `<button class="btn btn-sm btn-outline-primary rounded-3" onclick="openAnswerReview('${esc(sub.session_id)}')">ดูเฉลยละเอียด</button>` : ''}
+     </td>
       </tr>`;
     }).join('');
   }
@@ -4225,6 +4229,152 @@
       </div>`;
     }).join('');
     typesetMath([body]);
+  }
+
+/* ==================== ดูรายละเอียดคำตอบที่นักเรียนส่ง (ไม่แสดงถูก-ผิด คะแนนรายข้อ และเฉลย) ==================== */
+  async function openSubmittedAnswersView(subIdx) {
+    const sub = PORTAL_SUBMISSIONS[subIdx];
+    if (!sub) return;
+    const se = PORTAL_SESSIONS.find(s => s.session_id === sub.session_id) || {};
+    const client = resolveSupabaseClient();
+
+    document.getElementById('reviewModalTitle').textContent = `รายละเอียดคำตอบที่ส่ง: ${se.title || sub.session_id}`;
+    const body = document.getElementById('reviewModalBody');
+    body.innerHTML = '<div class="text-center py-4"><span class="spinner-border spinner-border-sm me-2"></span>กำลังโหลดคำตอบที่ส่ง...</div>';
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('resultReviewModal')).show();
+
+    try {
+      let ansObj = sub.answers || {};
+      if (typeof ansObj === 'string') {
+        try { ansObj = JSON.parse(ansObj); } catch (_) { ansObj = {}; }
+      }
+
+      const qIds = (Array.isArray(se.question_ids) && se.question_ids.length)
+        ? se.question_ids
+        : Object.keys(ansObj);
+
+      if (!qIds.length) {
+        body.innerHTML = '<div class="text-center text-muted py-4">ไม่พบรายการข้อสอบในประวัติการส่งนี้</div>';
+        return;
+      }
+
+      // ดึงเฉพาะโจทย์และตัวเลือก โดยไม่ดึงคอลัมน์ correct_answer และ solution_text เพื่อป้องกันการดูเฉลย
+      const { data: qData, error: qErr } = await client
+        .from('questions')
+        .select('question_id, question_text, question_img, question_type, choice_a, choice_b, choice_c, choice_d, choice_e, choice_a_img, choice_b_img, choice_c_img, choice_d_img, choice_e_img, question_data')
+        .in('question_id', qIds);
+
+      if (qErr) throw qErr;
+
+      const qMap = new Map((qData || []).map(q => [q.question_id, q]));
+      const qs = qIds
+        .map(id => qMap.get(id))
+        .filter(Boolean)
+        .map(q => prepareQuestionItem({ ...q, correct_answer: '', solution_text: '' }, null, false));
+
+      const answeredCount = qs.filter(q => isQuestionAnswered(q, ansObj[q.question_id])).length;
+      const submittedTimeText = sub.submitted_at
+        ? new Date(sub.submitted_at).toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short' })
+        : '-';
+
+      body.innerHTML = `
+        <div class="alert alert-light border rounded-3 mb-3 small">
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div><i class="bi bi-calendar-check text-primary me-1"></i>ส่งข้อสอบเมื่อ: <strong>${esc(submittedTimeText)}</strong></div>
+            <div>จำนวนข้อที่บันทึกคำตอบ: <strong>${answeredCount} / ${qs.length} ข้อ</strong></div>
+          </div>
+          <div class="text-muted mt-1">
+            <i class="bi bi-info-circle me-1"></i>หน้านี้แสดงเฉพาะคำตอบที่คุณเลือกส่งไว้เท่านั้น ไม่แสดงผลถูก-ผิด คะแนนรายข้อ หรือเฉลย
+          </div>
+        </div>
+      ` + qs.map((q, idx) => {
+        const rawMyAns = ansObj[q.question_id];
+        const hasAns = isQuestionAnswered(q, rawMyAns);
+        const meta = getQuestionTypeMeta(q.qKind, q);
+        let detailHtml = '';
+
+        if (q.qKind === 'TRUE_FALSE') {
+          const myTF = normalizeTFAnswerCanonical(rawMyAns);
+          detailHtml = `
+            <div class="bg-light border rounded-3 p-2 px-3 small">
+              <span class="text-muted">คำตอบที่คุณเลือก:</span>
+              <strong class="ms-1 text-dark">${myTF ? esc(myTF) : '<span class="text-muted fst-italic">ไม่ได้ตอบ</span>'}</strong>
+            </div>
+          `;
+        } else if (q.qKind === 'MATCHING') {
+          const md = q.matchData;
+          const stMap = parseStudentMatchAnswer(rawMyAns, q);
+          const rightByOrig = new Map(md.rightItems.map(r => [r.origLabel, r]));
+          detailHtml = `<div class="table-responsive mt-2">
+            <table class="table table-sm table-bordered bg-white mb-0 small">
+              <thead class="table-light">
+                <tr>
+                  <th style="width:50%;">รายการฝั่งซ้าย</th>
+                  <th style="width:50%;">คำตอบที่คุณจับคู่</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${md.leftItems.map(l => {
+                  const myLbl = stMap[l.key] || '';
+                  const myItem = rightByOrig.get(myLbl);
+                  return `<tr>
+                    <td><strong>${esc(l.key)}.</strong> ${formatMathText(l.text)}</td>
+                    <td>${myItem
+                      ? `<strong class="text-dark">${esc(myLbl)}.</strong> ${formatMathText(myItem.text)}`
+                      : '<span class="text-muted fst-italic">ไม่ได้จับคู่</span>'}</td>
+                  </tr>`;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>`;
+        } else if (q.qKind === 'ORDERING') {
+          const od = q.orderData;
+          const stOrder = parseStudentOrderAnswer(rawMyAns, q);
+          const itemMap = new Map(od.items.map(it => [it.origNum, it]));
+          detailHtml = `
+            <div class="small text-muted mb-2"><i class="bi bi-arrow-down-up me-1"></i>ทิศทาง: ${esc(od.direction)}</div>
+            <div class="bg-light border rounded-3 p-2 px-3">
+              <div class="small fw-bold text-dark mb-1">ลำดับที่คุณเรียง</div>
+              ${stOrder.length ? stOrder.map((num, pIdx) => {
+                const it = itemMap.get(num);
+                return `<div class="small text-dark mb-1"><strong>${pIdx + 1}.</strong> ${it ? formatMathText(it.text) : '-'}</div>`;
+              }).join('') : '<div class="small text-muted fst-italic">ไม่ได้ตอบ</div>'}
+            </div>
+          `;
+        } else {
+          const myAns = normalizeChoiceAnswer(rawMyAns);
+          const choices = [q.choice_a, q.choice_b, q.choice_c, q.choice_d, q.choice_e];
+          const choiceImgs = [q.choice_a_img, q.choice_b_img, q.choice_c_img, q.choice_d_img, q.choice_e_img];
+          const myImg = myAns ? choiceImgs[Number(myAns) - 1] : '';
+          detailHtml = `
+            <div class="bg-light border rounded-3 p-2 px-3 small">
+              <span class="text-muted">คำตอบที่คุณเลือก:</span>
+              <strong class="ms-1 text-dark">${myAns ? `${esc(myAns)}. ${formatMathText(choices[Number(myAns) - 1] || '')}` : '<span class="text-muted fst-italic">ไม่ได้ตอบ</span>'}</strong>
+              ${myImg ? `<div class="mt-2"><img src="${esc(myImg)}" class="img-fluid rounded-2 border bg-white" style="max-height:110px;"></div>` : ''}
+            </div>
+          `;
+        }
+
+        return `<div class="border rounded-3 p-3 mb-3 bg-white">
+          <div class="d-flex justify-content-between align-items-center flex-wrap gap-1 mb-2">
+            <div class="d-flex align-items-center gap-2">
+              <span class="fw-bold text-dark">ข้อที่ ${idx + 1}</span>
+              <span class="qtype-badge ${meta.cls}" style="padding:0.15rem 0.5rem;font-size:11.5px;">${esc(meta.label)}</span>
+            </div>
+            <span class="badge ${hasAns ? 'bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25' : 'bg-secondary bg-opacity-10 text-secondary border'}">
+              ${hasAns ? 'บันทึกคำตอบแล้ว' : 'ไม่ได้ตอบ'}
+            </span>
+          </div>
+          <div class="mb-2 text-dark">${formatMathText(q.stemText || q.question_text)}</div>
+          ${q.question_img ? `<div class="mb-2"><img src="${esc(q.question_img)}" class="img-fluid rounded-2 border" style="max-height:200px;"></div>` : ''}
+          ${detailHtml}
+        </div>`;
+      }).join('');
+
+      typesetMath([body]);
+    } catch (err) {
+      body.innerHTML = `<div class="alert alert-danger border-0 rounded-3 mb-0">ไม่สามารถโหลดรายละเอียดคำตอบได้: ${esc(err.message || err)}</div>`;
+    }
   }
 
   /* ==================== เครื่องคิดเลขวิทยาศาสตร์ CASIO fx-350MS (ใช้งานได้จริงทุกปุ่ม 100%) ==================== */

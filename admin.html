@@ -801,6 +801,12 @@
           <span class="d-flex align-items-center gap-2"><i class="bi bi-shield-exclamation"></i> <span>ตรวจสอบผล & ทุจริต</span></span>
           <span class="badge rounded-pill bg-danger hidden" id="cheatNavBadge">0</span>
         </button>
+
+	<a class="nav-link" href="student-score-report.html">
+  	<i class="bi bi-file-earmark-spreadsheet text-success"></i>
+  	<span>รายงานคะแนนรายบุคคล</span>
+	</a>
+
         <button class="nav-link" data-bs-toggle="pill" data-bs-target="#tab-analysis" data-title="วิเคราะห์คุณภาพข้อสอบ (ค่า p และ r)" type="button" onclick="anaInitTab(); onNavSelect(this);">
           <i class="bi bi-bar-chart-line"></i> <span>วิเคราะห์ข้อสอบ (p, r)</span>
         </button>
@@ -4927,12 +4933,17 @@
       }
 
       const rowClass = isSevere ? 'table-danger bg-opacity-10' : (isWarn ? 'table-warning bg-opacity-10' : '');
+      const reportUrl = `student-score-report.html?sessionId=${encodeURIComponent(sid)}&studentId=${encodeURIComponent(r.studentId)}`;
 
       return `<tr class="${rowClass}">
         <td>${oeEsc(r.grade)}/${oeEsc(r.room)}</td>
         <td class="text-center">${oeEsc(r.classNo || '-')}</td>
         <td class="fw-semibold">${oeEsc(r.studentId)}</td>
-        <td>${oeEsc(r.name)}</td>
+        <td>
+          ${r.hasRecord
+            ? `<a href="${oeEsc(reportUrl)}" class="text-decoration-none fw-semibold text-dark" title="คลิกเพื่อดูรายงานผลสอบรายบุคคลของ ${oeEsc(r.name)}">${oeEsc(r.name)}</a>`
+            : oeEsc(r.name)}
+        </td>
         <td class="text-center fw-bold">${r.score === '' ? '-' : `${r.score}/${r.max}`}</td>
         <td class="text-center">${r.percent === '' ? '-' : `${r.percent}%`}</td>
         <td class="text-center small">${r.duration ? `${(r.duration / 60).toFixed(1)} นาที` : '-'}</td>
@@ -4942,6 +4953,7 @@
         </td>
         <td>${integrityBadge}</td>
         <td class="text-end text-nowrap">
+          ${r.hasRecord ? `<a href="${oeEsc(reportUrl)}" class="btn btn-sm btn-outline-primary py-0 me-1" title="ดูรายงานคะแนนและประวัติทุจริตรายบุคคล"><i class="bi bi-file-earmark-person me-1"></i>รายงานผล</a>` : ''}
           ${(r.violationLogs.length || r.violationCount > 0) ? `<button class="btn btn-sm btn-outline-dark py-0 me-1" onclick="resViewLogs('${oeEsc(r.studentId)}')">ดู Log</button>` : ''}
           ${r.hasRecord && !r.isCheated ? `<button class="btn btn-sm btn-outline-warning text-dark py-0 me-1" onclick="resMarkCheated('${oeEsc(sid)}','${oeEsc(r.studentId)}')" title="ปรับคะแนนเป็น 0 กรณีทุจริต">ปรับ 0</button>` : ''}
           ${r.hasRecord ? `<button class="btn btn-sm btn-outline-danger py-0" onclick="resResetAttempt('${oeEsc(sid)}','${oeEsc(r.studentId)}')">ล้างสิทธิ์</button>` : ''}
