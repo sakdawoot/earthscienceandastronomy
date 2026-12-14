@@ -3980,12 +3980,12 @@
     ).join('');
 
     const signHtml = showSign ? `<div class="sign-grid">
-      <div>ลงชื่อ....................................ผู้ออกข้อสอบ<br>(..........................................)</div>
-      <div>ลงชื่อ....................................หัวหน้ากลุ่มสาระฯ<br>(..........................................)</div>
-      <div>ลงชื่อ....................................รองผู้อำนวยการฯ<br>(..........................................)</div>
+      <div>ลงชื่อ..........................ผู้ออกข้อสอบ<br>(นายศักดิ์ดาวุฒิ เมือวก้อน)</div>
+      <div>ลงชื่อ..........................หัวหน้ากลุ่มสาระฯ<br>(นายประหยัด ปันแปง)</div>
+      <div>ลงชื่อ..........................รองผู้อำนวยการฯ<br>(นายธงชัย มีหลาย)</div>
     </div>` : '';
 
-    const bpHdrInner = `<h1>ผังการสร้างข้อสอบ (Test Blueprint)</h1><div style="font-weight:bold;">${formatMathText(title)}</div>` +
+    const bpHdrInner = `<h1>ผังการออกข้อสอบ (Test Blueprint)</h1><div style="font-weight:bold;">${formatMathText(title)}</div>` +
       (school ? `<div>${formatMathText(school)}</div>` : '') + `<div>${formatMathText(meta)} | จำนวน ${bp.grandTotal} ข้อ</div>`;
 
     printWin.document.open();
@@ -4009,9 +4009,9 @@
       </style>
       <script>window.MathJax={tex:{inlineMath:[['$','$']]},startup:{pageReady:()=>MathJax.startup.defaultPageReady().then(()=>setTimeout(()=>window.print(),350))}};<\/script>
       <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"><\/script></head><body>
-      <div class="toolbar no-print"><div>ผังการสร้างข้อสอบ (Test Blueprint)</div><div><button style="background:#2563EB;color:#fff" onclick="window.print()">พิมพ์ / บันทึก PDF</button><button onclick="window.close()">ปิด</button></div></div>
+      <div class="toolbar no-print"><div>ผังการออกข้อสอบ (Test Blueprint)</div><div><button style="background:#2563EB;color:#fff" onclick="window.print()">พิมพ์ / บันทึก PDF</button><button onclick="window.close()">ปิด</button></div></div>
       <div class="paper"><div class="bp-header">${buildPaperHeader(bpHdrInner, logo)}</div>
-      <table class="bp-table"><thead><tr><th rowspan="2">ที่</th><th rowspan="2">ตัวชี้วัด / ผลการเรียนรู้</th><th colspan="6">ระดับพฤติกรรม Bloom</th><th rowspan="2">รวม</th><th rowspan="2">ข้อที่</th></tr>
+      <table class="bp-table"><thead><tr><th rowspan="2">ที่</th><th rowspan="2">ผลการเรียนรู้</th><th colspan="6">ระดับพฤติกรรม Bloom</th><th rowspan="2">รวม</th><th rowspan="2">ข้อที่</th></tr>
       <tr><th>จำ</th><th>เข้าใจ</th><th>ประยุกต์</th><th>วิเคราะห์</th><th>ประเมิน</th><th>สร้างสรรค์</th></tr></thead>
       <tbody>${rowsHtml}</tbody><tfoot><tr><td colspan="2" style="text-align:right;font-weight:bold;">รวมทั้งสิ้น</td>${bp.colTotals.map(c=>`<td><b>${c||'-'}</b></td>`).join('')}<td><b>${bp.grandTotal}</b></td><td>-</td></tr></tfoot></table>
       <div style="margin-top:8px;"><strong>สรุปรูปแบบข้อสอบ:</strong> ${bp.typeSummaryText} (รวม ${bp.grandTotal} ข้อ) &nbsp;&nbsp; <strong>การคิด:</strong> LOTS ${bp.lotsCount} ข้อ | HOTS ${bp.hotsCount} ข้อ</div>
@@ -4076,7 +4076,7 @@
     const examHdrInner = `<h1>${formatMathText(title)}${withKey ? ' (เฉลยละเอียด)' : ''}</h1>` +
       (school ? `<div style="font-weight:bold;">${formatMathText(school)}</div>` : '') +
       `<div>${formatMathText(meta)} | จำนวน ${selectedQs.length} ข้อ</div>` +
-      (!withKey ? `<div style="display:flex;justify-content:space-between;margin-top:6px;"><span>ชื่อ-สกุล...........................................................................</span><span>ชั้น............ เลขที่........</span></div>` : '');
+      (!withKey ? `<div style="display:flex;justify-content:space-between;margin-top:6px;"><span>ชื่อ-สกุล........................................</span><span>ชั้น.........เลขที่......</span></div>` : '');
 
     printWin.document.open();
     printWin.document.write(`<!DOCTYPE html><html lang="th"><head><meta charset="UTF-8"><title>${formatMathText(title)}</title>
