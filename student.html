@@ -3551,6 +3551,206 @@
       } catch (_) { }
     }
 
+    let SECURITY_EVENT_SEQ = 0;
+    let SECURITY_QUEUE_FLUSHING = false;
+
+    function generateEventUuid() {
+      if (window.crypto && typeof window.crypto.randomUUID === 'function') {
+        return window.crypto.randomUUID();
+      }
+      return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
+        const r = Math.random() * 16 | 0;
+        const v = c === 'x' ? r : (r & 0x3 | 0x8);
+        return v.toString(16);
+      });
+    }
+
+    function getSecurityQueueStorageKey() {
+      if (!EXAM_STATE || !CURRENT_STUDENT) return 'ASTRO_SEC_QUEUE_DEFAULT';
+      return `ASTRO_SEC_QUEUE_${EXAM_STATE.session.session_id}_${CURRENT_STUDENT.student_id}`;
+    }
+
+    function loadPendingSecurityQueue() {
+      try {
+        const raw = localStorage.getItem(getSecurityQueueStorageKey());
+        const arr = raw ? JSON.parse(raw) : [];
+        return Array.isArray(arr) ? arr : [];
+      } catch (_) {
+        return [];
+      }
+    }
+
+    function savePendingSecurityQueue(queue) {
+      try {
+        localStorage.setItem(getSecurityQueueStorageKey(), JSON.stringify(queue));
+      } catch (_) { }
+    }
+
+    function buildForensicEvidence(reasonCode, reasonLabel, extra = {}) {
+      SECURITY_EVENT_SEQ += 1;
+      const activeEl = document.activeElement;
+      const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+      const curQ = (EXAM_STATE && Array.isArray(EXAM_STATE.questions))
+        ? EXAM_STATE.questions[EXAM_STATE.currentIndex]
+        : null;
+
+      return {
+        reason_label: reasonLabel,
+        question_no: EXAM_STATE ? EXAM_STATE.currentIndex + 1 : null,
+        question_id: curQ ? curQ.question_id : null,
+        strike_no: EXAM_STATE ? EXAM_STATE.cheatLogs.length : null,
+        client_seq: SECURITY_EVENT_SEQ,
+        tab_id: EXAM_TAB_ID,
+        viewport: {
+          inner_width: window.innerWidth,
+          inner_height: window.innerHeight,
+          outer_width: window.outerWidth || null,
+          outer_height: window.outerHeight || null,
+          initial_width: EXAM_STATE ? EXAM_STATE.initialWidth : null,
+        },
+        screen: {
+          width: window.screen ? window.screen.width : null,
+          height: window.screen ? window.screen.height : null,
+          avail_width: window.screen ? window.screen.availWidth : null,
+          avail_height: window.screen ? window.screen.availHeight : null,
+          pixel_ratio: window.devicePixelRatio || 1,
+          orientation: (window.screen && window.screen.orientation) ? window.screen.orientation.type : null,
+        },
+        document_state: {
+          visibility_state: document.visibilityState || 'unknown',
+          has_focus: typeof document.hasFocus === 'function' ? document.hasFocus() : null,
+          is_fullscreen: Boolean(document.fullscreenElement || document.webkitFullscreenElement),
+          active_tag: activeEl ? activeEl.tagName : null,
+          active_id: activeEl && activeEl.id ? activeEl.id : null,
+        },
+        environment: {
+          user_agent: navigator.userAgent || '',
+          platform: navigator.platform || '',
+          max_touch_points: navigator.maxTouchPoints || 0,
+          online: navigator.onLine !== false,
+          connection_type: conn ? (conn.effectiveType || conn.type || null) : null,
+          rtt_ms: conn && typeof conn.rtt === 'number' ? conn.rtt : null,
+        },
+        ...extra,
+      };
+    }
+
+    async function postSecurityEventToEdge(eventPayload) {
+      const baseUrl = (typeof SUPABASE_CONFIG !== 'undefined' && SUPABASE_CONFIG.URL)
+        ? SUPABASE_CONFIG.URL.replace(/\/$/, '')
+        : '';
+      const anonKey = (typeof SUPABASE_CONFIG !== 'undefined' && SUPABASE_CONFIG.ANON_KEY)
+        ? SUPABASE_CONFIG.ANON_KEY
+        : '';
+
+      if (!baseUrl || !anonKey) {
+        throw new Error('Missing SUPABASE_CONFIG URL or ANON_KEY');
+      }
+
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 8000);
+
+      try {
+        const resp = await fetch(`${baseUrl}/functions/v1/log-exam-event`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'apikey': anonKey,
+            'Authorization': `Bearer ${anonKey}`,
+          },
+          body: JSON.stringify(eventPayload),
+          signal: controller.signal,
+          keepalive: true,
+        });
+
+        if (!resp.ok) {
+          const errText = await resp.text().catch(() => '');
+          throw new Error(`HTTP ${resp.status}: ${errText.slice(0, 160)}`);
+        }
+        return await resp.json();
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    async function flagLoggingFailureFallback(errorMessage, failedCount) {
+      const client = resolveSupabaseClient();
+      if (!client || !EXAM_STATE || !CURRENT_STUDENT) return;
+      try {
+        await client.from('submissions')
+          .update({
+            logging_failed: true,
+            last_log_error: `${new Date().toISOString()} | ค้างส่ง ${failedCount} รายการ | ${String(errorMessage).slice(0, 180)}`
+          })
+          .eq('session_id', EXAM_STATE.session.session_id)
+          .eq('student_id', CURRENT_STUDENT.student_id)
+          .eq('status', 'InProgress');
+      } catch (_) { }
+    }
+
+    async function flushSecurityEventQueue() {
+      if (SECURITY_QUEUE_FLUSHING || !EXAM_STATE || !CURRENT_STUDENT) return;
+      const queue = loadPendingSecurityQueue();
+      if (!queue.length) return;
+
+      SECURITY_QUEUE_FLUSHING = true;
+      const ind = document.getElementById('autoSaveIndicator');
+      const remaining = [];
+      let hadPreviousFailure = false;
+      let maxAttempts = 0;
+
+      try {
+        for (const item of queue) {
+          try {
+            await postSecurityEventToEdge(item);
+            if ((item.attempts || 0) > 0) {
+              hadPreviousFailure = true;
+              maxAttempts = Math.max(maxAttempts, item.attempts || 0);
+            }
+          } catch (err) {
+            item.attempts = (item.attempts || 0) + 1;
+            item.last_error = String(err && err.message ? err.message : err);
+            item.evidence = {
+              ...(item.evidence || {}),
+              retry_attempts: item.attempts,
+              last_delivery_error: item.last_error,
+            };
+            remaining.push(item);
+          }
+        }
+
+        savePendingSecurityQueue(remaining);
+
+        if (remaining.length > 0) {
+          if (ind) {
+            ind.innerHTML = `<i class="bi bi-exclamation-triangle-fill text-danger"></i> บันทึกประวัติขัดข้อง (ค้างส่ง ${remaining.length} รายการ)`;
+          }
+          await flagLoggingFailureFallback(remaining[0].last_error, remaining.length);
+        } else if (hadPreviousFailure) {
+          // ส่งเหตุการณ์แจ้งเตือนครูเมื่อระบบกู้คืนการส่งหลักฐานที่เคยล้มเหลวสำเร็จ
+          const alertPayload = {
+            event_id: generateEventUuid(),
+            session_id: EXAM_STATE.session.session_id,
+            student_id: CURRENT_STUDENT.student_id,
+            event_code: 'LOGGING_FAILURE_ALERT',
+            event_time: new Date().toISOString(),
+            device_info: getDeviceSummary(),
+            visibility_state: document.visibilityState || 'unknown',
+            screen_width: window.innerWidth,
+            screen_height: window.innerHeight,
+            evidence: buildForensicEvidence(
+              'LOGGING_FAILURE_ALERT',
+              'ตรวจพบความล่าช้าหรือความล้มเหลวในการส่งหลักฐานก่อนหน้านี้ (ระบบกู้คืนและส่งย้อนหลังแล้ว)',
+              { max_retry_attempts: maxAttempts }
+            ),
+          };
+          postSecurityEventToEdge(alertPayload).catch(() => { });
+        }
+      } finally {
+        SECURITY_QUEUE_FLUSHING = false;
+      }
+    }
+
     async function recordCheatViolation(reasonCode, reasonLabel) {
       if (!isExamActive() || EXAM_STATE.isConfirmingSubmit || EXAM_STATE.isViewingRules) return;
 
@@ -3560,7 +3760,9 @@
       LAST_VIOLATION_MS = now;
 
       const isoNow = new Date(now).toISOString();
+      const eventId = generateEventUuid();
       const entry = {
+        event_id: eventId,
         no: EXAM_STATE.cheatLogs.length + 1,
         code: reasonCode,
         reason: reasonLabel,
@@ -3575,8 +3777,25 @@
       updateProctorBadge();
       playWarningBeep();
 
-      // ซิงก์หลักฐานการทุจริตขึ้น Supabase ทันทีแบบเรียลไทม์
-      syncCheatLogsRealtime();
+      // 1. บันทึกลงคิวความปลอดภัยและส่งไปยัง Edge Function แยกจากตารางคำตอบ
+      const securityEventPayload = {
+        event_id: eventId,
+        session_id: EXAM_STATE.session.session_id,
+        student_id: CURRENT_STUDENT.student_id,
+        event_code: reasonCode,
+        event_time: isoNow,
+        device_info: getDeviceSummary(),
+        visibility_state: document.visibilityState || 'unknown',
+        screen_width: window.innerWidth,
+        screen_height: window.innerHeight,
+        evidence: buildForensicEvidence(reasonCode, reasonLabel),
+        attempts: 0
+      };
+
+      const queue = loadPendingSecurityQueue();
+      queue.push(securityEventPayload);
+      savePendingSecurityQueue(queue);
+      flushSecurityEventQueue();
 
       const currentStrikes = EXAM_STATE.cheatLogs.length;
       if (currentStrikes >= MAX_CHEAT_STRIKES) {
