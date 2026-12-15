@@ -3338,15 +3338,22 @@
       }
     });
 
-    // 2. ตรวจจับการคลิกออกจากหน้าต่างสอบ (Window Focus Lost) — ยกเว้นการใช้งานเครื่องคิดเลขและ Modal ในหน้าข้อสอบ
+    // 2. ตรวจจับการคลิกออกจากหน้าต่างสอบหรือเปิดแอปซ้อนทับ (Window Focus Lost / Slide Over)
     window.addEventListener('blur', () => {
-      if (!isExamActive() || isMobileOrTouchDevice() || EXAM_STATE.isConfirmingSubmit || EXAM_STATE.isViewingRules) return;
+      if (!isExamActive() || EXAM_STATE.isConfirmingSubmit || EXAM_STATE.isViewingRules) return;
       if (Date.now() - LAST_CALC_INTERACTION_MS < 800) return;
+      const activeTag = (document.activeElement && document.activeElement.tagName) || '';
+      if (['SELECT', 'INPUT', 'TEXTAREA'].includes(activeTag)) return;
       setTimeout(() => {
         if (!isExamActive() || document.hidden || document.hasFocus() || EXAM_STATE.isConfirmingSubmit || EXAM_STATE.isViewingRules) return;
         if (Date.now() - LAST_SCROLL_OR_TOUCH_MS < 500) return;
         if (Date.now() - LAST_CALC_INTERACTION_MS < 800) return;
-        recordCheatViolation('WINDOW_BLUR', 'คลิกออกจากหน้าต่างสอบหรือเปิดโปรแกรมอื่นซ้อนทับ');
+        const curTag = (document.activeElement && document.activeElement.tagName) || '';
+        if (['SELECT', 'INPUT', 'TEXTAREA'].includes(curTag)) return;
+        const msg = isMobileOrTouchDevice()
+          ? 'เปิดหน้าต่างแอปซ้อนทับ (Slide Over) หรือแตะออกนอกหน้าต่างสอบ'
+          : 'คลิกออกจากหน้าต่างสอบหรือเปิดโปรแกรมอื่นซ้อนทับ';
+        recordCheatViolation('WINDOW_BLUR', msg);
       }, 600);
     });
 
@@ -3364,13 +3371,26 @@
     document.addEventListener('fullscreenchange', onFsChange);
     document.addEventListener('webkitfullscreenchange', onFsChange);
 
-    // 4. ตรวจจับการแบ่งครึ่งหน้าจอ (Split-Screen Resize)
-    window.addEventListener('resize', () => {
-      if (!isExamActive() || !EXAM_STATE.initialWidth || isMobileOrTouchDevice() || EXAM_STATE.isConfirmingSubmit) return;
+    // 4. ตรวจจับการแบ่งครึ่งหน้าจอ (Split-Screen / Split View Resize)
+    const checkSplitViewResize = () => {
+      if (!isExamActive() || !EXAM_STATE.initialWidth || EXAM_STATE.isConfirmingSubmit) return;
+      if (isMobileOrTouchDevice()) {
+        const sw = Number(window.screen && window.screen.width) || 0;
+        const sh = Number(window.screen && window.screen.height) || 0;
+        if (sw > 0 && sh > 0) {
+          const isPortrait = window.innerHeight >= window.innerWidth;
+          const expectedFullW = isPortrait ? Math.min(sw, sh) : Math.max(sw, sh);
+          if (window.innerWidth < expectedFullW * 0.78) {
+            recordCheatViolation('SPLIT_SCREEN', 'แบ่งครึ่งหน้าจอหรือย่อหน้าต่างสอบ (Split View / Slide Over)');
+          }
+        }
+        return;
+      }
       if (window.innerWidth < EXAM_STATE.initialWidth * 0.72) {
         recordCheatViolation('SPLIT_SCREEN', 'ย่อขนาดหน้าต่างหรือแบ่งครึ่งหน้าจอ (Split Screen)');
       }
-    });
+    };
+    window.addEventListener('resize', checkSplitViewResize);
 
     // 5. ป้องกันคลิกขวา คัดลอก ตัด วาง และลากข้อความ (อนุญาตเฉพาะการ์ดเรียงลำดับเหตุการณ์)
     ['contextmenu', 'copy', 'cut', 'paste', 'dragstart'].forEach(evtName => {
