@@ -3360,8 +3360,35 @@
           if (raw) savedProgress = JSON.parse(raw);
         } catch (_) { }
 
-        const existingInProg = qPayload.submission
-          || PORTAL_SUBMISSIONS.find(s => s.session_id === se.session_id && s.status === 'InProgress');
+        // ดึงสถานะ InProgress ล่าสุดจากเซิร์ฟเวอร์โดยตรง (ป้องกันข้อมูลเก่าค้างในหน่วยความจำ)
+        const { data: latestSubs } = await client
+          .from('submissions')
+          .select('*')
+          .eq('session_id', se.session_id)
+          .eq('student_id', CURRENT_STUDENT.student_id)
+          .eq('status', 'InProgress');
+        const existingInProg = (latestSubs && latestSubs.length) ? latestSubs[0] : null;
+        const serverStartedMs = (existingInProg && existingInProg.started_at)
+          ? new Date(existingInProg.started_at).getTime() : 0;
+
+        // หากบนเซิร์ฟเวอร์ไม่มีสถานะ InProgress (เพิ่งเริ่มใหม่ หรือเพิ่งถูกครูกด "ล้างสิทธิ์")
+        // หรือเวลาเริ่มสอบในเครื่องไม่ตรงกับเซิร์ฟเวอร์ ให้ล้างแคชและประวัติผิดกฎเก่าทิ้งทันที
+        const isStaleLocalCache = !existingInProg
+          || (savedProgress && savedProgress.startedAtMs && serverStartedMs && Math.abs(savedProgress.startedAtMs - serverStartedMs) > 10000);
+
+        if (isStaleLocalCache) {
+          savedProgress = null;
+          try { localStorage.removeItem(localKey); } catch (_) { }
+          try {
+            const rawQ = localStorage.getItem('SEC_EVENT_QUEUE_V1');
+            if (rawQ) {
+              const filteredQ = JSON.parse(rawQ).filter(item =>
+                !(String(item.session_id) === String(se.session_id) && String(item.student_id) === String(CURRENT_STUDENT.student_id))
+              );
+              localStorage.setItem('SEC_EVENT_QUEUE_V1', JSON.stringify(filteredQ));
+            }
+          } catch (_) { }
+        }
 
         if (savedProgress && Array.isArray(savedProgress.questionOrder) && savedProgress.questionOrder.length === orderedQs.length) {
           orderedQs = savedProgress.questionOrder.map(id => qMap.get(id)).filter(Boolean);
@@ -3369,7 +3396,7 @@
           orderedQs = shuffleArray(orderedQs);
         }
 
-        // เตรียมโครงสร้างข้อสอบครบทั้ง 4 รูปแบบ (ไม่มีเฉลยติดมาในตัวแปร)
+        // เตรียมโครงสร้างข้อสอบครบทั้ง 4 รูปแบบ (ปรนัย / ถูก-ผิด / จับคู่ / เรียงลำดับเหตุการณ์)
         const preparedQuestions = orderedQs.map(q => {
           const savedOrder = (savedProgress && savedProgress.choiceOrders) ? savedProgress.choiceOrders[q.question_id] : null;
           return prepareQuestionItem(q, savedOrder, Boolean(se.shuffle_choices));
@@ -3380,17 +3407,18 @@
           choiceOrders[q.question_id] = q.choiceOrderKeys || [];
         });
 
-        // ใช้เวลาเริ่มสอบจากเซิร์ฟเวอร์เป็นหลักเพื่อป้องกันการรีเซ็ตเวลา
-        const serverStartedMs = (existingInProg && existingInProg.started_at) ? new Date(existingInProg.started_at).getTime() : 0;
+        // ใช้เวลาเริ่มสอบจากเซิร์ฟเวอร์เป็นหลักหากเคยเริ่มไว้แล้ว
         const localStartedMs = (savedProgress && savedProgress.startedAtMs) ? savedProgress.startedAtMs : 0;
         const startedAtMs = serverStartedMs || localStartedMs || Date.now();
         const timeLimitSec = (Number(se.time_limit_min) || 0) * 60;
         const endAtMs = timeLimitSec > 0 ? startedAtMs + (timeLimitSec * 1000) : 0;
 
+        // ผสานคำตอบระหว่างฐานข้อมูลและเครื่องท้องถิ่น
         const serverAnswers = (existingInProg && existingInProg.answers && typeof existingInProg.answers === 'object') ? existingInProg.answers : {};
         const localAnswers = (savedProgress && savedProgress.answers && typeof savedProgress.answers === 'object') ? savedProgress.answers : {};
         const mergedAnswers = { ...serverAnswers, ...localAnswers };
 
+        // กู้คืนประวัติการแจ้งเตือนเฉพาะของรอบสอบปัจจุบันเท่านั้น
         const serverLogs = (existingInProg && Array.isArray(existingInProg.cheat_logs)) ? existingInProg.cheat_logs : [];
         const localLogs = (savedProgress && Array.isArray(savedProgress.cheatLogs)) ? savedProgress.cheatLogs : [];
         const restoredCheatLogs = serverLogs.length >= localLogs.length ? serverLogs.slice() : localLogs.slice();

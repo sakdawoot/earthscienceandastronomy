@@ -5199,7 +5199,23 @@
 
       const rows = eligible.map(st => {
         const mine = subs.filter(s => String(s.student_id) === String(st.student_id));
-        const mySecEvents = secEvents.filter(ev => String(ev.student_id) === String(st.student_id));
+        const allMySecEvents = secEvents.filter(ev => String(ev.student_id) === String(st.student_id));
+        let lastResetMs = 0;
+        allMySecEvents.forEach(ev => {
+          if (ev.event_code === 'ATTEMPT_RESET_BY_TEACHER') {
+            const ts = new Date(ev.server_received_at || ev.event_time || 0).getTime();
+            if (ts > lastResetMs) lastResetMs = ts;
+          }
+        });
+        const activeStartMs = (best && best.started_at) ? (new Date(best.started_at).getTime() - 5000) : 0;
+        const cutoffMs = Math.max(lastResetMs, activeStartMs);
+
+        const mySecEvents = allMySecEvents.filter(ev => {
+          if (ev.event_code === 'ATTEMPT_RESET_BY_TEACHER') return false;
+          if (!cutoffMs) return true;
+          const evMs = new Date(ev.server_received_at || ev.event_time || 0).getTime();
+          return evMs >= cutoffMs;
+        });
         const done = mine.filter(s => String(s.status).startsWith('Submitted') || String(s.status).toLowerCase().includes('cheat'))
           .sort((a, b) => Number(b.score) - Number(a.score));
         const best = done[0] || mine[0];
@@ -5418,6 +5434,30 @@
       if (!confirm('ล้างประวัติการสอบของรหัส ' + stid + ' เพื่อให้นักเรียนสอบใหม่ใช่หรือไม่?')) return;
       const { error } = await sb.from('submissions').delete().eq('session_id', sid).eq('student_id', stid);
       if (error) return alert(error.message);
+
+      // บันทึกหมุดเวลาการล้างสิทธิ์ลงใน exam_security_events (โดยไม่ลบหลักฐานประวัติเดิม)
+      try {
+        const baseUrl = SUPABASE_CONFIG.URL.replace(/\/$/, '');
+        const anonKey = SUPABASE_CONFIG.ANON_KEY;
+        await fetch(`${baseUrl}/functions/v1/log-exam-event`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'apikey': anonKey,
+            'Authorization': `Bearer ${anonKey}`
+          },
+          body: JSON.stringify({
+            session_id: sid,
+            student_id: stid,
+            event_code: 'ATTEMPT_RESET_BY_TEACHER',
+            event_time: new Date().toISOString(),
+            device_info: 'Admin Console',
+            visibility_state: 'visible',
+            evidence: { reason_label: 'ครูผู้สอนกดล้างสิทธิ์เพื่อให้นักเรียนสอบใหม่' }
+          })
+        });
+      } catch (_) { }
+
       await resLoadSession();
       await loadDashboardAlerts();
     }
