@@ -5170,14 +5170,16 @@
     }
 
     async function fetchSessionResultData(sessionId) {
-      const [seRes, stRes, suRes] = await Promise.all([
+      const [seRes, stRes, suRes, secRes] = await Promise.all([
         sb.from('exam_sessions').select('*').eq('session_id', sessionId).single(),
         sb.from('students').select('*'),
-        sb.from('submissions').select('*').eq('session_id', sessionId)
+        sb.from('submissions').select('*').eq('session_id', sessionId),
+        sb.from('exam_security_events').select('*').eq('session_id', sessionId).order('server_received_at', { ascending: true })
       ]);
       if (seRes.error) throw seRes.error;
       const se = seRes.data;
       const subs = suRes.data || [];
+      const secEvents = (!secRes.error && Array.isArray(secRes.data)) ? secRes.data : [];
       const TXT = {
         Submitted: 'ส่งแล้ว',
         SubmittedLate: 'ส่งเกินเวลา',
@@ -5197,6 +5199,7 @@
 
       const rows = eligible.map(st => {
         const mine = subs.filter(s => String(s.student_id) === String(st.student_id));
+        const mySecEvents = secEvents.filter(ev => String(ev.student_id) === String(st.student_id));
         const done = mine.filter(s => String(s.status).startsWith('Submitted') || String(s.status).toLowerCase().includes('cheat'))
           .sort((a, b) => Number(b.score) - Number(a.score));
         const best = done[0] || mine[0];
@@ -5205,12 +5208,28 @@
         let totalViolations = 0;
         let mergedLogs = [];
         let isCheated = false;
+        let hasLoggingFailure = mine.some(m => m.logging_failed === true);
+
         mine.forEach(m => {
           const v = parseViolationInfo(m);
           totalViolations += v.count;
           if (v.isCheatedStatus) isCheated = true;
           if (v.logs.length) mergedLogs = mergedLogs.concat(v.logs);
         });
+
+        if (mySecEvents.length > 0) {
+          const seenIds = new Set(mergedLogs.map(l => l && l.event_id).filter(Boolean));
+          mySecEvents.forEach(ev => {
+            if (ev.event_code === 'LOGGING_FAILURE_ALERT') hasLoggingFailure = true;
+            if (!seenIds.has(ev.event_id)) {
+              mergedLogs.push(ev);
+            } else {
+              const idx = mergedLogs.findIndex(l => l && l.event_id === ev.event_id);
+              if (idx >= 0) mergedLogs[idx] = { ...mergedLogs[idx], ...ev };
+            }
+          });
+          totalViolations = Math.max(totalViolations, mySecEvents.length);
+        }
 
         const stStr = String(done[0] ? done[0].status : '');
         const isAutoSubmitted = /auto|force|limit|flagged/i.test(stStr) || totalViolations >= 5;
@@ -5236,7 +5255,8 @@
           violationLogs: mergedLogs,
           isCheated,
           isAutoSubmitted,
-          suspiciousFast
+          suspiciousFast,
+          hasLoggingFailure
         };
       }).sort((a, b) =>
         String(a.room).localeCompare(String(b.room), undefined, { numeric: true }) ||
@@ -5246,7 +5266,7 @@
       const sc = rows.filter(r => r.score !== '').map(r => r.score);
       const n = sc.length, mean = n ? sc.reduce((a, b) => a + b, 0) / n : 0;
       const sd = n > 1 ? Math.sqrt(sc.reduce((a, b) => a + (b - mean) ** 2, 0) / (n - 1)) : 0;
-      const violationUsers = rows.filter(r => r.violationCount > 0 || r.isCheated || r.isAutoSubmitted).length;
+      const violationUsers = rows.filter(r => r.violationCount > 0 || r.isCheated || r.isAutoSubmitted || r.hasLoggingFailure).length;
 
       return {
         session: { id: sessionId, title: se.title, numQ: (se.question_ids || []).length },
