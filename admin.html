@@ -2071,20 +2071,24 @@
             <div class="card-modern mb-3">
               <div class="p-3">
                 <div class="row g-2 align-items-end">
-                  <div class="col-md-5">
+                  <div class="col-md-4">
                     <label class="form-label mb-1">เลือกรอบการสอบ</label>
                     <select id="resSessionSelect" class="form-select form-select-sm"
                       onchange="resLoadSession()"></select>
                   </div>
-                  <div class="col-md-3">
+                  <div class="col-md-2">
                     <label class="form-label mb-1">กรองห้องเรียน</label>
                     <select id="resRoomFilter" class="form-select form-select-sm" onchange="resRenderTable()">
                       <option value="">ทุกห้อง</option>
                     </select>
                   </div>
-                  <div class="col-md-4 d-flex gap-2">
+                  <div class="col-md-6 d-flex flex-wrap gap-2">
                     <button class="btn btn-sm btn-outline-secondary flex-fill" onclick="resLoadSession()">
                       <i class="bi bi-arrow-clockwise"></i> รีเฟรชข้อมูล
+                    </button>
+                    <button id="btnResResetRoom" class="btn btn-sm btn-outline-danger flex-fill"
+                      onclick="resResetRoom()" disabled title="กรุณาเลือกห้องเรียนจากตัวกรองด้านซ้ายก่อน">
+                      <i class="bi bi-arrow-counterclockwise"></i> ล้างสิทธิ์ทั้งห้อง (เลือกห้องก่อน)
                     </button>
                     <button class="btn btn-sm btn-success flex-fill" onclick="resExportExcel()">
                       <i class="bi bi-file-earmark-excel"></i> ส่งออก Excel
@@ -5327,6 +5331,24 @@
 
       // กรองตามห้องเรียนก่อน เพื่อคำนวณตัวเลขบน One-Click Filter Pills ให้ตรงกับห้องที่เลือก
       const roomRows = RES_CURRENT_DATA.rows.filter(r => !roomF || String(r.room) === String(roomF));
+      // อัปเดตสถานะปุ่ม "ล้างสิทธิ์ทั้งห้อง" ตามห้องเรียนที่เลือก
+      const btnResetRoom = document.getElementById('btnResResetRoom');
+      if (btnResetRoom) {
+        if (!roomF) {
+          btnResetRoom.disabled = true;
+          btnResetRoom.innerHTML = '<i class="bi bi-arrow-counterclockwise"></i> ล้างสิทธิ์ทั้งห้อง (เลือกห้องก่อน)';
+          btnResetRoom.title = 'กรุณาเลือกห้องเรียนจากตัวกรองด้านซ้ายก่อน';
+        } else {
+          const resettableCount = roomRows.filter(r => r.hasRecord).length;
+          btnResetRoom.disabled = resettableCount === 0;
+          btnResetRoom.innerHTML = resettableCount > 0
+            ? `<i class="bi bi-arrow-counterclockwise"></i> ล้างสิทธิ์ทั้งห้อง ${oeEsc(roomF)} (${resettableCount} คน)`
+            : `<i class="bi bi-arrow-counterclockwise"></i> ล้างสิทธิ์ทั้งห้อง ${oeEsc(roomF)} (ไม่มีข้อมูล)`;
+          btnResetRoom.title = resettableCount > 0
+            ? `ล้างประวัติการเข้าสอบของนักเรียนห้อง ${roomF} ทั้งหมด ${resettableCount} คน`
+            : 'ยังไม่มีนักเรียนห้องนี้เข้าสอบในรอบนี้';
+        }
+      }
 
       document.getElementById('pillCountAll').textContent = roomRows.length;
       document.getElementById('pillCountViolation').textContent = roomRows.filter(r => resMatchBehaviorFilter(r, 'VIOLATION_GT0')).length;
@@ -5459,7 +5481,85 @@
       await resLoadSession();
       await loadDashboardAlerts();
     }
+    async function resResetRoom() {
+      if (!RES_CURRENT_DATA) return alert('กรุณาเลือกรอบการสอบก่อน');
+      const roomF = document.getElementById('resRoomFilter').value;
+      if (!roomF) return alert('กรุณาเลือกห้องเรียนที่ต้องการล้างสิทธิ์จากตัวกรอง "กรองห้องเรียน" ก่อน');
 
+      const sid = RES_CURRENT_DATA.session.id;
+      const sessionTitle = RES_CURRENT_DATA.session.title || sid;
+      const targets = RES_CURRENT_DATA.rows.filter(r => String(r.room) === String(roomF) && r.hasRecord);
+
+      if (!targets.length) {
+        return alert(`ไม่พบข้อมูลการเข้าสอบของนักเรียนห้อง ${roomF} ในรอบสอบนี้`);
+      }
+
+      const ok = confirm(
+        `ยืนยันการ "ล้างสิทธิ์ทั้งห้อง" ใช่หรือไม่?\n\n` +
+        `• รอบการสอบ: ${sessionTitle}\n` +
+        `• ห้องเรียน: ห้อง ${roomF}\n` +
+        `• จำนวนนักเรียนที่จะถูกล้างสิทธิ์: ${targets.length} คน\n\n` +
+        `คะแนนและประวัติการส่งข้อสอบของนักเรียนทั้งห้องในรอบนี้จะถูกลบทั้งหมด เพื่อให้นักเรียนเข้าสอบใหม่ได้`
+      );
+      if (!ok) return;
+
+      const btn = document.getElementById('btnResResetRoom');
+      const prevHtml = btn ? btn.innerHTML : '';
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>กำลังล้างสิทธิ์...';
+      }
+
+      try {
+        const targetIds = targets.map(r => r.studentId);
+        const { error } = await sb
+          .from('submissions')
+          .delete()
+          .eq('session_id', sid)
+          .in('student_id', targetIds);
+
+        if (error) throw error;
+
+        // บันทึกหมุดเวลาการล้างสิทธิ์รายบุคคลลง exam_security_events เพื่อไม่ให้นับประวัติผิดกฎเดิม
+        if (typeof SUPABASE_CONFIG !== 'undefined' && SUPABASE_CONFIG.URL && SUPABASE_CONFIG.ANON_KEY) {
+          const baseUrl = SUPABASE_CONFIG.URL.replace(/\/$/, '');
+          const anonKey = SUPABASE_CONFIG.ANON_KEY;
+          const resetIso = new Date().toISOString();
+
+          await Promise.allSettled(
+            targetIds.map(stid =>
+              fetch(`${baseUrl}/functions/v1/log-exam-event`, {
+                method: 'POST',
+                headers: {
+                  'Content-Type': 'application/json',
+                  'apikey': anonKey,
+                  'Authorization': `Bearer ${anonKey}`
+                },
+                body: JSON.stringify({
+                  session_id: sid,
+                  student_id: stid,
+                  event_code: 'ATTEMPT_RESET_BY_TEACHER',
+                  event_time: resetIso,
+                  device_info: 'Admin Console (Bulk Room Reset)',
+                  visibility_state: 'visible',
+                  evidence: { reason_label: `ครูผู้สอนกดล้างสิทธิ์ทั้งห้อง (${roomF})` }
+                })
+              })
+            )
+          );
+        }
+
+        await resLoadSession();
+        await loadDashboardAlerts();
+        alert(`ล้างสิทธิ์นักเรียนห้อง ${roomF} จำนวน ${targets.length} คน เรียบร้อยแล้ว`);
+      } catch (err) {
+        alert('เกิดข้อผิดพลาดในการล้างสิทธิ์ทั้งห้อง: ' + (err.message || err));
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = prevHtml;
+        }
+      }
+    }
     function resExportExcel() {
       if (!RES_CURRENT_DATA) return alert('กรุณาเลือกรอบการสอบก่อน');
       const d = RES_CURRENT_DATA;
