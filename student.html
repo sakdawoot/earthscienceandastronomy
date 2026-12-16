@@ -1,8 +1,9 @@
 <!DOCTYPE html>
-<html lang="th">
+<html lang="th" translate="no" class="notranslate">
 
 <head>
   <meta charset="UTF-8">
+  <meta name="google" content="notranslate">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
   <title>ระบบสอบออนไลน์ - รายวิชาโลก ดาราศาสตร์ และอวกาศ</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -2289,6 +2290,7 @@
     let CLOUD_SYNC_INTERVAL = null;
     let CLOUD_SYNC_DEBOUNCE = null;
     let EXAM_TAB_CHANNEL = null;
+    let EXAM_DOM_OBSERVER = null;
     let EXAM_TAB_ID = 'TAB_' + Math.random().toString(36).slice(2, 10);
     let PALETTE_FILTER = 'ALL'; // ALL | UNANSWERED | FLAGGED
     let EXAM_FONT_SCALE = 0; // -2 ถึง +3
@@ -3499,6 +3501,20 @@
           syncProgressToCloud();
         }
       }, 45000);
+
+      // เปิดช่องทางตรวจจับการเปิดหน้าข้อสอบซ้อนหลายแท็บ (Multi-Tab Guard)
+      setupMultiTabGuard();
+
+      // เปิดระบบเฝ้าระวังการแทรก DOM จากส่วนขยาย AI / แปลภาษา (MutationObserver)
+      startExamDomGuard();
+
+      // เริ่มจับเวลาถอยหลัง และตรวจจับ Docked DevTools / AI Sidebar ทุก 1 วินาที
+      if (TIMER_INTERVAL) clearInterval(TIMER_INTERVAL);
+      updateTimerDisplay();
+      TIMER_INTERVAL = setInterval(() => {
+        updateTimerDisplay();
+        checkDockedDevToolsOrSidebar();
+      }, 1000);
     }
 
     function setupMultiTabGuard() {
@@ -3533,6 +3549,7 @@
       if (CLOUD_SYNC_INTERVAL) { clearInterval(CLOUD_SYNC_INTERVAL); CLOUD_SYNC_INTERVAL = null; }
       if (CLOUD_SYNC_DEBOUNCE) { clearTimeout(CLOUD_SYNC_DEBOUNCE); CLOUD_SYNC_DEBOUNCE = null; }
       closeMultiTabGuard();
+      stopExamDomGuard();
 
       const curtain = document.getElementById('fullscreenCurtain');
       if (curtain) curtain.classList.add('hidden');
@@ -3541,6 +3558,149 @@
       } else if (document.webkitFullscreenElement && document.webkitExitFullscreen) {
         try { document.webkitExitFullscreen(); } catch (_) { }
       }
+    }
+
+    /* ==================== ป้องกันส่วนขยาย AI, แปลภาษา และ Docked DevTools ==================== */
+    const EXTENSION_SIGNATURE_RE = /(chrome-extension:|safari-web-extension:|moz-extension:|edge-extension:|monica-|sider-|chatgpt-|copilot-|maxai-|merlin-|harpa-|liner-|goog-te-|skiptranslate|translated-ltr|translated-rtl)/i;
+
+    function isInjectedExtensionNode(node) {
+      if (!node || node.nodeType !== 1) return false;
+      const tag = (node.tagName || '').toUpperCase();
+      const idStr = String(node.id || '');
+      const clsStr = typeof node.className === 'string' ? node.className : '';
+      const srcStr = String(node.getAttribute ? (node.getAttribute('src') || '') : '');
+
+      // 1. ตรวจจับ URL หรือชื่อคลาส/ไอดีของส่วนขยายเบราว์เซอร์และ Google Translate ทุกตำแหน่ง
+      if (
+        EXTENSION_SIGNATURE_RE.test(srcStr) ||
+        EXTENSION_SIGNATURE_RE.test(idStr) ||
+        EXTENSION_SIGNATURE_RE.test(clsStr) ||
+        EXTENSION_SIGNATURE_RE.test(tag)
+      ) {
+        return true;
+      }
+
+      // 2. ตรวจจับแท็ก <font> ที่ Google Translate มักแทรกครอบข้อความโจทย์
+      if (tag === 'FONT' && node.closest && node.closest('#studentExamView')) {
+        return true;
+      }
+
+      // ข้ามองค์ประกอบปกติของระบบสอบ (MathJax และ Bootstrap Modal)
+      if (tag.startsWith('MJX-') || idStr.startsWith('MJX-')) return false;
+      if (node.classList && node.classList.contains('modal-backdrop')) return false;
+      if (
+        node.closest &&
+        (
+          node.closest('#studentExamView') ||
+          node.closest('#studentPortalView') ||
+          node.closest('#fullscreenCurtain') ||
+          node.closest('#cheatWarningModal') ||
+          node.closest('#confirmSubmitModal') ||
+          node.closest('#examRulesModal') ||
+          node.closest('#startRulesModal')
+        )
+      ) {
+        return false;
+      }
+
+      // 3. ตรวจจับ <iframe>, Web Component (<tag-name>) หรือ Shadow DOM แปลกปลอมที่แทรกนอกพื้นที่ข้อสอบ
+      if (tag === 'IFRAME') return true;
+      if (tag.includes('-') && !tag.startsWith('MJX-')) return true;
+      if (node.shadowRoot && (node.parentElement === document.body || node.parentElement === document.documentElement)) {
+        return true;
+      }
+      if (node.parentElement === document.documentElement && tag !== 'HEAD' && tag !== 'BODY') {
+        return true;
+      }
+
+      return false;
+    }
+
+    function handleDetectedExtensionNode(node, detailMsg) {
+      try {
+        if (node && node.remove) node.remove();
+      } catch (_) { }
+      recordCheatViolation('EXTENSION_INJECTION', detailMsg);
+    }
+
+    function startExamDomGuard() {
+      stopExamDomGuard();
+      if (typeof MutationObserver === 'undefined') return;
+
+      // สแกนส่วนขยายที่อาจเปิดค้างไว้ก่อนเริ่มกดเข้าทำข้อสอบ
+      document.querySelectorAll('iframe, div, font').forEach((el) => {
+        if (isInjectedExtensionNode(el)) {
+          handleDetectedExtensionNode(el, 'ตรวจพบส่วนขยาย AI หรือเครื่องมือแปลภาษาแทรกทำงานในหน้าข้อสอบ');
+        }
+      });
+
+      EXAM_DOM_OBSERVER = new MutationObserver((mutations) => {
+        if (!isExamActive()) return;
+
+        for (const m of mutations) {
+          if (m.type === 'attributes') {
+            const target = m.target;
+            if (target === document.documentElement) {
+              const htmlCls = String(document.documentElement.className || '');
+              if (/translated-(ltr|rtl)/i.test(htmlCls)) {
+                document.documentElement.classList.remove('translated-ltr', 'translated-rtl');
+                recordCheatViolation('EXTENSION_INJECTION', 'ตรวจพบการสั่งแปลภาษาหน้าข้อสอบอัตโนมัติ');
+              }
+            } else if (isInjectedExtensionNode(target)) {
+              handleDetectedExtensionNode(target, 'ตรวจพบการแก้ไขหรือแทรกเฟรมจากส่วนขยายเบราว์เซอร์');
+            }
+            continue;
+          }
+
+          if (m.type === 'childList' && m.addedNodes && m.addedNodes.length) {
+            m.addedNodes.forEach((added) => {
+              if (isInjectedExtensionNode(added)) {
+                handleDetectedExtensionNode(added, 'ตรวจพบส่วนขยาย AI Sidebar หรือเครื่องมือแปลภาษาแทรกเข้ามาในหน้าข้อสอบ');
+              } else if (added && added.querySelectorAll) {
+                added.querySelectorAll('iframe, font, [id], [class]').forEach((child) => {
+                  if (isInjectedExtensionNode(child)) {
+                    handleDetectedExtensionNode(child, 'ตรวจพบส่วนขยาย AI หรือเครื่องมือแปลภาษาแทรกเข้ามาในหน้าข้อสอบ');
+                  }
+                });
+              }
+            });
+          }
+        }
+      });
+
+      EXAM_DOM_OBSERVER.observe(document.documentElement, {
+        childList: true,
+        subtree: true,
+        attributes: true,
+        attributeFilter: ['class', 'src']
+      });
+    }
+
+    function stopExamDomGuard() {
+      if (EXAM_DOM_OBSERVER) {
+        try { EXAM_DOM_OBSERVER.disconnect(); } catch (_) { }
+        EXAM_DOM_OBSERVER = null;
+      }
+    }
+
+    function isDockedDevToolsOpen() {
+      if (!isExamActive() || isMobileOrTouchDevice() || EXAM_STATE.isConfirmingSubmit) return false;
+      const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+      if (!isFs) return false;
+      const widthGap = window.outerWidth - window.innerWidth;
+      const heightGap = window.outerHeight - window.innerHeight;
+      return widthGap > 160 || heightGap > 200;
+    }
+
+    function checkDockedDevToolsOrSidebar() {
+      if (isDockedDevToolsOpen()) {
+        recordCheatViolation(
+          'DOCKED_DEVTOOLS',
+          'ตรวจพบการเปิดเครื่องมือผู้พัฒนา (Docked DevTools) หรือแถบส่วนขยายด้านข้างขณะอยู่ในโหมดเต็มหน้าจอ'
+        );
+        return true;
+      }
+      return false;
     }
 
     async function requestBrowserFullscreen() {
@@ -3979,26 +4139,24 @@
       document.addEventListener('fullscreenchange', onFsChange);
       document.addEventListener('webkitfullscreenchange', onFsChange);
 
-      // 4. ตรวจจับการแบ่งครึ่งหน้าจอ (Split-Screen / Split View Resize)
-      const checkSplitViewResize = () => {
+      // 4. ตรวจจับ Docked DevTools / AI Side Panel และการแบ่งครึ่งหน้าจอ (รองรับทั้ง Desktop และ iPad Split View)
+      window.addEventListener('resize', () => {
         if (!isExamActive() || !EXAM_STATE.initialWidth || EXAM_STATE.isConfirmingSubmit) return;
+
         if (isMobileOrTouchDevice()) {
-          const sw = Number(window.screen && window.screen.width) || 0;
-          const sh = Number(window.screen && window.screen.height) || 0;
-          if (sw > 0 && sh > 0) {
-            const isPortrait = window.innerHeight >= window.innerWidth;
-            const expectedFullW = isPortrait ? Math.min(sw, sh) : Math.max(sw, sh);
-            if (window.innerWidth < expectedFullW * 0.78) {
-              recordCheatViolation('SPLIT_SCREEN', 'แบ่งครึ่งหน้าจอหรือย่อหน้าต่างสอบ (Split View / Slide Over)');
-            }
+          // ตรวจจับเฉพาะแท็บเล็ต/iPad ที่เปิด Split View หรือ Windowed Apps (เทียบกับความกว้างเต็มหน้าจอจริงของเครื่องในแนวนั้น)
+          const availW = (window.screen && window.screen.availWidth) ? window.screen.availWidth : EXAM_STATE.initialWidth;
+          if (availW >= 700 && window.innerWidth < availW * 0.75) {
+            recordCheatViolation('SPLIT_SCREEN', 'เปิดแบ่งครึ่งหน้าจอหรือย่อหน้าต่างแอปบนแท็บเล็ต (Split View)');
           }
           return;
         }
+
+        if (typeof checkDockedDevToolsOrSidebar === 'function' && checkDockedDevToolsOrSidebar()) return;
         if (window.innerWidth < EXAM_STATE.initialWidth * 0.72) {
           recordCheatViolation('SPLIT_SCREEN', 'ย่อขนาดหน้าต่างหรือแบ่งครึ่งหน้าจอ (Split Screen)');
         }
-      };
-      window.addEventListener('resize', checkSplitViewResize);
+      });
 
       // 5. ป้องกันคลิกขวา คัดลอก ตัด วาง และลากข้อความ (อนุญาตเฉพาะการ์ดเรียงลำดับเหตุการณ์)
       ['contextmenu', 'copy', 'cut', 'paste', 'dragstart'].forEach(evtName => {
