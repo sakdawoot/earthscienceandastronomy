@@ -2735,7 +2735,8 @@
         DEVTOOLS: 'เปิดเครื่องมือผู้พัฒนา (DevTools)',
         DOCKED_DEVTOOLS: 'เปิด Docked DevTools / แถบข้างติดขอบจอ',
         EXTENSION_INJECTION: 'ใช้ส่วนขยาย AI Sidebar หรือแปลภาษาหน้าเว็บ',
-        PRINT_ATTEMPT: 'พยายามพิมพ์หน้าข้อสอบ'
+        PRINT_ATTEMPT: 'พยายามพิมพ์หน้าข้อสอบ',
+        MULTI_DEVICE_LOGIN: 'พยายามล็อกอินซ้อนจากอุปกรณ์ที่ 2'
       };
       return map[code] || code || 'พฤติกรรมผิดกฎ';
     }
@@ -5099,6 +5100,7 @@
             : '<span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25">ปกติ</span>'}
         </td>
         <td class="text-end text-nowrap">
+          <button class="btn btn-sm btn-light border text-info" onclick="stUnlockDevice('${oeEsc(s.student_id)}', '${oeEsc(s.full_name)}')" title="ปลดล็อกเครื่องที่ล็อกอินค้างอยู่"><i class="bi bi-phone-flip"></i></button>
           <button class="btn btn-sm btn-light border" onclick="stOpenModal('${oeEsc(s.student_id)}')" title="แก้ไขข้อมูล"><i class="bi bi-pencil"></i></button>
           <button class="btn btn-sm btn-light border text-${isSuspended ? 'success' : 'warning'}" onclick="stToggleSuspend('${oeEsc(s.student_id)}', ${isSuspended})" title="${isSuspended ? 'ปลดล็อกสิทธิ์สอบ' : 'ระงับสิทธิ์สอบ'}">
             <i class="bi ${isSuspended ? 'bi-unlock' : 'bi-lock'}"></i>
@@ -5107,6 +5109,13 @@
         </td>
       </tr>`;
       }).join('');
+    }
+
+    async function stUnlockDevice(studentId, fullName) {
+      if (!confirm(`ปลดล็อกเครื่องที่ล็อกอินค้างอยู่ของ "${fullName}" (${studentId}) ใช่หรือไม่?\n(เครื่องเดิมจะถูกออกจากระบบอัตโนมัติ และสามารถล็อกอินเครื่องใหม่ได้ทันที)`)) return;
+      const { error } = await sb.from('student_active_sessions').delete().eq('student_id', String(studentId));
+      if (error) return alert('ปลดล็อกเครื่องไม่สำเร็จ: ' + error.message);
+      alert(`ปลดล็อกเครื่องของรหัส ${studentId} เรียบร้อยแล้ว นักเรียนสามารถเข้าสู่ระบบใหม่ได้ทันที`);
     }
 
     function stOpenModal(studentId) {
@@ -5603,6 +5612,8 @@
 
       await resLoadSession();
       await loadDashboardAlerts();
+      await sb.from('student_active_sessions').delete().eq('student_id', String(stid));
+      await sb.from('student_active_sessions').delete().in('student_id', studentIds);
     }
     async function resResetRoom() {
       if (!RES_CURRENT_DATA) return alert('กรุณาเลือกรอบการสอบก่อน');
