@@ -1092,11 +1092,12 @@
             <!-- การ์ดแจ้งเตือนพฤติกรรมผิดกฎ / เฝ้าระวังทุจริตหน้า Dashboard -->
             <div class="card-modern alert-card-danger mb-4" id="dashViolationCard">
               <div class="card-modern-header">
-                <div class="d-flex align-items-center gap-2">
+                <div class="d-flex align-items-center gap-2 flex-wrap">
                   <span class="alert-pulse" id="dashAlertPulse"></span>
                   <span class="text-danger fw-bold"><i class="bi bi-exclamation-triangle-fill me-1"></i>
                     แจ้งเตือนพฤติกรรมผิดกฎระหว่างสอบ (Anti-Cheat Monitor)</span>
                   <span class="badge bg-danger" id="dashViolationBadge">0 รายการ</span>
+                  <span class="small text-muted fw-normal" id="dashAlertSyncTime"></span>
                 </div>
                 <div class="d-flex gap-2">
                   <button class="btn btn-sm btn-outline-secondary" onclick="loadDashboardAlerts()">
@@ -2468,6 +2469,12 @@
       if (e.target && e.target.dataset && e.target.dataset.title) {
         document.getElementById('topbarPageTitle').textContent = e.target.dataset.title;
       }
+      if (target === '#tab-dashboard') {
+        loadDashboardAlerts();
+        startDashboardAlertAutoRefresh();
+      } else {
+        stopDashboardAlertAutoRefresh();
+      }
       const target = e.target ? e.target.getAttribute('data-bs-target') : '';
       if (target === '#tab-dashboard') loadDashboardAlerts();
       if (target === '#tab-online') oeLoad();
@@ -2596,6 +2603,7 @@
     }
 
     async function adminLogout() {
+      stopDashboardAlertAutoRefresh();
       await sb.auth.signOut();
     }
 
@@ -2688,6 +2696,7 @@
         renderTrash();
         renderExamSet();
         loadDashboardAlerts();
+        startDashboardAlertAutoRefresh();
       } catch (err) {
         alertBox.className = 'alert alert-danger border-0 shadow-sm rounded-3 py-2 px-3';
         alertBox.innerHTML = '<strong>เกิดข้อผิดพลาด:</strong> ' + (err.message || err);
@@ -2770,34 +2779,111 @@
       ${buildViolationTimelineHtml(a.logs, a.count)}
     `);
     }
-
     /* ==================== แจ้งเตือนพฤติกรรมผิดกฎหน้า Dashboard ==================== */
-    async function loadDashboardAlerts() {
+    let DASH_ALERT_POLL_TIMER = null;
+    let DASH_ALERT_IS_LOADING = false;
+    // true  = เฝ้าระวังเฉพาะรอบสอบที่กำลัง "เปิดสอบ" (Open) เมื่อปิดสอบ/เก็บเข้าคลัง/ลบหมดจะเคลียร์ทันที
+    // false = แสดงทั้งรอบ "เปิดสอบ" และ "ปิดสอบ" จะเคลียร์เมื่อเก็บเข้าคลัง (Archived) หรือลบรอบสอบออกหมดแล้ว
+    const DASH_MONITOR_ONLY_OPEN = false;
+
+    function isDashboardTabVisible() {
+      const pane = document.getElementById('tab-dashboard');
+      return Boolean(pane && pane.classList.contains('active') && pane.classList.contains('show') && !document.hidden);
+    }
+
+    function startDashboardAlertAutoRefresh() {
+      if (DASH_ALERT_POLL_TIMER) clearInterval(DASH_ALERT_POLL_TIMER);
+      DASH_ALERT_POLL_TIMER = setInterval(() => {
+        if (isDashboardTabVisible()) {
+          loadDashboardAlerts(true);
+        }
+      }, 5000);
+    }
+
+    function stopDashboardAlertAutoRefresh() {
+      if (DASH_ALERT_POLL_TIMER) {
+        clearInterval(DASH_ALERT_POLL_TIMER);
+        DASH_ALERT_POLL_TIMER = null;
+      }
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && isDashboardTabVisible()) {
+        loadDashboardAlerts(true);
+      }
+    });
+
+    async function loadDashboardAlerts(isAutoRefresh = false) {
+      if (DASH_ALERT_IS_LOADING) return;
+      DASH_ALERT_IS_LOADING = true;
+
       const bodyEl = document.getElementById('dashViolationBody');
       const statEl = document.getElementById('statViolationUsers');
       const badgeEl = document.getElementById('dashViolationBadge');
+      const syncEl = document.getElementById('dashAlertSyncTime');
       const navDashBadge = document.getElementById('dashAlertNavBadge');
       const navCheatBadge = document.getElementById('cheatNavBadge');
       const pulseEl = document.getElementById('dashAlertPulse');
       const cardEl = document.getElementById('dashViolationCard');
 
+      const updateSyncStamp = () => {
+        if (!syncEl) return;
+        const nowStr = new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        syncEl.textContent = `· อัปเดตอัตโนมัติทุก 5 วิ (ล่าสุด ${nowStr})`;
+      };
+
+      const resetEmptyMonitor = (emptyHtml) => {
+        DASH_ALERTS_CACHE = [];
+        if (statEl) statEl.textContent = '0';
+        if (badgeEl) badgeEl.textContent = '0 รายการ';
+        [navDashBadge, navCheatBadge].forEach(b => {
+          if (!b) return;
+          b.textContent = '0';
+          b.classList.add('hidden');
+        });
+        if (pulseEl) pulseEl.style.display = 'none';
+        if (cardEl) cardEl.classList.remove('alert-card-danger');
+        if (bodyEl) bodyEl.innerHTML = emptyHtml;
+        updateSyncStamp();
+      };
+
       try {
-        let [suRes, stRes, seRes, secRes] = await Promise.all([
-          sb.from('submissions').select('*').order('updated_at', { ascending: false }).limit(300),
+        // 1. ตรวจสอบรอบการสอบที่ยังเหลืออยู่ก่อนเสมอ
+        const seQuery = DASH_MONITOR_ONLY_OPEN
+          ? sb.from('exam_sessions').select('session_id, title, status').eq('status', 'Open')
+          : sb.from('exam_sessions').select('session_id, title, status').neq('status', 'Archived');
+        const seRes = await seQuery;
+        if (seRes.error) throw seRes.error;
+
+        const activeSessions = seRes.data || [];
+
+        // หากไม่มีรอบการสอบเหลืออยู่แล้ว ให้เคลียร์ข้อมูลและตัวเลขแจ้งเตือนทั้งหมดทันที
+        if (activeSessions.length === 0) {
+          resetEmptyMonitor(`<div class="d-flex align-items-center justify-content-center gap-2 text-muted py-2 small">
+          <i class="bi bi-calendar-x fs-5"></i>
+          <span>${DASH_MONITOR_ONLY_OPEN ? 'ไม่มีรอบการสอบที่กำลังเปิดสอบในขณะนี้ (เคลียร์รายการแจ้งเตือนแล้ว)' : 'ไม่มีรอบการสอบเหลืออยู่ในระบบ (เคลียร์รายการแจ้งเตือนแล้ว)'}</span>
+        </div>`);
+          return;
+        }
+
+        const activeSessionIds = activeSessions.map(s => s.session_id);
+        const seMap = new Map(activeSessions.map(s => [String(s.session_id), s]));
+
+        // 2. ดึงข้อมูลเฉพาะรอบการสอบที่ยังเปิดใช้งานอยู่เท่านั้น (ลดภาระฐานข้อมูลเมื่อรีเฟรชทุก 5 วิ)
+        let [suRes, stRes, secRes] = await Promise.all([
+          sb.from('submissions').select('*').in('session_id', activeSessionIds).order('updated_at', { ascending: false }).limit(300),
           sb.from('students').select('student_id, full_name, grade_level, room, class_no'),
-          sb.from('exam_sessions').select('session_id, title, status'),
-          sb.from('exam_security_events').select('*').order('server_received_at', { ascending: false }).limit(1500)
+          sb.from('exam_security_events').select('*').in('session_id', activeSessionIds).order('server_received_at', { ascending: false }).limit(1500)
         ]);
 
         if (suRes.error && String(suRes.error.message || '').includes('updated_at')) {
-          suRes = await sb.from('submissions').select('*').limit(300);
+          suRes = await sb.from('submissions').select('*').in('session_id', activeSessionIds).limit(300);
         }
         if (suRes.error) throw suRes.error;
+
         const stMap = new Map((stRes.data || []).map(s => [String(s.student_id), s]));
-        const seMap = new Map((seRes.data || []).map(s => [String(s.session_id), s]));
         const secEvents = (!secRes.error && Array.isArray(secRes.data)) ? secRes.data : [];
 
-        // จัดกลุ่ม security events ตาม session_id + student_id
         const secMap = new Map();
         secEvents.forEach(ev => {
           const key = `${ev.session_id}__${ev.student_id}`;
@@ -2807,6 +2893,8 @@
 
         const alerts = [];
         (suRes.data || []).forEach(sub => {
+          if (!seMap.has(String(sub.session_id))) return;
+
           const vInfo = parseViolationInfo(sub);
           const evKey = `${sub.session_id}__${sub.student_id}`;
           const rawEvs = secMap.get(evKey) || [];
@@ -2886,12 +2974,10 @@
         });
 
         if (totalAlerts === 0) {
-          if (pulseEl) pulseEl.style.display = 'none';
-          if (cardEl) cardEl.classList.remove('alert-card-danger');
-          bodyEl.innerHTML = `<div class="d-flex align-items-center justify-content-center gap-2 text-success py-2 small">
+          resetEmptyMonitor(`<div class="d-flex align-items-center justify-content-center gap-2 text-success py-2 small">
           <i class="bi bi-shield-check fs-5"></i>
           <span>ไม่พบพฤติกรรมผิดกฎหรือการสลับหน้าจอผิดปกติในขณะนี้</span>
-        </div>`;
+        </div>`);
           return;
         }
 
@@ -2938,8 +3024,13 @@
             </tbody>
           </table>
         </div>`;
+        updateSyncStamp();
       } catch (err) {
-        bodyEl.innerHTML = `<div class="text-muted small text-center py-2">ไม่สามารถโหลดข้อมูลแจ้งเตือนได้: ${oeEsc(err.message)}</div>`;
+        if (!isAutoRefresh && bodyEl) {
+          bodyEl.innerHTML = `<div class="text-muted small text-center py-2">ไม่สามารถโหลดข้อมูลแจ้งเตือนได้: ${oeEsc(err.message)}</div>`;
+        }
+      } finally {
+        DASH_ALERT_IS_LOADING = false;
       }
     }
 
@@ -4925,6 +5016,7 @@
       const { error } = await sb.from('exam_sessions').update({ status: st }).eq('session_id', id);
       if (error) return alert(error.message);
       await oeLoad();
+      await loadDashboardAlerts();
     }
 
     async function oeSaveUrl() {
