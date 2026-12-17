@@ -2297,14 +2297,21 @@
     let LAST_VIOLATION_MS = 0;
     let LAST_SCROLL_OR_TOUCH_MS = 0;
     let LAST_CALC_INTERACTION_MS = 0;
+    let LAST_ORIENTATION_CHANGE_MS = 0;
+    let RESIZE_DEBOUNCE_TIMER = null;
 
     function markCalcInteraction() {
       LAST_CALC_INTERACTION_MS = Date.now();
     }
 
     function isMobileOrTouchDevice() {
-      return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent)
-        || (navigator.maxTouchPoints && navigator.maxTouchPoints > 1 && window.innerWidth <= 1024);
+      const ua = navigator.userAgent || '';
+      const isMobileUA = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(ua);
+      // รองรับ iPadOS ที่รายงานตัวเป็น Macintosh ไม่ว่าจะถือแนวตั้งหรือแนวนอน (กว้างเกิน 1024px)
+      const isIpadDesktopUA = (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+        || (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1);
+      const isCoarsePointer = Boolean(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+      return isMobileUA || isIpadDesktopUA || isCoarsePointer;
     }
 
     function getDeviceSummary() {
@@ -2312,10 +2319,14 @@
       const isMob = isMobileOrTouchDevice();
       let browser = 'Browser';
       if (/Edg\//i.test(ua)) browser = 'Edge';
-      else if (/Chrome\//i.test(ua) && !/Edg\//i.test(ua)) browser = 'Chrome';
+      else if (/CriOS\//i.test(ua) || (/Chrome\//i.test(ua) && !/Edg\//i.test(ua))) browser = 'Chrome';
       else if (/Safari\//i.test(ua) && !/Chrome\//i.test(ua)) browser = 'Safari';
-      else if (/Firefox\//i.test(ua)) browser = 'Firefox';
-      return `${isMob ? 'Mobile/Touch' : 'Desktop'} · ${browser} · ${window.innerWidth}x${window.innerHeight}`;
+      else if (/Firefox\//i.test(ua) || /FxiOS\//i.test(ua)) browser = 'Firefox';
+      const orient = window.innerWidth > window.innerHeight ? 'แนวนอน' : 'แนวตั้ง';
+      const scrW = window.screen ? window.screen.width : 0;
+      const scrH = window.screen ? window.screen.height : 0;
+      const scrInfo = (scrW && scrH) ? ` / จอเครื่อง ${scrW}x${scrH}` : '';
+      return `${isMob ? 'Mobile/Tablet' : 'Desktop'} · ${browser} · จอใช้งาน ${window.innerWidth}x${window.innerHeight} (${orient})${scrInfo}`;
     }
 
     const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({
@@ -3445,6 +3456,8 @@
           isConfirmingSubmit: false,
           isViewingRules: false,
           initialWidth: window.innerWidth,
+          lastWidth: window.innerWidth,
+          lastIsLandscape: window.innerWidth > window.innerHeight,
           fullscreenSupported: !isMobileOrTouchDevice() && Boolean(document.fullscreenEnabled || document.webkitFullscreenEnabled)
         };
 
@@ -4089,11 +4102,31 @@
     }
 
     function initAntiCheatListeners() {
-      ['scroll', 'touchstart', 'touchmove', 'wheel'].forEach(evt => {
+      // บันทึกเวลาการเลื่อนหน้าจอและสัมผัสแบบ capture: true เพื่อครอบคลุมทุกกล่องที่มี scrollbar ภายในหน้า
+      ['scroll', 'touchstart', 'touchmove', 'touchend', 'wheel'].forEach(evt => {
         window.addEventListener(evt, () => {
           LAST_SCROLL_OR_TOUCH_MS = Date.now();
-        }, { passive: true });
+        }, { passive: true, capture: true });
       });
+
+      // รับรู้การหมุนหน้าจอ (แนวตั้ง <-> แนวนอน) เพื่ออัปเดตฐานความกว้างใหม่และไม่นับเป็นทุจริต
+      const onOrientationChanged = () => {
+        LAST_ORIENTATION_CHANGE_MS = Date.now();
+        if (RESIZE_DEBOUNCE_TIMER) {
+          clearTimeout(RESIZE_DEBOUNCE_TIMER);
+          RESIZE_DEBOUNCE_TIMER = null;
+        }
+        setTimeout(() => {
+          if (!EXAM_STATE) return;
+          EXAM_STATE.initialWidth = window.innerWidth;
+          EXAM_STATE.lastWidth = window.innerWidth;
+          EXAM_STATE.lastIsLandscape = window.innerWidth > window.innerHeight;
+        }, 450);
+      };
+      window.addEventListener('orientationchange', onOrientationChanged);
+      if (window.screen && window.screen.orientation && window.screen.orientation.addEventListener) {
+        window.screen.orientation.addEventListener('change', onOrientationChanged);
+      }
 
       // 1. ตรวจจับการสลับแท็บหรือพับหน้าจอ (Tab Switch / App Switch)
       document.addEventListener('visibilitychange', () => {
@@ -4106,26 +4139,24 @@
         }
       });
 
-      // 2. ตรวจจับการคลิกออกจากหน้าต่างสอบหรือเปิดแอปซ้อนทับ (Window Focus Lost / Slide Over)
+      // 2. ตรวจจับการคลิกออกจากหน้าต่างสอบ (เฉพาะ Desktop เท่านั้น และไม่จับตอนเลื่อนหน้าจอหรือหมุนจอ)
       window.addEventListener('blur', () => {
-        if (!isExamActive() || EXAM_STATE.isConfirmingSubmit || EXAM_STATE.isViewingRules) return;
-        if (Date.now() - LAST_CALC_INTERACTION_MS < 800) return;
-        const activeTag = (document.activeElement && document.activeElement.tagName) || '';
-        if (['SELECT', 'INPUT', 'TEXTAREA'].includes(activeTag)) return;
+        if (!isExamActive() || isMobileOrTouchDevice() || EXAM_STATE.isConfirmingSubmit || EXAM_STATE.isViewingRules) return;
+        const blurAt = Date.now();
+        if (blurAt - LAST_CALC_INTERACTION_MS < 800) return;
+        if (blurAt - LAST_SCROLL_OR_TOUCH_MS < 1200) return;
+        if (blurAt - LAST_ORIENTATION_CHANGE_MS < 1800) return;
+
         setTimeout(() => {
           if (!isExamActive() || document.hidden || document.hasFocus() || EXAM_STATE.isConfirmingSubmit || EXAM_STATE.isViewingRules) return;
-          if (Date.now() - LAST_SCROLL_OR_TOUCH_MS < 500) return;
-          if (Date.now() - LAST_CALC_INTERACTION_MS < 800) return;
-          const curTag = (document.activeElement && document.activeElement.tagName) || '';
-          if (['SELECT', 'INPUT', 'TEXTAREA'].includes(curTag)) return;
-          const msg = isMobileOrTouchDevice()
-            ? 'เปิดหน้าต่างแอปซ้อนทับ (Slide Over) หรือแตะออกนอกหน้าต่างสอบ'
-            : 'คลิกออกจากหน้าต่างสอบหรือเปิดโปรแกรมอื่นซ้อนทับ';
-          recordCheatViolation('WINDOW_BLUR', msg);
-        }, 600);
+          if (Date.now() - LAST_SCROLL_OR_TOUCH_MS < 1500) return;
+          if (Date.now() - LAST_CALC_INTERACTION_MS < 1000) return;
+          if (Date.now() - LAST_ORIENTATION_CHANGE_MS < 2000) return;
+          recordCheatViolation('WINDOW_BLUR', 'คลิกออกจากหน้าต่างสอบหรือเปิดโปรแกรมอื่นซ้อนทับ');
+        }, 650);
       });
 
-      // 3. ตรวจจับการออกจากโหมดเต็มหน้าจอ (Fullscreen Exit)
+      // 3. ตรวจจับการออกจากโหมดเต็มหน้าจอ (Fullscreen Exit — เฉพาะ Desktop)
       const onFsChange = () => {
         if (!isExamActive() || isMobileOrTouchDevice() || EXAM_STATE.isConfirmingSubmit) return;
         const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
@@ -4139,23 +4170,63 @@
       document.addEventListener('fullscreenchange', onFsChange);
       document.addEventListener('webkitfullscreenchange', onFsChange);
 
-      // 4. ตรวจจับ Docked DevTools / AI Side Panel และการแบ่งครึ่งหน้าจอ (รองรับทั้ง Desktop และ iPad Split View)
+      // 4. ตรวจจับการแบ่งครึ่งหน้าจอ (ข้ามกรณีเลื่อนหน้าจอที่เปลี่ยนแค่ความสูง และข้ามกรณีหมุนหน้าจอ)
       window.addEventListener('resize', () => {
         if (!isExamActive() || !EXAM_STATE.initialWidth || EXAM_STATE.isConfirmingSubmit) return;
 
-        if (isMobileOrTouchDevice()) {
-          // ตรวจจับเฉพาะแท็บเล็ต/iPad ที่เปิด Split View หรือ Windowed Apps (เทียบกับความกว้างเต็มหน้าจอจริงของเครื่องในแนวนั้น)
-          const availW = (window.screen && window.screen.availWidth) ? window.screen.availWidth : EXAM_STATE.initialWidth;
-          if (availW >= 700 && window.innerWidth < availW * 0.75) {
-            recordCheatViolation('SPLIT_SCREEN', 'เปิดแบ่งครึ่งหน้าจอหรือย่อหน้าต่างแอปบนแท็บเล็ต (Split View)');
-          }
+        const curW = window.innerWidth;
+        const curH = window.innerHeight;
+        const now = Date.now();
+
+        // ถ้าความกว้างไม่เปลี่ยน (เช่น แถบ URL ด้านบน/ล่างหด-ขยายตอนเลื่อนจอขึ้นลง) ให้ข้ามทันที
+        if (EXAM_STATE.lastWidth && Math.abs(curW - EXAM_STATE.lastWidth) < 25) {
           return;
         }
 
-        if (typeof checkDockedDevToolsOrSidebar === 'function' && checkDockedDevToolsOrSidebar()) return;
-        if (window.innerWidth < EXAM_STATE.initialWidth * 0.72) {
-          recordCheatViolation('SPLIT_SCREEN', 'ย่อขนาดหน้าต่างหรือแบ่งครึ่งหน้าจอ (Split Screen)');
+        // ถ้าเพิ่งหมุนหน้าจอหรือกำลังเลื่อนหน้าจอ ให้ข้ามและรีเซ็ตฐานความกว้าง
+        const curIsLandscape = curW > curH;
+        if (typeof EXAM_STATE.lastIsLandscape === 'boolean' && curIsLandscape !== EXAM_STATE.lastIsLandscape) {
+          LAST_ORIENTATION_CHANGE_MS = now;
+          EXAM_STATE.lastIsLandscape = curIsLandscape;
+          EXAM_STATE.initialWidth = curW;
+          EXAM_STATE.lastWidth = curW;
+          return;
         }
+
+        EXAM_STATE.lastWidth = curW;
+
+        if (now - LAST_ORIENTATION_CHANGE_MS < 1800) return;
+        if (now - LAST_SCROLL_OR_TOUCH_MS < 1200) return;
+
+        // หน่วงเวลา 500ms ให้ขนาดหน้าจอนิ่งก่อนตัดสิน เพื่อป้องกันการจับพลาดระหว่างอนิเมชันหมุนจอ
+        if (RESIZE_DEBOUNCE_TIMER) clearTimeout(RESIZE_DEBOUNCE_TIMER);
+        RESIZE_DEBOUNCE_TIMER = setTimeout(() => {
+          if (!isExamActive() || EXAM_STATE.isConfirmingSubmit) return;
+          if (Date.now() - LAST_ORIENTATION_CHANGE_MS < 1800) return;
+
+          const wNow = window.innerWidth;
+          const hNow = window.innerHeight;
+          const isLandNow = wNow > hNow;
+
+          if (isMobileOrTouchDevice()) {
+            // บนมือถือ/iPad: ตรวจเฉพาะแท็บเล็ตจอใหญ่ที่เปิด Split View จริงๆ โดยเทียบกับความกว้างหน้าจอในแนวปัจจุบัน
+            const scrW = (window.screen && window.screen.width) ? window.screen.width : 0;
+            const scrH = (window.screen && window.screen.height) ? window.screen.height : 0;
+            const expectedFullW = (scrW && scrH)
+              ? (isLandNow ? Math.max(scrW, scrH) : Math.min(scrW, scrH))
+              : EXAM_STATE.initialWidth;
+
+            if (expectedFullW >= 740 && wNow < expectedFullW * 0.72) {
+              recordCheatViolation('SPLIT_SCREEN', 'เปิดแบ่งครึ่งหน้าจอหรือย่อหน้าต่างแอปบนแท็บเล็ต (Split View)');
+            }
+            return;
+          }
+
+          if (typeof checkDockedDevToolsOrSidebar === 'function' && checkDockedDevToolsOrSidebar()) return;
+          if (wNow < EXAM_STATE.initialWidth * 0.72) {
+            recordCheatViolation('SPLIT_SCREEN', 'ย่อขนาดหน้าต่างหรือแบ่งครึ่งหน้าจอ (Split Screen)');
+          }
+        }, 500);
       });
 
       // 5. ป้องกันคลิกขวา คัดลอก ตัด วาง และลากข้อความ (อนุญาตเฉพาะการ์ดเรียงลำดับเหตุการณ์)
