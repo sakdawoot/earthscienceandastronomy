@@ -429,6 +429,31 @@
       }
     }
 
+    .online-pulse {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #10B981;
+      box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7);
+      animation: pulseGreen 1.8s infinite;
+      flex-shrink: 0;
+    }
+
+    @keyframes pulseGreen {
+      0% {
+        box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.65);
+      }
+
+      70% {
+        box-shadow: 0 0 0 7px rgba(16, 185, 129, 0);
+      }
+
+      100% {
+        box-shadow: 0 0 0 0 rgba(16, 185, 129, 0);
+      }
+    }
+
     /* Form Controls & Buttons */
     .form-control,
     .form-select {
@@ -1933,7 +1958,7 @@
           <!-- ==================== 6. แท็บจัดการนักเรียน ==================== -->
           <div class="tab-pane fade" id="tab-students">
             <div class="row g-3 mb-3">
-              <div class="col-md-4">
+              <div class="col-sm-6 col-xl-3">
                 <div class="kpi-card">
                   <div class="kpi-icon" style="background:#EFF6FF;color:#2563EB;"><i class="bi bi-people-fill"></i>
                   </div>
@@ -1943,7 +1968,7 @@
                   </div>
                 </div>
               </div>
-              <div class="col-md-4">
+              <div class="col-sm-6 col-xl-3">
                 <div class="kpi-card">
                   <div class="kpi-icon" style="background:#ECFDF5;color:#059669;"><i
                       class="bi bi-person-check-fill"></i></div>
@@ -1953,7 +1978,16 @@
                   </div>
                 </div>
               </div>
-              <div class="col-md-4">
+              <div class="col-sm-6 col-xl-3">
+                <div class="kpi-card">
+                  <div class="kpi-icon" style="background:#F0FDF4;color:#16A34A;"><i class="bi bi-broadcast"></i></div>
+                  <div>
+                    <div class="kpi-label">ออนไลน์ขณะนี้</div>
+                    <div class="kpi-value text-success" id="stStatOnline">0</div>
+                  </div>
+                </div>
+              </div>
+              <div class="col-sm-6 col-xl-3">
                 <div class="kpi-card">
                   <div class="kpi-icon" style="background:#FEF2F2;color:#DC2626;"><i class="bi bi-person-x-fill"></i>
                   </div>
@@ -2002,7 +2036,10 @@
             <!-- ตารางจัดการรายชื่อนักเรียน -->
             <div class="card-modern">
               <div class="card-modern-header">
-                <span><i class="bi bi-person-lines-fill text-primary me-2"></i>รายชื่อนักเรียนทั้งหมด</span>
+                <span class="d-flex align-items-center gap-2 flex-wrap">
+                  <span><i class="bi bi-person-lines-fill text-primary me-2"></i>รายชื่อนักเรียนทั้งหมด</span>
+                  <span class="small text-muted fw-normal" id="stOnlineSyncTime"></span>
+                </span>
                 <div class="d-flex flex-wrap gap-2">
                   <button class="btn btn-sm btn-outline-success" onclick="stExportExcel()">
                     <i class="bi bi-file-earmark-excel me-1"></i> ส่งออก Excel
@@ -2030,6 +2067,8 @@
                       <option value="">ทุกสถานะ</option>
                       <option value="Active">ปกติ (Active)</option>
                       <option value="Suspended">ระงับสิทธิ์</option>
+                      <option value="Online">ออนไลน์ขณะนี้</option>
+                      <option value="Offline">ออฟไลน์</option>
                     </select>
                   </div>
                   <div class="col-md-4">
@@ -2052,13 +2091,14 @@
                         <th style="width:120px;">รหัสนักเรียน</th>
                         <th>ชื่อ - นามสกุล</th>
                         <th style="width:120px;">รหัสผ่าน</th>
-                        <th class="text-center" style="width:120px;">สถานะ</th>
-                        <th class="text-end" style="width:180px;">จัดการ</th>
+                        <th class="text-center" style="width:110px;">สถานะ</th>
+                        <th style="min-width:220px;">ออนไลน์ / อุปกรณ์</th>
+                        <th class="text-end" style="width:185px;">จัดการ</th>
                       </tr>
                     </thead>
                     <tbody id="stTableBody">
                       <tr>
-                        <td colspan="7" class="text-center text-muted py-4">กำลังโหลดข้อมูลนักเรียน...</td>
+                        <td colspan="8" class="text-center text-muted py-4">กำลังโหลดข้อมูลนักเรียน...</td>
                       </tr>
                     </tbody>
                   </table>
@@ -2469,16 +2509,22 @@
       if (e.target && e.target.dataset && e.target.dataset.title) {
         document.getElementById('topbarPageTitle').textContent = e.target.dataset.title;
       }
-      if (target === '#tab-dashboard') {
-        loadDashboardAlerts();
-        startDashboardAlertAutoRefresh();
-      } else {
-        stopDashboardAlertAutoRefresh();
-      }
       const target = e.target ? e.target.getAttribute('data-bs-target') : '';
-      if (target === '#tab-dashboard') loadDashboardAlerts();
+      if (target === '#tab-dashboard') {
+        if (typeof loadDashboardAlerts === 'function') loadDashboardAlerts();
+        if (typeof startDashboardAlertAutoRefresh === 'function') startDashboardAlertAutoRefresh();
+      } else {
+        if (typeof stopDashboardAlertAutoRefresh === 'function') stopDashboardAlertAutoRefresh();
+      }
+      if (target === '#tab-students') {
+        stLoadStudents();
+        startStudentOnlineAutoRefresh();
+        startStudentOnlineRealtime();
+      } else {
+        stopStudentOnlineAutoRefresh();
+        stopStudentOnlineRealtime();
+      }
       if (target === '#tab-online') oeLoad();
-      if (target === '#tab-students') stLoadStudents();
       if (target === '#tab-results') resInitTab();
       if (target === '#tab-analysis') anaInitTab();
     });
@@ -2603,7 +2649,9 @@
     }
 
     async function adminLogout() {
-      stopDashboardAlertAutoRefresh();
+      if (typeof stopDashboardAlertAutoRefresh === 'function') stopDashboardAlertAutoRefresh();
+      stopStudentOnlineAutoRefresh();
+      stopStudentOnlineRealtime();
       await sb.auth.signOut();
     }
 
@@ -5030,6 +5078,242 @@
     /* ==================== 6. แท็บจัดการนักเรียน (Student Management) ==================== */
     let ALL_STUDENTS = [];
     let ST_BULK_PARSED = [];
+    let ST_ONLINE_MAP = new Map();
+    let ST_LAST_SEEN_TRACKER = new Map();
+    let ST_ONLINE_HAS_LOADED = false;
+    let ST_ONLINE_POLL_TIMER = null;
+    let ST_ONLINE_REALTIME_CHANNEL = null;
+    let ST_ONLINE_REALTIME_STATUS = '';
+    let ST_ONLINE_IS_LOADING = false;
+    let ST_ONLINE_LAST_ERROR = '';
+    const ST_ONLINE_TTL_SEC = 30; // ตรงกับ SESSION_LOCK_TTL_SEC ใน student.html
+
+    function isStudentsTabVisible() {
+      const pane = document.getElementById('tab-students');
+      return Boolean(pane && pane.classList.contains('active') && pane.classList.contains('show') && !document.hidden);
+    }
+
+    function startStudentOnlineAutoRefresh() {
+      if (ST_ONLINE_POLL_TIMER) clearInterval(ST_ONLINE_POLL_TIMER);
+      ST_ONLINE_POLL_TIMER = setInterval(() => {
+        if (isStudentsTabVisible()) {
+          stRefreshOnlineStatus(true);
+        }
+      }, 5000);
+    }
+
+    function stopStudentOnlineAutoRefresh() {
+      if (ST_ONLINE_POLL_TIMER) {
+        clearInterval(ST_ONLINE_POLL_TIMER);
+        ST_ONLINE_POLL_TIMER = null;
+      }
+    }
+
+    function stopStudentOnlineRealtime() {
+      if (ST_ONLINE_REALTIME_CHANNEL) {
+        try { sb.removeChannel(ST_ONLINE_REALTIME_CHANNEL); } catch (_) { }
+        ST_ONLINE_REALTIME_CHANNEL = null;
+      }
+      ST_ONLINE_REALTIME_STATUS = '';
+    }
+
+    function stRecordLastSeenTracker(row, isInitialSnapshot, nowMs = Date.now()) {
+      if (!row || row.student_id == null) return;
+      const id = String(row.student_id);
+      const raw = row.last_seen_at ? String(row.last_seen_at) : '';
+      const newMs = raw ? new Date(raw).getTime() : 0;
+      const prev = ST_LAST_SEEN_TRACKER.get(id);
+
+      if (!prev) {
+        ST_LAST_SEEN_TRACKER.set(id, {
+          lastSeenRaw: raw,
+          lastSeenMs: Number.isFinite(newMs) ? newMs : 0,
+          observedAtMs: isInitialSnapshot ? 0 : nowMs
+        });
+        return;
+      }
+
+      const prevMs = prev.lastSeenMs || 0;
+      const isNewer = raw && raw !== prev.lastSeenRaw && (!prevMs || (Number.isFinite(newMs) && newMs >= prevMs));
+      if (isNewer) {
+        ST_LAST_SEEN_TRACKER.set(id, {
+          lastSeenRaw: raw,
+          lastSeenMs: Number.isFinite(newMs) ? newMs : prevMs,
+          observedAtMs: nowMs
+        });
+      }
+    }
+
+    function startStudentOnlineRealtime() {
+      if (ST_ONLINE_REALTIME_CHANNEL || typeof sb.channel !== 'function') return;
+      try {
+        ST_ONLINE_REALTIME_CHANNEL = sb
+          .channel('admin-student-online-sessions')
+          .on(
+            'postgres_changes',
+            { event: '*', schema: 'public', table: 'student_active_sessions' },
+            payload => {
+              if (!payload) return;
+              const nowMs = Date.now();
+              if (payload.eventType === 'DELETE') {
+                const oldId = payload.old && payload.old.student_id != null ? String(payload.old.student_id) : '';
+                if (oldId) {
+                  ST_ONLINE_MAP.delete(oldId);
+                  ST_LAST_SEEN_TRACKER.delete(oldId);
+                }
+              } else if (payload.new && payload.new.student_id != null) {
+                const id = String(payload.new.student_id);
+                ST_ONLINE_MAP.set(id, payload.new);
+                stRecordLastSeenTracker(payload.new, false, nowMs);
+                ST_ONLINE_LAST_ERROR = '';
+              }
+              stUpdateOnlineStatsAndStamp();
+              if (isStudentsTabVisible() && ALL_STUDENTS.length) {
+                stRenderTable();
+              }
+            }
+          )
+          .subscribe(status => {
+            ST_ONLINE_REALTIME_STATUS = status || '';
+            if (isStudentsTabVisible()) stUpdateOnlineStatsAndStamp();
+          });
+      } catch (_) {
+        ST_ONLINE_REALTIME_CHANNEL = null;
+        ST_ONLINE_REALTIME_STATUS = '';
+      }
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        stopStudentOnlineRealtime();
+        return;
+      }
+      if (isStudentsTabVisible()) {
+        startStudentOnlineRealtime();
+        stRefreshOnlineStatus(true);
+      }
+    });
+
+    function stGetServerClockOffsetMs(nowMs = Date.now()) {
+      let maxFutureMs = 0;
+      ST_ONLINE_MAP.forEach(sess => {
+        if (!sess || !sess.last_seen_at) return;
+        const ms = new Date(sess.last_seen_at).getTime();
+        if (Number.isFinite(ms) && ms > nowMs) {
+          const diff = ms - nowMs;
+          if (diff <= 24 * 60 * 60 * 1000 && diff > maxFutureMs) {
+            maxFutureMs = diff;
+          }
+        }
+      });
+      return maxFutureMs;
+    }
+
+    function stGetOnlineState(studentId, nowMs = Date.now(), serverOffsetMs = 0) {
+      const id = String(studentId);
+      const sess = ST_ONLINE_MAP.get(id);
+      if (!sess) return { isOnline: false, hasRow: false, sess: null, ageSec: null };
+
+      const lastMs = sess.last_seen_at ? new Date(sess.last_seen_at).getTime() : 0;
+      const serverNowMs = nowMs + serverOffsetMs;
+      const serverAgeSec = lastMs && Number.isFinite(lastMs)
+        ? Math.max(0, Math.floor((serverNowMs - lastMs) / 1000))
+        : 99999;
+
+      const tracker = ST_LAST_SEEN_TRACKER.get(id);
+      const hasFreshObserved = Boolean(tracker && tracker.observedAtMs > 0);
+      const observedAgeSec = hasFreshObserved
+        ? Math.max(0, Math.floor((nowMs - tracker.observedAtMs) / 1000))
+        : 99999;
+
+      const isOnline = (serverAgeSec <= ST_ONLINE_TTL_SEC) || (observedAgeSec <= ST_ONLINE_TTL_SEC);
+      const displayAgeSec = serverAgeSec <= ST_ONLINE_TTL_SEC
+        ? serverAgeSec
+        : (hasFreshObserved ? Math.min(serverAgeSec, observedAgeSec) : serverAgeSec);
+
+      return {
+        isOnline,
+        hasRow: true,
+        sess,
+        ageSec: displayAgeSec
+      };
+    }
+
+    function stFormatRelativeAge(ageSec) {
+      if (ageSec == null || !Number.isFinite(ageSec)) return '-';
+      if (ageSec < 5) return 'เมื่อสักครู่';
+      if (ageSec < 60) return `${ageSec} วิที่แล้ว`;
+      const mins = Math.floor(ageSec / 60);
+      if (mins < 60) return `${mins} นาทีที่แล้ว`;
+      const hrs = Math.floor(mins / 60);
+      if (hrs < 24) return `${hrs} ชม.ที่แล้ว`;
+      return `${Math.floor(hrs / 24)} วันที่แล้ว`;
+    }
+
+    function stUpdateOnlineStatsAndStamp() {
+      const nowMs = Date.now();
+      const serverOffsetMs = stGetServerClockOffsetMs(nowMs);
+      const onlineCount = ALL_STUDENTS.filter(s => stGetOnlineState(s.student_id, nowMs, serverOffsetMs).isOnline).length;
+      const onlineEl = document.getElementById('stStatOnline');
+      if (onlineEl) onlineEl.textContent = onlineCount;
+
+      const syncEl = document.getElementById('stOnlineSyncTime');
+      if (!syncEl) return;
+      if (ST_ONLINE_LAST_ERROR === 'MISSING_TABLE') {
+        syncEl.innerHTML = `<span class="text-danger">· ยังไม่พบตาราง student_active_sessions ใน Supabase</span>`;
+        return;
+      }
+      if (ST_ONLINE_LAST_ERROR) {
+        syncEl.innerHTML = `<span class="text-danger">· ดึงสถานะออนไลน์ไม่ได้</span>`;
+        return;
+      }
+      const modeText = ST_ONLINE_REALTIME_STATUS === 'SUBSCRIBED'
+        ? 'เรียลไทม์ + ซิงก์ทุก 5 วิ'
+        : 'อัปเดตทุก 5 วิ';
+      const nowStr = new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      syncEl.textContent = `· ${modeText} (ล่าสุด ${nowStr})`;
+    }
+
+    async function stRefreshOnlineStatus(shouldRender = true) {
+      if (ST_ONLINE_IS_LOADING) return;
+      ST_ONLINE_IS_LOADING = true;
+      try {
+        const { data, error } = await sb
+          .from('student_active_sessions')
+          .select('student_id, device_info, created_at, last_seen_at');
+        if (error) throw error;
+
+        const nextMap = new Map();
+        const nowMs = Date.now();
+        const isInitial = !ST_ONLINE_HAS_LOADED;
+        (data || []).forEach(row => {
+          if (row && row.student_id != null) {
+            const id = String(row.student_id);
+            nextMap.set(id, row);
+            stRecordLastSeenTracker(row, isInitial, nowMs);
+          }
+        });
+        Array.from(ST_LAST_SEEN_TRACKER.keys()).forEach(id => {
+          if (!nextMap.has(id)) ST_LAST_SEEN_TRACKER.delete(id);
+        });
+        ST_ONLINE_MAP = nextMap;
+        ST_ONLINE_HAS_LOADED = true;
+        ST_ONLINE_LAST_ERROR = '';
+      } catch (err) {
+        const msg = String(err.message || '');
+        if (msg.includes('42P01') || msg.includes('does not exist') || msg.includes('Could not find the table')) {
+          ST_ONLINE_LAST_ERROR = 'MISSING_TABLE';
+        } else {
+          ST_ONLINE_LAST_ERROR = msg || 'error';
+        }
+      } finally {
+        ST_ONLINE_IS_LOADING = false;
+        stUpdateOnlineStatsAndStamp();
+        if (shouldRender && ALL_STUDENTS.length) {
+          stRenderTable();
+        }
+      }
+    }
 
     async function stLoadStudents() {
       const tbody = document.getElementById('stTableBody');
@@ -5051,9 +5335,10 @@
         const grades = [...new Set(ALL_STUDENTS.map(s => s.grade_level).filter(Boolean))];
         gSel.innerHTML = '<option value="">ทุกระดับชั้น</option>' + grades.map(g => `<option ${g === curG ? 'selected' : ''}>${oeEsc(g)}</option>`).join('');
         stUpdateRoomFilter();
+        await stRefreshOnlineStatus(false);
         stRenderTable();
       } catch (err) {
-        tbody.innerHTML = `<tr><td colspan="7" class="text-danger text-center py-3">โหลดข้อมูลไม่สำเร็จ: ${oeEsc(err.message)}</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="8" class="text-danger text-center py-3">โหลดข้อมูลไม่สำเร็จ: ${oeEsc(err.message)}</td></tr>`;
       }
     }
 
@@ -5071,22 +5356,78 @@
       const r = document.getElementById('stFilterRoom').value;
       const stFilter = document.getElementById('stFilterStatus').value;
       const kw = document.getElementById('stSearchInput').value.trim().toLowerCase();
+      const nowMs = Date.now();
+      const serverOffsetMs = stGetServerClockOffsetMs(nowMs);
 
-      const filtered = ALL_STUDENTS.filter(s =>
-        (!g || s.grade_level === g) &&
-        (!r || String(s.room) === String(r)) &&
-        (!stFilter || (stFilter === 'Suspended' ? s.status === 'Suspended' : s.status !== 'Suspended')) &&
-        (!kw || String(s.student_id).toLowerCase().includes(kw) || String(s.full_name || '').toLowerCase().includes(kw))
-      );
+      const filtered = ALL_STUDENTS.filter(s => {
+        const onlineState = stGetOnlineState(s.student_id, nowMs, serverOffsetMs);
+        const matchStatus = !stFilter
+          || (stFilter === 'Suspended' && s.status === 'Suspended')
+          || (stFilter === 'Active' && s.status !== 'Suspended')
+          || (stFilter === 'Online' && onlineState.isOnline)
+          || (stFilter === 'Offline' && !onlineState.isOnline);
+        return (!g || s.grade_level === g)
+          && (!r || String(s.room) === String(r))
+          && matchStatus
+          && (!kw || String(s.student_id).toLowerCase().includes(kw) || String(s.full_name || '').toLowerCase().includes(kw));
+      });
 
       const tbody = document.getElementById('stTableBody');
       if (!filtered.length) {
-        tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted py-4">ไม่พบรายชื่อนักเรียนที่ตรงตามเงื่อนไข</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="8" class="text-center text-muted py-4">ไม่พบรายชื่อนักเรียนที่ตรงตามเงื่อนไข</td></tr>';
         return;
       }
 
       tbody.innerHTML = filtered.map(s => {
         const isSuspended = s.status === 'Suspended';
+        const stOnline = stGetOnlineState(s.student_id, nowMs, serverOffsetMs);
+        const devText = stOnline.sess && stOnline.sess.device_info ? String(stOnline.sess.device_info) : '';
+        const isMobDev = /Mobile|Tablet|iPad|iPhone|Android|Touch/i.test(devText);
+        const widthMatch = devText.match(/(\d{3,4})\s*x\s*(\d{3,4})/i);
+        const devWidth = widthMatch ? Number(widthMatch[1]) : 0;
+        const isTabletDev = /iPad|Tablet/i.test(devText) || (isMobDev && devWidth >= 600);
+        const devIcon = isTabletDev ? 'bi-tablet' : (isMobDev ? 'bi-phone' : 'bi-laptop');
+
+        const loginAtText = (stOnline.sess && stOnline.sess.created_at)
+          ? new Date(stOnline.sess.created_at).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })
+          : '';
+        const lastAtText = (stOnline.sess && stOnline.sess.last_seen_at)
+          ? new Date(stOnline.sess.last_seen_at).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+          : '';
+        const tooltipParts = [];
+        if (devText) tooltipParts.push(`อุปกรณ์: ${devText}`);
+        if (loginAtText) tooltipParts.push(`เข้าใช้เมื่อ: ${loginAtText}`);
+        if (lastAtText) tooltipParts.push(`สัญญาณล่าสุด: ${lastAtText}`);
+        const tooltip = tooltipParts.join(' | ');
+
+        let onlineCellHtml = '<span class="badge bg-light text-secondary border fw-normal">ออฟไลน์</span>';
+        if (ST_ONLINE_LAST_ERROR) {
+          onlineCellHtml = '<span class="text-muted small">-</span>';
+        } else if (stOnline.isOnline) {
+          onlineCellHtml = `<div style="max-width:260px;" title="${oeEsc(tooltip)}">
+          <div class="d-flex align-items-center gap-1 mb-1">
+            <span class="online-pulse"></span>
+            <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25">ออนไลน์</span>
+            <span class="text-muted" style="font-size:11px;">${oeEsc(stFormatRelativeAge(stOnline.ageSec))}</span>
+          </div>
+          ${devText ? `<div class="small text-dark text-truncate"><i class="bi ${devIcon} text-primary me-1"></i>${oeEsc(devText)}</div>` : ''}
+        </div>`;
+        } else if (stOnline.hasRow) {
+          onlineCellHtml = `<div style="max-width:260px;" title="${oeEsc(tooltip)}">
+          <span class="badge bg-light text-secondary border fw-normal">ออฟไลน์</span>
+          <div class="text-muted text-truncate mt-1" style="font-size:11px;">
+            ล่าสุด ${oeEsc(stFormatRelativeAge(stOnline.ageSec))}${devText ? ` · ${oeEsc(devText)}` : ''}
+          </div>
+        </div>`;
+        }
+
+        const unlockBtnClass = stOnline.isOnline
+          ? 'btn btn-sm btn-info text-white'
+          : (stOnline.hasRow ? 'btn btn-sm btn-outline-info' : 'btn btn-sm btn-light border text-muted');
+        const unlockTitle = stOnline.isOnline
+          ? 'กำลังออนไลน์ — กดเพื่อปลดล็อกและเตะออกจากเครื่องเดิม'
+          : (stOnline.hasRow ? 'ล้างประวัติเซสชันที่ค้างอยู่' : 'ปลดล็อกเครื่องที่ล็อกอินค้างอยู่');
+
         return `<tr class="${isSuspended ? 'table-light text-muted' : ''}">
         <td><span class="badge bg-light text-dark border">${oeEsc(s.grade_level)}/${oeEsc(s.room)}</span></td>
         <td class="text-center">${oeEsc(s.class_no || '-')}</td>
@@ -5098,7 +5439,9 @@
             ? '<span class="badge bg-danger bg-opacity-10 text-danger border border-danger border-opacity-25">ระงับสิทธิ์</span>'
             : '<span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25">ปกติ</span>'}
         </td>
+        <td>${onlineCellHtml}</td>
         <td class="text-end text-nowrap">
+          <button class="${unlockBtnClass}" data-stid="${oeEsc(s.student_id)}" onclick="stUnlockDevice(this.dataset.stid)" title="${unlockTitle}"><i class="bi bi-phone-flip"></i></button>
           <button class="btn btn-sm btn-light border" onclick="stOpenModal('${oeEsc(s.student_id)}')" title="แก้ไขข้อมูล"><i class="bi bi-pencil"></i></button>
           <button class="btn btn-sm btn-light border text-${isSuspended ? 'success' : 'warning'}" onclick="stToggleSuspend('${oeEsc(s.student_id)}', ${isSuspended})" title="${isSuspended ? 'ปลดล็อกสิทธิ์สอบ' : 'ระงับสิทธิ์สอบ'}">
             <i class="bi ${isSuspended ? 'bi-unlock' : 'bi-lock'}"></i>
@@ -5107,6 +5450,20 @@
         </td>
       </tr>`;
       }).join('');
+    }
+
+    async function stUnlockDevice(studentId) {
+      const id = String(studentId);
+      const stObj = ALL_STUDENTS.find(x => String(x.student_id) === id);
+      const displayName = stObj && stObj.full_name ? stObj.full_name : id;
+      if (!confirm(`ปลดล็อกเครื่องที่ล็อกอินค้างอยู่ของ "${displayName}" (${id}) ใช่หรือไม่?\n(เครื่องเดิมจะถูกออกจากระบบอัตโนมัติ และสามารถล็อกอินเครื่องใหม่ได้ทันที)`)) return;
+      const { error } = await sb.from('student_active_sessions').delete().eq('student_id', id);
+      if (error) return alert('ปลดล็อกเครื่องไม่สำเร็จ: ' + error.message);
+      ST_ONLINE_MAP.delete(id);
+      ST_LAST_SEEN_TRACKER.delete(id);
+      stUpdateOnlineStatsAndStamp();
+      stRenderTable();
+      alert(`ปลดล็อกเครื่องของรหัส ${id} เรียบร้อยแล้ว นักเรียนสามารถเข้าสู่ระบบใหม่ได้ทันที`);
     }
 
     function stOpenModal(studentId) {
@@ -5186,6 +5543,13 @@
       if (!confirm(msg)) return;
       const { error } = await sb.from('students').update({ status: nextStatus, updated_at: new Date().toISOString() }).eq('student_id', studentId);
       if (error) return alert(error.message);
+      if (nextStatus === 'Suspended') {
+        try {
+          await sb.from('student_active_sessions').delete().eq('student_id', String(studentId));
+          ST_ONLINE_MAP.delete(String(studentId));
+          ST_LAST_SEEN_TRACKER.delete(String(studentId));
+        } catch (_) { }
+      }
       await stLoadStudents();
     }
 
@@ -5193,6 +5557,11 @@
       if (!confirm('ยืนยันลบรายชื่อนักเรียนรหัส ' + studentId + ' ออกจากระบบ?')) return;
       const { error } = await sb.from('students').delete().eq('student_id', studentId);
       if (error) return alert(error.message);
+      try {
+        await sb.from('student_active_sessions').delete().eq('student_id', String(studentId));
+        ST_ONLINE_MAP.delete(String(studentId));
+        ST_LAST_SEEN_TRACKER.delete(String(studentId));
+      } catch (_) { }
       await stLoadStudents();
     }
 
