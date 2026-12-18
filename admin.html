@@ -2748,12 +2748,18 @@
           if (Number.isFinite(ts) && ts > lastResetMs) lastResetMs = ts;
         }
       });
-      const activeStartMs = activeStartAt ? (new Date(activeStartAt).getTime() - 5000) : 0;
-      const cutoffMs = Math.max(lastResetMs, Number.isFinite(activeStartMs) ? activeStartMs : 0);
+
+      const parsedStartMs = activeStartAt ? (new Date(activeStartAt).getTime() - 5000) : 0;
+      // กันนาฬิกาเครื่องนักเรียนเดินเร็วกว่าเวลาเซิร์ฟเวอร์ (ถ้า started_at อยู่เกินเวลาปัจจุบันให้ไม่นำมาตัด event)
+      const safeStartMs = (Number.isFinite(parsedStartMs) && parsedStartMs <= Date.now()) ? parsedStartMs : 0;
+      const cutoffMs = Math.max(lastResetMs, safeStartMs);
 
       return rawEvs
         .filter(ev => {
           if (!ev || ev.event_code === 'ATTEMPT_RESET_BY_TEACHER') return false;
+          if (ev.event_code === 'MULTI_DEVICE_LOGIN') {
+            return !lastResetMs || (new Date(ev.server_received_at || ev.event_time || 0).getTime() >= lastResetMs);
+          }
           if (!cutoffMs) return true;
           const evMs = new Date(ev.server_received_at || ev.event_time || 0).getTime();
           return Number.isFinite(evMs) && evMs >= cutoffMs;
@@ -3036,6 +3042,7 @@
 
         const stMap = new Map((stRes.data || []).map(s => [String(s.student_id), s]));
         const secEvents = (!secRes.error && Array.isArray(secRes.data)) ? secRes.data : [];
+        if (secRes.error) console.warn('exam_security_events query error:', secRes.error);
 
         const secMap = new Map();
         secEvents.forEach(ev => {
@@ -5433,6 +5440,7 @@
       const se = seRes.data;
       const subs = suRes.data || [];
       const secEvents = (!secRes.error && Array.isArray(secRes.data)) ? secRes.data : [];
+      if (secRes.error) console.warn('exam_security_events query error:', secRes.error);
 
       const secMap = new Map();
       secEvents.forEach(ev => {
