@@ -2936,21 +2936,44 @@
       const cardEl = document.getElementById('dashViolationCard');
 
       try {
-        let [suRes, stRes, seRes, secRes] = await Promise.all([
-          sb.from('submissions').select('*').order('updated_at', { ascending: false }).limit(300),
+        const seRes = await sb.from('exam_sessions').select('session_id, title, status').neq('status', 'Archived');
+        if (seRes.error) throw seRes.error;
+        const activeSessions = seRes.data || [];
+        const activeSessionIds = activeSessions.map(s => String(s.session_id));
+
+        if (!activeSessionIds.length) {
+          DASH_ALERTS_CACHE = [];
+          if (statEl) statEl.textContent = 0;
+          if (badgeEl) badgeEl.textContent = '0 รายการ';
+          [navDashBadge, navCheatBadge].forEach(b => {
+            if (!b) return;
+            b.textContent = 0;
+            b.classList.add('hidden');
+          });
+          if (pulseEl) pulseEl.style.display = 'none';
+          if (cardEl) cardEl.classList.remove('alert-card-danger');
+          bodyEl.innerHTML = `<div class="d-flex align-items-center justify-content-center gap-2 text-success py-2 small">
+          <i class="bi bi-shield-check fs-5"></i>
+          <span>ไม่พบพฤติกรรมผิดกฎหรือการสลับหน้าจอผิดปกติในขณะนี้</span>
+        </div>`;
+          startDashboardAlertAutoRefresh();
+          return;
+        }
+
+        let [suRes, stRes, secRes] = await Promise.all([
+          sb.from('submissions').select('*').in('session_id', activeSessionIds).order('updated_at', { ascending: false }).limit(1000),
           sb.from('students').select('student_id, full_name, grade_level, room, class_no'),
-          sb.from('exam_sessions').select('session_id, title, status'),
-          sb.from('exam_security_events').select('*').order('server_received_at', { ascending: false }).limit(300)
+          sb.from('exam_security_events').select('*').in('session_id', activeSessionIds).order('server_received_at', { ascending: false }).limit(1000)
         ]);
 
         if (suRes.error && String(suRes.error.message || '').includes('updated_at')) {
-          suRes = await sb.from('submissions').select('*').limit(300);
+          suRes = await sb.from('submissions').select('*').in('session_id', activeSessionIds).limit(1000);
         }
         if (suRes.error) throw suRes.error;
         if (secRes.error) console.warn('exam_security_events query error:', secRes.error);
 
         const stMap = new Map((stRes.data || []).map(s => [String(s.student_id), s]));
-        const seMap = new Map((seRes.data || []).map(s => [String(s.session_id), s]));
+        const seMap = new Map(activeSessions.map(s => [String(s.session_id), s]));
         const subMap = new Map();
         (suRes.data || []).forEach(sub => {
           const key = `${String(sub.session_id)}__${String(sub.student_id)}`;
@@ -2968,11 +2991,19 @@
 
         const alerts = [];
         const allKeys = new Set([...subMap.keys(), ...secMap.keys()]);
+        const suMayBeTruncated = (suRes.data || []).length >= 1000;
         allKeys.forEach(key => {
           const sub = subMap.get(key) || null;
           const [sessionId, studentId] = key.split('__');
+          const seObj = seMap.get(String(sessionId));
+          if (!seObj) return;
           const vInfo = parseViolationInfo(sub);
-          const filteredSec = filterSecurityEventsAfterReset(secMap.get(key) || [], sub ? sub.started_at : null);
+          let filteredSec = filterSecurityEventsAfterReset(secMap.get(key) || [], sub ? sub.started_at : null);
+          if (!sub && !suMayBeTruncated) {
+            filteredSec = seObj.status === 'Open'
+              ? filteredSec.filter(ev => ev && ev.event_code === 'MULTI_DEVICE_LOGIN')
+              : [];
+          }
           const mergedLogs = mergeViolationLogs(vInfo.logs, filteredSec);
           const totalCount = Math.max(vInfo.count, mergedLogs.length);
           const hasMultiDevice = mergedLogs.some(l => l && typeof l === 'object' && (l.code === 'MULTI_DEVICE_LOGIN' || l.type === 'MULTI_DEVICE_LOGIN'));
