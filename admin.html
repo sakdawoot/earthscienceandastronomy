@@ -2753,6 +2753,27 @@
 
     /* ==================== ตัวช่วยแยกข้อมูลพฤติกรรมผิดกฎ (Proctoring Parser) ==================== */
     let DASH_ALERTS_CACHE = [];
+    let DASH_ALERT_POLL_TIMER = null;
+    let DASH_ALERT_IS_LOADING = false;
+
+    function isDashboardTabVisible() {
+      const pane = document.getElementById('tab-dashboard');
+      return Boolean(pane && pane.classList.contains('active') && !document.hidden);
+    }
+
+    function startDashboardAlertAutoRefresh() {
+      if (DASH_ALERT_POLL_TIMER) return;
+      DASH_ALERT_POLL_TIMER = setInterval(() => {
+        if (isDashboardTabVisible()) loadDashboardAlerts();
+      }, 5000);
+    }
+
+    function stopDashboardAlertAutoRefresh() {
+      if (DASH_ALERT_POLL_TIMER) {
+        clearInterval(DASH_ALERT_POLL_TIMER);
+        DASH_ALERT_POLL_TIMER = null;
+      }
+    }
 
     function parseViolationInfo(sub) {
       if (!sub) return { count: 0, logs: [], isCheatedStatus: false };
@@ -2774,6 +2795,7 @@
 
     function formatViolationCodeLabel(code) {
       const map = {
+        MULTI_DEVICE_LOGIN: 'ล็อกอินซ้อนหลายอุปกรณ์',
         TAB_SWITCH: 'สลับแท็บ / สลับไปแอปอื่น',
         WINDOW_BLUR: 'คลิกออกนอกหน้าต่างสอบ',
         EXIT_FULLSCREEN: 'ออกจากโหมดเต็มหน้าจอ',
@@ -2781,8 +2803,7 @@
         COPY_PASTE: 'คัดลอกหรือวางข้อความ',
         SCREENSHOT_KEY: 'กดปุ่มจับภาพหน้าจอ',
         DEVTOOLS: 'เปิดเครื่องมือผู้พัฒนา (DevTools)',
-        PRINT_ATTEMPT: 'พยายามพิมพ์หน้าข้อสอบ',
-        MULTI_DEVICE_LOGIN: 'พยายามล็อกอินซ้อนจากอุปกรณ์ที่ 2'
+        PRINT_ATTEMPT: 'พยายามพิมพ์หน้าข้อสอบ'
       };
       return map[code] || code || 'พฤติกรรมผิดกฎ';
     }
@@ -2796,21 +2817,19 @@
           if (Number.isFinite(ts) && ts > lastResetMs) lastResetMs = ts;
         }
       });
-
       const parsedStartMs = activeStartAt ? (new Date(activeStartAt).getTime() - 5000) : 0;
-      // กันนาฬิกาเครื่องนักเรียนเดินเร็วกว่าเวลาเซิร์ฟเวอร์ (ถ้า started_at อยู่เกินเวลาปัจจุบันให้ไม่นำมาตัด event)
       const safeStartMs = (Number.isFinite(parsedStartMs) && parsedStartMs <= Date.now()) ? parsedStartMs : 0;
       const cutoffMs = Math.max(lastResetMs, safeStartMs);
 
       return rawEvs
         .filter(ev => {
           if (!ev || ev.event_code === 'ATTEMPT_RESET_BY_TEACHER') return false;
-          if (ev.event_code === 'MULTI_DEVICE_LOGIN') {
-            return !lastResetMs || (new Date(ev.server_received_at || ev.event_time || 0).getTime() >= lastResetMs);
-          }
-          if (!cutoffMs) return true;
           const evMs = new Date(ev.server_received_at || ev.event_time || 0).getTime();
-          return Number.isFinite(evMs) && evMs >= cutoffMs;
+          if (!Number.isFinite(evMs)) return false;
+          if (ev.event_code === 'MULTI_DEVICE_LOGIN') {
+            return !lastResetMs || evMs >= lastResetMs;
+          }
+          return !cutoffMs || evMs >= cutoffMs;
         })
         .sort((a, b) =>
           new Date(a.server_received_at || a.event_time || 0).getTime() -
@@ -2819,112 +2838,33 @@
     }
 
     function mergeViolationLogs(subLogs, secEvents) {
-      const parseMs = (val) => {
-        if (!val) return 0;
-        const ms = new Date(val).getTime();
-        return Number.isFinite(ms) ? ms : 0;
-      };
-
-      const merged = (Array.isArray(subLogs) ? subLogs : []).map((item, idx) => {
-        if (typeof item === 'string') {
-          return {
-            code: '',
-            reason: item,
-            question_no: null,
-            device: '',
-            active_device: '',
-            attempt_device: '',
-            at: '',
-            timestamp: '',
-            _ms: 0,
-            _order: idx,
-            _source: 'submission'
-          };
-        }
-        const obj = item && typeof item === 'object' ? item : {};
-        const ev = obj.evidence && typeof obj.evidence === 'object' ? obj.evidence : {};
-        const code = String(obj.code || obj.type || ev.code || '').trim();
-        const at = obj.at || obj.timestamp || '';
-        const activeDev = obj.active_device || ev.active_device || '';
-        const attemptDev = obj.attempt_device || ev.attempt_device || '';
-        const dev = obj.device || obj.device_info || attemptDev || ev.device || '';
-        return {
-          ...obj,
+      const combined = Array.isArray(subLogs) ? subLogs.slice() : [];
+      (secEvents || []).forEach(ev => {
+        const code = ev.event_code || 'SECURITY_EVENT';
+        const evAt = ev.server_received_at || ev.event_time || null;
+        const evMs = evAt ? new Date(evAt).getTime() : 0;
+        const isDup = combined.some(item => {
+          if (!item || typeof item !== 'object') return false;
+          const iCode = item.code || item.type;
+          const iMs = new Date(item.at || item.timestamp || 0).getTime();
+          return iCode === code && Math.abs(iMs - evMs) <= 2000;
+        });
+        if (isDup) return;
+        const evObj = (ev.evidence && typeof ev.evidence === 'object') ? ev.evidence : {};
+        combined.push({
           code,
-          reason: obj.reason || obj.detail || obj.message || ev.reason_label || formatViolationCodeLabel(code),
-          question_no: obj.question_no ?? ev.question_no ?? null,
-          device: dev,
-          active_device: activeDev,
-          attempt_device: attemptDev || (code === 'MULTI_DEVICE_LOGIN' ? dev : ''),
-          at,
-          timestamp: obj.timestamp || at,
-          _ms: parseMs(at),
-          _order: idx,
-          _source: 'submission'
-        };
+          type: code,
+          reason: evObj.reason_label || formatViolationCodeLabel(code),
+          at: evAt,
+          active_device: evObj.active_device || '',
+          attempt_device: evObj.attempt_device || ev.device_info || evObj.device || ''
+        });
       });
-
-      const usedSubIdx = new Set();
-      const baseLen = merged.length;
-
-      (Array.isArray(secEvents) ? secEvents : []).forEach((secEv, sIdx) => {
-        if (!secEv || typeof secEv !== 'object') return;
-        const ev = secEv.evidence && typeof secEv.evidence === 'object' ? secEv.evidence : {};
-        const code = String(secEv.event_code || ev.code || '').trim();
-        const rawAt = secEv.server_received_at || secEv.event_time || '';
-        const serverMs = parseMs(secEv.server_received_at);
-        const clientMs = parseMs(secEv.event_time);
-        const primaryMs = serverMs || clientMs;
-        const activeDev = ev.active_device || '';
-        const attemptDev = ev.attempt_device || secEv.device_info || ev.device || '';
-        const dev = secEv.device_info || attemptDev;
-
-        const normalizedSec = {
-          code,
-          reason: ev.reason_label || ev.reason || formatViolationCodeLabel(code),
-          question_no: ev.question_no ?? null,
-          device: dev,
-          active_device: activeDev,
-          attempt_device: code === 'MULTI_DEVICE_LOGIN' ? attemptDev : (ev.attempt_device || ''),
-          at: rawAt,
-          timestamp: rawAt,
-          _ms: primaryMs,
-          _order: baseLen + sIdx,
-          _source: 'security_event'
-        };
-
-        // ป้องกันการนับซ้ำกรณีเหตุการณ์เดียวกันถูกบันทึกทั้งใน submissions.cheat_logs และ exam_security_events
-        let matchIdx = -1;
-        if (code) {
-          matchIdx = merged.findIndex((m, i) => {
-            if (usedSubIdx.has(i) || m._source !== 'submission' || m.code !== code) return false;
-            if (!m._ms || (!serverMs && !clientMs)) return false;
-            const diffServer = serverMs ? Math.abs(m._ms - serverMs) : Infinity;
-            const diffClient = clientMs ? Math.abs(m._ms - clientMs) : Infinity;
-            return Math.min(diffServer, diffClient) <= 10000;
-          });
-        }
-
-        if (matchIdx >= 0) {
-          usedSubIdx.add(matchIdx);
-          const existing = merged[matchIdx];
-          if (!existing.device && normalizedSec.device) existing.device = normalizedSec.device;
-          if (!existing.active_device && normalizedSec.active_device) existing.active_device = normalizedSec.active_device;
-          if (!existing.attempt_device && normalizedSec.attempt_device) existing.attempt_device = normalizedSec.attempt_device;
-          if (existing.question_no == null && normalizedSec.question_no != null) existing.question_no = normalizedSec.question_no;
-        } else {
-          merged.push(normalizedSec);
-        }
+      return combined.sort((a, b) => {
+        const aMs = (a && typeof a === 'object') ? new Date(a.at || a.timestamp || 0).getTime() : 0;
+        const bMs = (b && typeof b === 'object') ? new Date(b.at || b.timestamp || 0).getTime() : 0;
+        return aMs - bMs;
       });
-
-      merged.sort((a, b) => {
-        if (a._ms && b._ms && a._ms !== b._ms) return a._ms - b._ms;
-        if (a._ms && !b._ms) return -1;
-        if (!a._ms && b._ms) return 1;
-        return a._order - b._order;
-      });
-
-      return merged.map(({ _ms, _order, _source, ...clean }) => clean);
     }
 
     function buildViolationTimelineHtml(logs, count) {
@@ -2934,41 +2874,37 @@
       return `<div class="log-timeline mt-3">
       ${logs.map((item, idx) => {
         const isStr = typeof item === 'string';
-        const code = !isStr ? String(item.code || item.type || '').trim() : '';
+        const code = !isStr ? (item.code || item.type || '') : '';
+        const isMulti = code === 'MULTI_DEVICE_LOGIN';
         const msg = isStr ? item : (item.reason || item.detail || item.message || formatViolationCodeLabel(code));
         const codeTag = code ? formatViolationCodeLabel(code) : '';
         const qNo = (!isStr && item.question_no) ? `ขณะทำข้อที่ ${item.question_no}` : '';
-        const activeDevice = !isStr ? (item.active_device || (item.evidence && item.evidence.active_device) || '') : '';
-        const attemptDevice = !isStr ? (item.attempt_device || (item.evidence && item.evidence.attempt_device) || item.device || item.device_info || (item.evidence && item.evidence.device) || '') : '';
-        const isMultiDevice = code === 'MULTI_DEVICE_LOGIN' || Boolean(activeDevice);
-        const badgeClass = code === 'MULTI_DEVICE_LOGIN' ? 'bg-dark text-white' : 'bg-warning text-dark';
         const rawTime = !isStr ? (item.at || item.timestamp) : null;
         const ts = rawTime ? new Date(rawTime).toLocaleString('th-TH', { dateStyle: 'short', timeStyle: 'medium' }) : '-';
-
-        const deviceHtml = isMultiDevice && (activeDevice || attemptDevice)
-          ? `<div class="mt-2 p-2 rounded-2 border bg-light small">
-               <div class="mb-1">
-                 <i class="bi bi-laptop text-success me-1"></i><strong>เครื่องที่ 1 (กำลังสอบอยู่):</strong>
-                 <span class="text-dark">${oeEsc(activeDevice || 'ไม่พบข้อมูลอุปกรณ์')}</span>
-               </div>
-               <div>
-                 <i class="bi bi-phone-fill text-danger me-1"></i><strong>เครื่องที่ 2 (พยายามล็อกอินซ้อน):</strong>
-                 <span class="text-danger fw-medium">${oeEsc(attemptDevice || 'ไม่พบข้อมูลอุปกรณ์')}</span>
-               </div>
-             </div>`
-          : (attemptDevice
-            ? `<div class="small text-muted mt-1"><i class="bi bi-display me-1"></i>อุปกรณ์/ขนาดหน้าจอ: <span class="text-dark">${oeEsc(attemptDevice)}</span></div>`
-            : '');
-
+        const devHtml = (!isStr && (item.active_device || item.attempt_device)) ? `
+          <div class="row g-2 mt-2">
+            <div class="col-md-6">
+              <div class="border rounded-2 p-2 bg-light small">
+                <div class="text-muted">เครื่องที่ 1 (กำลังถือสิทธิ์อยู่)</div>
+                <div class="fw-semibold text-dark">${oeEsc(item.active_device || '-')}</div>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="border border-danger border-opacity-50 rounded-2 p-2 bg-danger bg-opacity-10 small">
+                <div class="text-danger">เครื่องที่ 2 (พยายามเข้าซ้อน)</div>
+                <div class="fw-semibold text-danger">${oeEsc(item.attempt_device || '-')}</div>
+              </div>
+            </div>
+          </div>` : '';
         return `<div class="log-timeline-item">
           <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
             <span class="badge bg-danger">ครั้งที่ ${idx + 1}</span>
-            ${codeTag ? `<span class="badge ${badgeClass}">${oeEsc(codeTag)}</span>` : ''}
+            ${codeTag ? `<span class="badge ${isMulti ? 'bg-danger' : 'bg-warning text-dark'}">${oeEsc(codeTag)}</span>` : ''}
             ${qNo ? `<span class="badge bg-light text-dark border">${oeEsc(qNo)}</span>` : ''}
             <span class="small text-muted"><i class="bi bi-clock me-1"></i>${oeEsc(ts)}</span>
           </div>
           <div class="fw-semibold text-danger">${oeEsc(msg)}</div>
-          ${deviceHtml}
+          ${devHtml}
         </div>`;
       }).join('')}
     </div>`;
@@ -2986,147 +2922,80 @@
       ${buildViolationTimelineHtml(a.logs, a.count)}
     `);
     }
+
     /* ==================== แจ้งเตือนพฤติกรรมผิดกฎหน้า Dashboard ==================== */
-    let DASH_ALERT_POLL_TIMER = null;
-    let DASH_ALERT_IS_LOADING = false;
-    // true  = เฝ้าระวังเฉพาะรอบสอบที่กำลัง "เปิดสอบ" (Open) เมื่อปิดสอบ/เก็บเข้าคลัง/ลบหมดจะเคลียร์ทันที
-    // false = แสดงทั้งรอบ "เปิดสอบ" และ "ปิดสอบ" จะเคลียร์เมื่อเก็บเข้าคลัง (Archived) หรือลบรอบสอบออกหมดแล้ว
-    const DASH_MONITOR_ONLY_OPEN = false;
-
-    function isDashboardTabVisible() {
-      const pane = document.getElementById('tab-dashboard');
-      return Boolean(pane && pane.classList.contains('active') && pane.classList.contains('show') && !document.hidden);
-    }
-
-    function startDashboardAlertAutoRefresh() {
-      if (DASH_ALERT_POLL_TIMER) clearInterval(DASH_ALERT_POLL_TIMER);
-      DASH_ALERT_POLL_TIMER = setInterval(() => {
-        if (isDashboardTabVisible()) {
-          loadDashboardAlerts(true);
-        }
-      }, 5000);
-    }
-
-    function stopDashboardAlertAutoRefresh() {
-      if (DASH_ALERT_POLL_TIMER) {
-        clearInterval(DASH_ALERT_POLL_TIMER);
-        DASH_ALERT_POLL_TIMER = null;
-      }
-    }
-
-    document.addEventListener('visibilitychange', () => {
-      if (!document.hidden && isDashboardTabVisible()) {
-        loadDashboardAlerts(true);
-      }
-    });
-
-    async function loadDashboardAlerts(isAutoRefresh = false) {
+    async function loadDashboardAlerts() {
       if (DASH_ALERT_IS_LOADING) return;
       DASH_ALERT_IS_LOADING = true;
-
       const bodyEl = document.getElementById('dashViolationBody');
       const statEl = document.getElementById('statViolationUsers');
       const badgeEl = document.getElementById('dashViolationBadge');
-      const syncEl = document.getElementById('dashAlertSyncTime');
       const navDashBadge = document.getElementById('dashAlertNavBadge');
       const navCheatBadge = document.getElementById('cheatNavBadge');
       const pulseEl = document.getElementById('dashAlertPulse');
       const cardEl = document.getElementById('dashViolationCard');
 
-      const updateSyncStamp = () => {
-        if (!syncEl) return;
-        const nowStr = new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-        syncEl.textContent = `· อัปเดตอัตโนมัติทุก 5 วิ (ล่าสุด ${nowStr})`;
-      };
-
-      const resetEmptyMonitor = (emptyHtml) => {
-        DASH_ALERTS_CACHE = [];
-        if (statEl) statEl.textContent = '0';
-        if (badgeEl) badgeEl.textContent = '0 รายการ';
-        [navDashBadge, navCheatBadge].forEach(b => {
-          if (!b) return;
-          b.textContent = '0';
-          b.classList.add('hidden');
-        });
-        if (pulseEl) pulseEl.style.display = 'none';
-        if (cardEl) cardEl.classList.remove('alert-card-danger');
-        if (bodyEl) bodyEl.innerHTML = emptyHtml;
-        updateSyncStamp();
-      };
-
       try {
-        // 1. ตรวจสอบรอบการสอบที่ยังเหลืออยู่ก่อนเสมอ
-        const seQuery = DASH_MONITOR_ONLY_OPEN
-          ? sb.from('exam_sessions').select('session_id, title, status').eq('status', 'Open')
-          : sb.from('exam_sessions').select('session_id, title, status').neq('status', 'Archived');
-        const seRes = await seQuery;
-        if (seRes.error) throw seRes.error;
-
-        const activeSessions = seRes.data || [];
-
-        // หากไม่มีรอบการสอบเหลืออยู่แล้ว ให้เคลียร์ข้อมูลและตัวเลขแจ้งเตือนทั้งหมดทันที
-        if (activeSessions.length === 0) {
-          resetEmptyMonitor(`<div class="d-flex align-items-center justify-content-center gap-2 text-muted py-2 small">
-          <i class="bi bi-calendar-x fs-5"></i>
-          <span>${DASH_MONITOR_ONLY_OPEN ? 'ไม่มีรอบการสอบที่กำลังเปิดสอบในขณะนี้ (เคลียร์รายการแจ้งเตือนแล้ว)' : 'ไม่มีรอบการสอบเหลืออยู่ในระบบ (เคลียร์รายการแจ้งเตือนแล้ว)'}</span>
-        </div>`);
-          return;
-        }
-
-        const activeSessionIds = activeSessions.map(s => s.session_id);
-        const seMap = new Map(activeSessions.map(s => [String(s.session_id), s]));
-
-        // 2. ดึงข้อมูลเฉพาะรอบการสอบที่ยังเปิดใช้งานอยู่เท่านั้น (ลดภาระฐานข้อมูลเมื่อรีเฟรชทุก 5 วิ)
-        let [suRes, stRes, secRes] = await Promise.all([
-          sb.from('submissions').select('*').in('session_id', activeSessionIds).order('updated_at', { ascending: false }).limit(300),
+        let [suRes, stRes, seRes, secRes] = await Promise.all([
+          sb.from('submissions').select('*').order('updated_at', { ascending: false }).limit(300),
           sb.from('students').select('student_id, full_name, grade_level, room, class_no'),
-          sb.from('exam_security_events').select('*').in('session_id', activeSessionIds).order('server_received_at', { ascending: false }).limit(1500)
+          sb.from('exam_sessions').select('session_id, title, status'),
+          sb.from('exam_security_events').select('*').order('server_received_at', { ascending: false }).limit(300)
         ]);
 
         if (suRes.error && String(suRes.error.message || '').includes('updated_at')) {
-          suRes = await sb.from('submissions').select('*').in('session_id', activeSessionIds).limit(300);
+          suRes = await sb.from('submissions').select('*').limit(300);
         }
         if (suRes.error) throw suRes.error;
-
-        const stMap = new Map((stRes.data || []).map(s => [String(s.student_id), s]));
-        const secEvents = (!secRes.error && Array.isArray(secRes.data)) ? secRes.data : [];
         if (secRes.error) console.warn('exam_security_events query error:', secRes.error);
 
-        const secMap = new Map();
-        secEvents.forEach(ev => {
-          const key = `${ev.session_id}__${String(ev.student_id)}`;
-          if (!secMap.has(key)) secMap.set(key, []);
-          secMap.get(key).push(ev);
+        const stMap = new Map((stRes.data || []).map(s => [String(s.student_id), s]));
+        const seMap = new Map((seRes.data || []).map(s => [String(s.session_id), s]));
+        const subMap = new Map();
+        (suRes.data || []).forEach(sub => {
+          const key = `${String(sub.session_id)}__${String(sub.student_id)}`;
+          if (!subMap.has(key)) subMap.set(key, sub);
         });
 
-        const alerts = [];
-        (suRes.data || []).forEach(sub => {
-          if (!seMap.has(String(sub.session_id))) return;
+        const secMap = new Map();
+        if (!secRes.error && Array.isArray(secRes.data)) {
+          secRes.data.forEach(ev => {
+            const key = `${String(ev.session_id)}__${String(ev.student_id)}`;
+            if (!secMap.has(key)) secMap.set(key, []);
+            secMap.get(key).push(ev);
+          });
+        }
 
+        const alerts = [];
+        const allKeys = new Set([...subMap.keys(), ...secMap.keys()]);
+        allKeys.forEach(key => {
+          const sub = subMap.get(key) || null;
+          const [sessionId, studentId] = key.split('__');
           const vInfo = parseViolationInfo(sub);
-          const evKey = `${sub.session_id}__${String(sub.student_id)}`;
-          const mySecEvents = filterSecurityEventsAfterReset(secMap.get(evKey) || [], sub.started_at);
-          const mergedLogs = mergeViolationLogs(vInfo.logs, mySecEvents);
+          const filteredSec = filterSecurityEventsAfterReset(secMap.get(key) || [], sub ? sub.started_at : null);
+          const mergedLogs = mergeViolationLogs(vInfo.logs, filteredSec);
           const totalCount = Math.max(vInfo.count, mergedLogs.length);
+          const hasMultiDevice = mergedLogs.some(l => l && typeof l === 'object' && (l.code === 'MULTI_DEVICE_LOGIN' || l.type === 'MULTI_DEVICE_LOGIN'));
 
           if (totalCount > 0 || vInfo.isCheatedStatus) {
-            const st = stMap.get(String(sub.student_id)) || {};
-            const se = seMap.get(String(sub.session_id)) || {};
+            const st = stMap.get(String(studentId)) || {};
+            const se = seMap.get(String(sessionId)) || {};
             const lastLog = mergedLogs.length ? mergedLogs[mergedLogs.length - 1] : null;
             const lastReason = lastLog
               ? (typeof lastLog === 'string' ? lastLog : (lastLog.reason || lastLog.detail || lastLog.message || formatViolationCodeLabel(lastLog.code || lastLog.type)))
               : (vInfo.isCheatedStatus ? 'ถูกบันทึกสถานะทุจริต' : 'สลับแท็บหรือออกจากหน้าต่างสอบ');
-            const rawEventTime = (lastLog && (lastLog.at || lastLog.timestamp)) || sub.submitted_at || sub.updated_at || sub.created_at;
+            const rawEventTime = (lastLog && (lastLog.at || lastLog.timestamp)) || (sub && (sub.submitted_at || sub.updated_at || sub.created_at));
 
             alerts.push({
-              sessionId: sub.session_id,
-              sessionTitle: se.title || sub.session_id,
-              studentId: sub.student_id,
-              studentName: st.full_name || sub.student_id,
+              sessionId,
+              sessionTitle: se.title || sessionId,
+              studentId,
+              studentName: st.full_name || studentId,
               gradeRoom: st.grade_level ? `${st.grade_level}/${st.room || '-'}` : '-',
               count: totalCount,
               logs: mergedLogs,
               isCheatedStatus: vInfo.isCheatedStatus,
+              hasMultiDevice,
               lastReason,
               rawTs: rawEventTime ? new Date(rawEventTime).getTime() : 0,
               eventTime: rawEventTime ? new Date(rawEventTime).toLocaleString('th-TH', { dateStyle: 'short', timeStyle: 'short' }) : '-'
@@ -3147,11 +3016,18 @@
           b.classList.toggle('hidden', totalAlerts === 0);
         });
 
+        const secWarnHtml = secRes.error
+          ? `<div class="alert alert-warning py-1 px-2 mt-2 mb-0 small">อ่านตาราง exam_security_events ไม่สำเร็จ: ${oeEsc(secRes.error.code || '')} ${oeEsc(secRes.error.message || '')}</div>`
+          : '';
+
         if (totalAlerts === 0) {
-          resetEmptyMonitor(`<div class="d-flex align-items-center justify-content-center gap-2 text-success py-2 small">
+          if (pulseEl) pulseEl.style.display = 'none';
+          if (cardEl) cardEl.classList.remove('alert-card-danger');
+          bodyEl.innerHTML = `<div class="d-flex align-items-center justify-content-center gap-2 text-success py-2 small">
           <i class="bi bi-shield-check fs-5"></i>
           <span>ไม่พบพฤติกรรมผิดกฎหรือการสลับหน้าจอผิดปกติในขณะนี้</span>
-        </div>`);
+        </div>${secWarnHtml}`;
+          startDashboardAlertAutoRefresh();
           return;
         }
 
@@ -3179,16 +3055,14 @@
                   <td>${oeEsc(a.gradeRoom)}</td>
                   <td class="small">${oeEsc(a.sessionTitle)}</td>
                   <td class="text-center">
-                    <span class="badge ${a.count >= 5 || a.isCheatedStatus ? 'bg-danger' : 'bg-warning text-dark'}" style="cursor:pointer;" onclick="dashViewAlertLogs(${idx})" title="คลิกเพื่อดูรายละเอียดแต่ละครั้ง">
-                      ${a.count >= 5 ? 'ครบ 5 ครั้ง (บังคับส่ง)' : (a.isCheatedStatus ? 'ทุจริต' : `${a.count} ครั้ง`)}
+                    <span class="badge ${a.count >= 5 || a.isCheatedStatus || a.hasMultiDevice ? 'bg-danger' : 'bg-warning text-dark'}" style="cursor:pointer;" onclick="dashViewAlertLogs(${idx})" title="คลิกเพื่อดูรายละเอียดแต่ละครั้ง">
+                      ${a.hasMultiDevice ? `ล็อกอินซ้อน · ${a.count} ครั้ง` : (a.count >= 5 ? 'ครบ 5 ครั้ง (บังคับส่ง)' : (a.isCheatedStatus ? 'ทุจริต' : `${a.count} ครั้ง`))}
                     </span>
                   </td>
                   <td class="small text-danger fw-medium">${oeEsc(a.lastReason)}</td>
                   <td class="small text-muted">${oeEsc(a.eventTime)}</td>
                   <td class="text-end text-nowrap">
-                    <button class="btn btn-sm btn-outline-dark py-0 me-1" onclick="dashViewAlertLogs(${idx})">
-                      ดู Log
-                    </button>
+                    <button class="btn btn-sm btn-outline-dark py-0 me-1" onclick="dashViewAlertLogs(${idx})">ดู Log</button>
                     <button class="btn btn-sm btn-outline-danger py-0" onclick="jumpToResultSession('${oeEsc(a.sessionId)}', 'VIOLATION_GT0')">
                       ตรวจสอบ <i class="bi bi-arrow-right"></i>
                     </button>
@@ -3197,12 +3071,10 @@
               `).join('')}
             </tbody>
           </table>
-        </div>`;
-        updateSyncStamp();
+        </div>${secWarnHtml}`;
+        startDashboardAlertAutoRefresh();
       } catch (err) {
-        if (!isAutoRefresh && bodyEl) {
-          bodyEl.innerHTML = `<div class="text-muted small text-center py-2">ไม่สามารถโหลดข้อมูลแจ้งเตือนได้: ${oeEsc(err.message)}</div>`;
-        }
+        bodyEl.innerHTML = `<div class="text-muted small text-center py-2">ไม่สามารถโหลดข้อมูลแจ้งเตือนได้: ${oeEsc(err.message)}</div>`;
       } finally {
         DASH_ALERT_IS_LOADING = false;
       }
@@ -5802,21 +5674,13 @@
         sb.from('exam_sessions').select('*').eq('session_id', sessionId).single(),
         sb.from('students').select('*'),
         sb.from('submissions').select('*').eq('session_id', sessionId),
-        sb.from('exam_security_events').select('*').eq('session_id', sessionId).order('server_received_at', { ascending: false }).limit(2000)
+        sb.from('exam_security_events').select('*').eq('session_id', sessionId).order('server_received_at', { ascending: true })
       ]);
       if (seRes.error) throw seRes.error;
+      if (secRes.error) console.warn('exam_security_events query error:', secRes.error);
       const se = seRes.data;
       const subs = suRes.data || [];
-      const secEvents = (!secRes.error && Array.isArray(secRes.data)) ? secRes.data : [];
-      if (secRes.error) console.warn('exam_security_events query error:', secRes.error);
-
-      const secMap = new Map();
-      secEvents.forEach(ev => {
-        const key = `${ev.session_id}__${String(ev.student_id)}`;
-        if (!secMap.has(key)) secMap.set(key, []);
-        secMap.get(key).push(ev);
-      });
-
+      const secAll = (!secRes.error && Array.isArray(secRes.data)) ? secRes.data : [];
       const TXT = {
         Submitted: 'ส่งแล้ว',
         SubmittedLate: 'ส่งเกินเวลา',
@@ -5841,24 +5705,22 @@
         const best = done[0] || mine[0];
         const status = done[0] ? done[0].status : (mine.some(s => s.status === 'InProgress') ? 'InProgress' : 'NotStarted');
 
-        let subViolations = 0;
-        let subLogs = [];
+        let totalViolations = 0;
+        let rawSubLogs = [];
         let isCheated = false;
-        let earliestStartAt = null;
         mine.forEach(m => {
           const v = parseViolationInfo(m);
-          subViolations += v.count;
+          totalViolations += v.count;
           if (v.isCheatedStatus) isCheated = true;
-          if (v.logs.length) subLogs = subLogs.concat(v.logs);
-          if (m.started_at && (!earliestStartAt || new Date(m.started_at).getTime() < new Date(earliestStartAt).getTime())) {
-            earliestStartAt = m.started_at;
-          }
+          if (v.logs.length) rawSubLogs = rawSubLogs.concat(v.logs);
         });
 
-        const evKey = `${sessionId}__${String(st.student_id)}`;
-        const mySecEvents = filterSecurityEventsAfterReset(secMap.get(evKey) || [], earliestStartAt);
-        const mergedLogs = mergeViolationLogs(subLogs, mySecEvents);
-        const totalViolations = Math.max(subViolations, mergedLogs.length);
+        const mySec = filterSecurityEventsAfterReset(
+          secAll.filter(ev => String(ev.student_id) === String(st.student_id)),
+          best ? best.started_at : null
+        );
+        const mergedLogs = mergeViolationLogs(rawSubLogs, mySec);
+        totalViolations = Math.max(totalViolations, mergedLogs.length);
 
         const stStr = String(done[0] ? done[0].status : '');
         const isAutoSubmitted = /auto|force|limit|flagged/i.test(stStr) || totalViolations >= 5;

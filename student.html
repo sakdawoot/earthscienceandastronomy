@@ -2561,36 +2561,16 @@
       const saved = sessionStorage.getItem('ASTRO_STUDENT_SESSION');
       if (saved) {
         try {
-          const parsedStudent = JSON.parse(saved);
-          const restoreClient = resolveSupabaseClient();
-          const tok = getOrCreateSessionToken();
-          let canRestore = true;
-
-          if (restoreClient && parsedStudent && parsedStudent.student_id) {
-            const { data: claimRes, error: claimErr } = await restoreClient.rpc('claim_student_session', {
-              p_student_id: String(parsedStudent.student_id),
-              p_session_token: tok,
-              p_device_info: getDeviceSummary(),
-              p_ttl_seconds: SESSION_LOCK_TTL_SEC
-            });
-            if (!claimErr && claimRes && claimRes.allowed === false) {
-              canRestore = false;
-              sessionStorage.removeItem('ASTRO_STUDENT_SESSION');
-              sessionStorage.removeItem('ASTRO_SESSION_TOKEN');
-              const msgEl = document.getElementById('stLoginMsg');
-              if (msgEl) {
-                msgEl.textContent = `บัญชีนี้กำลังใช้งานอยู่บนเครื่องอื่น (${claimRes.active_device || 'อุปกรณ์อื่น'}) ไม่สามารถเข้าใช้งานพร้อมกันได้`;
-              }
-            }
-          }
-
-          if (canRestore) {
-            CURRENT_STUDENT = parsedStudent;
+          if (!sessionStorage.getItem('ASTRO_STUDENT_TOKEN')) {
+            sessionStorage.removeItem('ASTRO_STUDENT_SESSION');
+          } else {
+            CURRENT_STUDENT = JSON.parse(saved);
+            startSessionHeartbeat(true);
             showPortalView();
-            startSessionHeartbeat();
           }
         } catch (_) {
           sessionStorage.removeItem('ASTRO_STUDENT_SESSION');
+          sessionStorage.removeItem('ASTRO_STUDENT_TOKEN');
         }
       }
 
@@ -2640,6 +2620,68 @@
       window.addEventListener('online', updateNetUI);
       window.addEventListener('offline', updateNetUI);
       updateNetUI();
+    }
+
+    /* ==================== กันล็อกอินซ้อน & ส่งสัญญาณออนไลน์ ==================== */
+    const SESSION_LOCK_TTL_SEC = 30;
+    const SESSION_HEARTBEAT_MS = 8000;
+    let SESSION_HEARTBEAT_TIMER = null;
+
+    function getOrCreateSessionToken() {
+      let token = sessionStorage.getItem('ASTRO_STUDENT_TOKEN');
+      if (!token) {
+        token = (window.crypto && crypto.randomUUID)
+          ? crypto.randomUUID()
+          : ('tok_' + Date.now() + '_' + Math.random().toString(36).slice(2, 12));
+        sessionStorage.setItem('ASTRO_STUDENT_TOKEN', token);
+      }
+      return token;
+    }
+
+    function stopSessionHeartbeat() {
+      if (SESSION_HEARTBEAT_TIMER) {
+        clearInterval(SESSION_HEARTBEAT_TIMER);
+        SESSION_HEARTBEAT_TIMER = null;
+      }
+    }
+
+    function forceKickStudentSession(reasonText) {
+      stopSessionHeartbeat();
+      try { stopExamTimers(); } catch (_) { }
+      EXAM_STATE = null;
+      CURRENT_STUDENT = null;
+      sessionStorage.removeItem('ASTRO_STUDENT_SESSION');
+      sessionStorage.removeItem('ASTRO_STUDENT_TOKEN');
+      document.body.classList.remove('exam-locked');
+      document.getElementById('studentExamView').classList.add('hidden');
+      document.getElementById('studentPortalView').classList.add('hidden');
+      document.getElementById('studentLoginView').classList.remove('hidden');
+      const msg = document.getElementById('stLoginMsg');
+      if (msg) msg.textContent = reasonText || 'เซสชันหมดอายุหรือถูกออกจากระบบโดยครูผู้สอน กรุณาเข้าสู่ระบบใหม่';
+    }
+
+    function startSessionHeartbeat() {
+      stopSessionHeartbeat();
+      SESSION_HEARTBEAT_TIMER = setInterval(async () => {
+        if (!CURRENT_STUDENT) return;
+        const client = resolveSupabaseClient();
+        if (!client || navigator.onLine === false) return;
+        const token = sessionStorage.getItem('ASTRO_STUDENT_TOKEN');
+        if (!token) return;
+        try {
+          const { data, error } = await client.rpc('heartbeat_student_session', {
+            p_student_id: String(CURRENT_STUDENT.student_id),
+            p_session_token: token,
+            p_device_info: getDeviceSummary()
+          });
+          if (!error && data && data.ok === false) {
+            const reason = data.reason === 'KICKED_OR_RELEASED'
+              ? 'ครูผู้สอนได้ปลดล็อกเครื่องของคุณแล้ว กรุณาเข้าสู่ระบบใหม่'
+              : 'บัญชีนี้ถูกเข้าสู่ระบบจากอุปกรณ์อื่นแล้ว';
+            forceKickStudentSession(reason);
+          }
+        } catch (_) { }
+      }, SESSION_HEARTBEAT_MS);
     }
 
     async function handleStudentLogin(e) {
@@ -2700,20 +2742,21 @@
         });
 
         if (claimErr) {
-          throw new Error('ไม่สามารถตรวจสอบสถานะการเข้าสู่ระบบได้: ' + claimErr.message);
+          throw new Error('ระบบตรวจสอบล็อกอินซ้อนยังไม่พร้อม (' + (claimErr.message || 'ไม่พบ claim_student_session') + ')');
         }
-        if (claimRes && claimRes.allowed === false) {
-          const waitSec = claimRes.seconds_remaining || SESSION_LOCK_TTL_SEC;
-          throw new Error(
-            `ไม่อนุญาตให้เข้าสู่ระบบพร้อมกันเกิน 1 เครื่อง — บัญชีนี้กำลังใช้งานอยู่บน: ${claimRes.active_device || 'อุปกรณ์อื่น'} ` +
-            `(กรุณาออกจากระบบเครื่องเดิมก่อน หรือรอ ${waitSec} วินาทีหากเครื่องเดิมปิดไปแล้ว)`
-          );
+        if (!claimRes || claimRes.allowed !== true) {
+          if (claimRes && claimRes.reason === 'ACTIVE_ON_OTHER_DEVICE') {
+            const sec = claimRes.seconds_remaining || SESSION_LOCK_TTL_SEC;
+            const dev = claimRes.active_device || 'อุปกรณ์อื่น';
+            throw new Error(`บัญชีนี้กำลังใช้งานอยู่บนอุปกรณ์อื่น (${dev}) กรุณาออกจากระบบเครื่องเดิมหรือรอ ${sec} วินาที`);
+          }
+          throw new Error('ไม่สามารถเข้าสู่ระบบได้ในขณะนี้ กรุณาติดต่อครูผู้สอน');
         }
 
         CURRENT_STUDENT = data;
         sessionStorage.setItem('ASTRO_STUDENT_SESSION', JSON.stringify(data));
-        showPortalView();
         startSessionHeartbeat();
+        showPortalView();
       } catch (err) {
         msg.textContent = err.message || 'เข้าสู่ระบบไม่สำเร็จ';
       } finally {
@@ -2721,34 +2764,31 @@
       }
     }
 
-    async function studentLogout() {
+    function studentLogout() {
       if (EXAM_STATE && !confirm('คุณกำลังอยู่ในระหว่างทำข้อสอบ ต้องการออกจากระบบใช่หรือไม่?')) return;
-
-      const stIdToRelease = CURRENT_STUDENT ? String(CURRENT_STUDENT.student_id) : null;
-      const tokToRelease = sessionStorage.getItem('ASTRO_SESSION_TOKEN');
-
+      const prevId = CURRENT_STUDENT ? String(CURRENT_STUDENT.student_id) : '';
+      const prevToken = sessionStorage.getItem('ASTRO_STUDENT_TOKEN') || '';
+      if (prevId && prevToken) {
+        const client = resolveSupabaseClient();
+        if (client) {
+          try {
+            client.rpc('release_student_session', {
+              p_student_id: prevId,
+              p_session_token: prevToken
+            }).then(() => { }, () => { });
+          } catch (_) { }
+        }
+      }
       stopSessionHeartbeat();
       stopExamTimers();
       EXAM_STATE = null;
       CURRENT_STUDENT = null;
       sessionStorage.removeItem('ASTRO_STUDENT_SESSION');
-      sessionStorage.removeItem('ASTRO_SESSION_TOKEN');
+      sessionStorage.removeItem('ASTRO_STUDENT_TOKEN');
       document.body.classList.remove('exam-locked');
       document.getElementById('studentExamView').classList.add('hidden');
       document.getElementById('studentPortalView').classList.add('hidden');
       document.getElementById('studentLoginView').classList.remove('hidden');
-
-      if (stIdToRelease && tokToRelease) {
-        try {
-          const client = resolveSupabaseClient();
-          if (client) {
-            await client.rpc('release_student_session', {
-              p_student_id: stIdToRelease,
-              p_session_token: tokToRelease
-            });
-          }
-        } catch (_) { }
-      }
     }
 
     function showPortalView() {
