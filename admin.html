@@ -2936,9 +2936,9 @@
       const cardEl = document.getElementById('dashViolationCard');
 
       try {
-        const seRes = await sb.from('exam_sessions').select('session_id, title, status');
+        const seRes = await sb.from('exam_sessions').select('session_id, title, status').neq('status', 'Archived');
         if (seRes.error) throw seRes.error;
-        const activeSessions = (seRes.data || []).filter(s => String(s.status || '').trim() !== 'Archived');
+        const activeSessions = seRes.data || [];
         const activeSessionIds = activeSessions.map(s => String(s.session_id));
 
         if (!activeSessionIds.length) {
