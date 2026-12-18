@@ -2466,19 +2466,26 @@
     }
 
     document.addEventListener('shown.bs.tab', function (e) {
-      if (e.target && e.target.dataset && e.target.dataset.title) {
-        document.getElementById('topbarPageTitle').textContent = e.target.dataset.title;
+      const tabEl = e.target;
+      if (tabEl && tabEl.dataset && tabEl.dataset.title) {
+        document.getElementById('topbarPageTitle').textContent = tabEl.dataset.title;
       }
+      const target = tabEl ? tabEl.getAttribute('data-bs-target') : '';
       if (target === '#tab-dashboard') {
-        loadDashboardAlerts();
-        startDashboardAlertAutoRefresh();
+        if (typeof loadDashboardAlerts === 'function') loadDashboardAlerts();
+        if (typeof startDashboardAlertAutoRefresh === 'function') startDashboardAlertAutoRefresh();
       } else {
-        stopDashboardAlertAutoRefresh();
+        if (typeof stopDashboardAlertAutoRefresh === 'function') stopDashboardAlertAutoRefresh();
       }
-      const target = e.target ? e.target.getAttribute('data-bs-target') : '';
-      if (target === '#tab-dashboard') loadDashboardAlerts();
+      if (target === '#tab-students') {
+        if (typeof stLoadStudents === 'function') stLoadStudents();
+        if (typeof startStudentOnlineAutoRefresh === 'function') startStudentOnlineAutoRefresh();
+        if (typeof startStudentOnlineRealtime === 'function') startStudentOnlineRealtime();
+      } else {
+        if (typeof stopStudentOnlineAutoRefresh === 'function') stopStudentOnlineAutoRefresh();
+        if (typeof stopStudentOnlineRealtime === 'function') stopStudentOnlineRealtime();
+      }
       if (target === '#tab-online') oeLoad();
-      if (target === '#tab-students') stLoadStudents();
       if (target === '#tab-results') resInitTab();
       if (target === '#tab-analysis') anaInitTab();
     });
