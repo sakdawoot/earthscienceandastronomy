@@ -2651,7 +2651,7 @@
     async function adminLogout() {
       if (typeof stopDashboardAlertAutoRefresh === 'function') stopDashboardAlertAutoRefresh();
       stopStudentOnlineAutoRefresh();
-      stopStudentOnlineRealtime();
+      stopStudentOnlineRealtime(true);
       await sb.auth.signOut();
     }
 
@@ -5084,6 +5084,7 @@
     let ST_ONLINE_POLL_TIMER = null;
     let ST_ONLINE_REALTIME_CHANNEL = null;
     let ST_ONLINE_REALTIME_STATUS = '';
+    let ST_ONLINE_REALTIME_PENDING_STOP = false;
     let ST_ONLINE_IS_LOADING = false;
     let ST_ONLINE_LAST_ERROR = '';
     const ST_ONLINE_TTL_SEC = 30; // ตรงกับ SESSION_LOCK_TTL_SEC ใน student.html
@@ -5109,44 +5110,34 @@
       }
     }
 
-    function stopStudentOnlineRealtime() {
-      if (ST_ONLINE_REALTIME_CHANNEL) {
-        try { sb.removeChannel(ST_ONLINE_REALTIME_CHANNEL); } catch (_) { }
-        ST_ONLINE_REALTIME_CHANNEL = null;
-      }
-      ST_ONLINE_REALTIME_STATUS = '';
-    }
-
-    function stRecordLastSeenTracker(row, isInitialSnapshot, nowMs = Date.now()) {
-      if (!row || row.student_id == null) return;
-      const id = String(row.student_id);
-      const raw = row.last_seen_at ? String(row.last_seen_at) : '';
-      const newMs = raw ? new Date(raw).getTime() : 0;
-      const prev = ST_LAST_SEEN_TRACKER.get(id);
-
-      if (!prev) {
-        ST_LAST_SEEN_TRACKER.set(id, {
-          lastSeenRaw: raw,
-          lastSeenMs: Number.isFinite(newMs) ? newMs : 0,
-          observedAtMs: isInitialSnapshot ? 0 : nowMs
-        });
+    function stopStudentOnlineRealtime(force = false) {
+      if (!ST_ONLINE_REALTIME_CHANNEL) {
+        ST_ONLINE_REALTIME_PENDING_STOP = false;
+        ST_ONLINE_REALTIME_STATUS = '';
         return;
       }
 
-      const prevMs = prev.lastSeenMs || 0;
-      const isNewer = raw && raw !== prev.lastSeenRaw && (!prevMs || (Number.isFinite(newMs) && newMs >= prevMs));
-      if (isNewer) {
-        ST_LAST_SEEN_TRACKER.set(id, {
-          lastSeenRaw: raw,
-          lastSeenMs: Number.isFinite(newMs) ? newMs : prevMs,
-          observedAtMs: nowMs
-        });
-      }
-    }
+      // เช็กว่า WebSocket ยังอยู่ในสถานะกำลังเชื่อมต่อ (CONNECTING) หรือไม่
+      const isConnecting = ST_ONLINE_REALTIME_STATUS === 'CONNECTING'
+        || Boolean(sb && sb.realtime && sb.realtime.conn && sb.realtime.conn.readyState === WebSocket.CONNECTING);
 
+      // ถ้ากำลังเชื่อมต่ออยู่ ให้ตั้งธงรอปิดหลังเชื่อมต่อเสร็จ เพื่อไม่ให้เกิด Error ตัดสายกลางทาง
+      if (!force && isConnecting) {
+        ST_ONLINE_REALTIME_PENDING_STOP = true;
+        return;
+      }
+
+      ST_ONLINE_REALTIME_PENDING_STOP = false;
+      const ch = ST_ONLINE_REALTIME_CHANNEL;
+      ST_ONLINE_REALTIME_CHANNEL = null;
+      ST_ONLINE_REALTIME_STATUS = '';
+      try { sb.removeChannel(ch); } catch (_) { }
+    }
     function startStudentOnlineRealtime() {
+      ST_ONLINE_REALTIME_PENDING_STOP = false;
       if (ST_ONLINE_REALTIME_CHANNEL || typeof sb.channel !== 'function') return;
       try {
+        ST_ONLINE_REALTIME_STATUS = 'CONNECTING';
         ST_ONLINE_REALTIME_CHANNEL = sb
           .channel('admin-student-online-sessions')
           .on(
@@ -5175,24 +5166,56 @@
           )
           .subscribe(status => {
             ST_ONLINE_REALTIME_STATUS = status || '';
+
+            // หากผู้ใช้สลับออกจากแท็บไปแล้วระหว่างที่กำลังเชื่อมต่อ ให้ปิดอย่างสะอาดหลังเชื่อมเสร็จ
+            if (ST_ONLINE_REALTIME_PENDING_STOP) {
+              stopStudentOnlineRealtime(true);
+              return;
+            }
+
             if (isStudentsTabVisible()) stUpdateOnlineStatsAndStamp();
           });
       } catch (_) {
         ST_ONLINE_REALTIME_CHANNEL = null;
         ST_ONLINE_REALTIME_STATUS = '';
+        ST_ONLINE_REALTIME_PENDING_STOP = false;
       }
     }
 
+    // ไม่ตัด WebSocket ทิ้งตอนสลับไปแท็บ/หน้าต่างอื่น ให้ซิงก์ข้อมูลล่าสุดเมื่อกลับมาหน้านี้แทน
     document.addEventListener('visibilitychange', () => {
-      if (document.hidden) {
-        stopStudentOnlineRealtime();
-        return;
-      }
-      if (isStudentsTabVisible()) {
+      if (!document.hidden && isStudentsTabVisible()) {
         startStudentOnlineRealtime();
         stRefreshOnlineStatus(true);
       }
     });
+
+    function stRecordLastSeenTracker(row, isInitialSnapshot, nowMs = Date.now()) {
+      if (!row || row.student_id == null) return;
+      const id = String(row.student_id);
+      const raw = row.last_seen_at ? String(row.last_seen_at) : '';
+      const newMs = raw ? new Date(raw).getTime() : 0;
+      const prev = ST_LAST_SEEN_TRACKER.get(id);
+
+      if (!prev) {
+        ST_LAST_SEEN_TRACKER.set(id, {
+          lastSeenRaw: raw,
+          lastSeenMs: Number.isFinite(newMs) ? newMs : 0,
+          observedAtMs: isInitialSnapshot ? 0 : nowMs
+        });
+        return;
+      }
+
+      const prevMs = prev.lastSeenMs || 0;
+      const isNewer = raw && raw !== prev.lastSeenRaw && (!prevMs || (Number.isFinite(newMs) && newMs >= prevMs));
+      if (isNewer) {
+        ST_LAST_SEEN_TRACKER.set(id, {
+          lastSeenRaw: raw,
+          lastSeenMs: Number.isFinite(newMs) ? newMs : prevMs,
+          observedAtMs: nowMs
+        });
+      }
+    }
 
     function stGetServerClockOffsetMs(nowMs = Date.now()) {
       let maxFutureMs = 0;
