@@ -1468,21 +1468,21 @@
         </div>
       </div>
 
-      <form id="studentLoginForm" novalidate>
+      <form id="studentLoginForm" autocomplete="off" novalidate>
         <div class="mb-3">
           <label class="form-label fw-semibold small" for="stLoginId">รหัสนักเรียน</label>
           <div class="input-group">
             <span class="input-group-text bg-light border-end-0 text-muted"><i class="bi bi-person-badge"></i></span>
-            <input type="text" id="stLoginId" class="form-control border-start-0 ps-1" autocomplete="username"
-              placeholder="กรอกรหัสนักเรียน">
+            <input type="text" id="stLoginId" class="form-control border-start-0 ps-1" autocomplete="off"
+              autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="กรอกรหัสนักเรียน">
           </div>
         </div>
         <div class="mb-4">
           <label class="form-label fw-semibold small" for="stLoginPass">รหัสผ่าน</label>
           <div class="input-group">
             <span class="input-group-text bg-light border-end-0 text-muted"><i class="bi bi-lock"></i></span>
-            <input type="password" id="stLoginPass" class="form-control border-start-0 ps-1"
-              autocomplete="current-password" placeholder="กรอกรหัสผ่าน (หรือรหัสนักเรียนหากไม่ได้ตั้งไว้)">
+            <input type="password" id="stLoginPass" class="form-control border-start-0 ps-1" autocomplete="new-password"
+              placeholder="กรอกรหัสผ่าน (หรือรหัสนักเรียนหากไม่ได้ตั้งไว้)">
           </div>
         </div>
         <button type="submit" id="btnStLogin" class="btn btn-brand w-100 py-2 fs-6 rounded-3">
@@ -1528,7 +1528,7 @@
           title="รีเฟรชรายการสอบ">
           <i class="bi bi-arrow-clockwise"></i>
         </button>
-        <button class="btn btn-outline-danger btn-sm rounded-3" onclick="studentLogout()">
+        <button type="button" class="btn btn-outline-danger btn-sm rounded-3" onclick="studentLogout()">
           <i class="bi bi-box-arrow-right"></i> ออก
         </button>
       </div>
@@ -2492,6 +2492,11 @@
     const SESSION_HEARTBEAT_MS = 10000; // ส่งสัญญาณอัปเดตทุก 10 วินาที
     let STUDENT_HEARTBEAT_TIMER = null;
     let STUDENT_SESSION_TOKEN = sessionStorage.getItem('ASTRO_STUDENT_SESSION_TOKEN') || '';
+    let STUDENT_SESSION_CLAIMED = false;
+    let STUDENT_HEARTBEAT_INFLIGHT = false;
+    let AUTH_SESSION_SEQ = 0; // ตัวนับรอบล็อกอิน/ออก ป้องกันคำขอเก่าดีดหน้าจอกลับ
+    let IS_LOGGING_IN = false;
+    let IS_LOGGING_OUT = false;
 
     function getOrCreateStudentSessionToken() {
       if (!STUDENT_SESSION_TOKEN) {
@@ -2520,13 +2525,13 @@
     }
 
     async function claimStudentActiveSession(studentId) {
+      STUDENT_SESSION_CLAIMED = false;
       const client = resolveSupabaseClient();
       if (!client || !studentId) return;
       const stId = String(studentId);
       const token = getOrCreateStudentSessionToken();
       const nowIso = new Date().toISOString();
 
-      // ตรวจว่ามีเครื่องอื่นออนไลน์ค้างอยู่หรือไม่ (ภายใน 30 วินาทีล่าสุด)
       const { data: existing, error: chkErr } = await client
         .from('student_active_sessions')
         .select('student_id, session_token, device_info, created_at, last_seen_at')
@@ -2558,15 +2563,20 @@
 
       if (upErr) {
         console.warn('บันทึกสถานะออนไลน์ไม่สำเร็จ:', upErr.message);
+        return;
       }
+      STUDENT_SESSION_CLAIMED = true;
     }
 
     async function sendStudentSessionHeartbeat() {
-      if (!CURRENT_STUDENT) return;
+      if (!CURRENT_STUDENT || IS_LOGGING_OUT || STUDENT_HEARTBEAT_INFLIGHT) return;
       const client = resolveSupabaseClient();
       if (!client) return;
+
+      const mySeq = AUTH_SESSION_SEQ;
       const stId = String(CURRENT_STUDENT.student_id);
       const token = getOrCreateStudentSessionToken();
+      STUDENT_HEARTBEAT_INFLIGHT = true;
 
       try {
         const { data, error } = await client
@@ -2579,20 +2589,24 @@
           .eq('session_token', token)
           .select('student_id');
 
-        if (error) return;
+        // หากระหว่างรอเน็ตผู้ใช้กดออกจากระบบหรือเปลี่ยนบัญชีไปแล้ว ให้หยุดทันที
+        if (error || IS_LOGGING_OUT || mySeq !== AUTH_SESSION_SEQ || !CURRENT_STUDENT) return;
 
-        // หากไม่พบแถว แสดงว่าครูกด "ปลดล็อก/เตะออกจากเครื่องเดิม" หรือถูกระงับสิทธิ์
-        if (!data || data.length === 0) {
+        // ไล่ออกเฉพาะกรณีที่เคย claim สำเร็จแล้วเท่านั้น (กันเด้งออกเองตอนเน็ตช้า)
+        if (STUDENT_SESSION_CLAIMED && (!data || data.length === 0)) {
           stopStudentSessionHeartbeat();
           alert('เซสชันของคุณถูกปลดล็อกหรือออกจากระบบโดยครูผู้สอน กรุณาเข้าสู่ระบบใหม่อีกครั้ง');
-          await studentLogout(true);
+          studentLogout(true);
         }
-      } catch (_) { }
+      } catch (_) {
+      } finally {
+        STUDENT_HEARTBEAT_INFLIGHT = false;
+      }
     }
 
     function startStudentSessionHeartbeat() {
       stopStudentSessionHeartbeat();
-      sendStudentSessionHeartbeat();
+      // รอ 1.5 วิหลังเข้าพอร์ทัลก่อนยิงรอบแรก เพื่อไม่ให้ชนกับจังหวะ upsert
       STUDENT_HEARTBEAT_TIMER = setInterval(sendStudentSessionHeartbeat, SESSION_HEARTBEAT_MS);
     }
 
@@ -2603,16 +2617,18 @@
       }
     }
 
-    async function releaseStudentActiveSession() {
-      if (!CURRENT_STUDENT) return;
+    // ลบเซสชันฝั่ง Supabase แบบไม่บล็อกหน้าจอ (มี Timeout 2.5 วิ)
+    function releaseStudentActiveSessionBg(studentId, token) {
+      if (!studentId) return;
       const client = resolveSupabaseClient();
       if (!client) return;
-      const stId = String(CURRENT_STUDENT.student_id);
-      const token = STUDENT_SESSION_TOKEN;
       try {
-        let q = client.from('student_active_sessions').delete().eq('student_id', stId);
+        let q = client.from('student_active_sessions').delete().eq('student_id', String(studentId));
         if (token) q = q.eq('session_token', token);
-        await q;
+        Promise.race([
+          Promise.resolve(q),
+          new Promise(resolve => setTimeout(resolve, 2500))
+        ]).catch(() => { });
       } catch (_) { }
     }
 
@@ -2733,6 +2749,9 @@
 
     async function handleStudentLogin(e) {
       if (e && e.preventDefault) e.preventDefault();
+      if (IS_LOGGING_IN || IS_LOGGING_OUT) return;
+      IS_LOGGING_IN = true;
+      const mySeq = ++AUTH_SESSION_SEQ;
       const btn = document.getElementById('btnStLogin');
       const msg = document.getElementById('stLoginMsg');
       btn.disabled = true;
@@ -2782,31 +2801,73 @@
         }
 
         await claimStudentActiveSession(data.student_id);
+        if (mySeq !== AUTH_SESSION_SEQ) return;
         CURRENT_STUDENT = data;
         sessionStorage.setItem('ASTRO_STUDENT_SESSION', JSON.stringify(data));
         showPortalView();
       } catch (err) {
         msg.textContent = err.message || 'เข้าสู่ระบบไม่สำเร็จ';
       } finally {
+        IS_LOGGING_IN = false;
         btn.disabled = false;
       }
     }
 
-    async function studentLogout(force = false) {
+    function studentLogout(force = false) {
+      if (IS_LOGGING_OUT) return;
       if (!force && EXAM_STATE && !confirm('คุณกำลังอยู่ในระหว่างทำข้อสอบ ต้องการออกจากระบบใช่หรือไม่?')) return;
+
+      IS_LOGGING_OUT = true;
+      AUTH_SESSION_SEQ++; // ยกเลิกคำขอที่กำลังวิ่งค้างอยู่ทั้งหมดทันที
+
+      const prevStudentId = CURRENT_STUDENT ? CURRENT_STUDENT.student_id : '';
+      const prevToken = STUDENT_SESSION_TOKEN;
+
+      // 1. หยุดตัวจับเวลาทั้งหมดและล้างสถานะในเครื่องทันที (ไม่รอเน็ต เพื่อไม่ให้ปุ่มค้าง)
       stopStudentSessionHeartbeat();
-      await releaseStudentActiveSession();
       stopExamTimers();
+      STUDENT_SESSION_CLAIMED = false;
       EXAM_STATE = null;
       CURRENT_STUDENT = null;
       STUDENT_SESSION_TOKEN = '';
       sessionStorage.removeItem('ASTRO_STUDENT_SESSION');
       sessionStorage.removeItem('ASTRO_STUDENT_SESSION_TOKEN');
+
+      // 2. ล้างช่องกรอกและสลับกลับหน้าล็อกอินทันที (กัน Safari AutoFill / กด Enter ซ้ำ)
+      const idEl = document.getElementById('stLoginId');
+      const passEl = document.getElementById('stLoginPass');
+      const msgEl = document.getElementById('stLoginMsg');
+      const btnEl = document.getElementById('btnStLogin');
+      if (idEl) idEl.value = '';
+      if (passEl) passEl.value = '';
+      if (msgEl) msgEl.textContent = '';
+      if (btnEl) btnEl.disabled = false;
+      if (document.activeElement && typeof document.activeElement.blur === 'function') {
+        document.activeElement.blur();
+      }
+
+      const curtain = document.getElementById('fullscreenCurtain');
+      if (curtain) curtain.classList.add('hidden');
+      const offlineBanner = document.getElementById('offlineBanner');
+      if (offlineBanner) offlineBanner.classList.add('hidden');
+
       document.body.classList.remove('exam-locked');
       document.getElementById('studentExamView').classList.add('hidden');
       document.getElementById('studentPortalView').classList.add('hidden');
       document.getElementById('studentLoginView').classList.remove('hidden');
+
+      // 3. สั่งลบสถานะออนไลน์ใน Supabase เบื้องหลังโดยไม่บล็อกปุ่มออก
+      releaseStudentActiveSessionBg(prevStudentId, prevToken);
+
+      setTimeout(() => { IS_LOGGING_OUT = false; }, 300);
     }
+
+    // กัน Safari MacBook ปัด Trackpad ย้อนกลับแล้วดึงหน้าพอร์ทัลเก่าจาก bfcache ขึ้นมาโชว์
+    window.addEventListener('pageshow', (event) => {
+      if (event.persisted && !sessionStorage.getItem('ASTRO_STUDENT_SESSION')) {
+        studentLogout(true);
+      }
+    });
 
     function showPortalView() {
       const curtain = document.getElementById('fullscreenCurtain');
@@ -2835,11 +2896,14 @@
       alertEl.classList.remove('hidden');
       const client = resolveSupabaseClient();
 
+      const mySeq = AUTH_SESSION_SEQ;
       try {
+        if (!CURRENT_STUDENT) return;
         const [seRes, suRes] = await Promise.all([
           client.from('exam_sessions').select('*').neq('status', 'Archived').order('created_at', { ascending: false }),
           client.from('submissions').select('*').eq('student_id', CURRENT_STUDENT.student_id)
         ]);
+        if (mySeq !== AUTH_SESSION_SEQ || !CURRENT_STUDENT) return;
         if (seRes.error) throw seRes.error;
         if (suRes.error) throw suRes.error;
 
