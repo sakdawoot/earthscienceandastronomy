@@ -5,7 +5,7 @@
   <meta charset="UTF-8">
   <meta name="google" content="notranslate">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-  <title>ระบบสอบออนไลน์ - รายวิชาโลก ดาราศาสตร์ และอวกาศ</title>
+  <title>ระบบสอบออนไลน์ - รายวิชาโลก ดาราศาสตร์และอวกาศ</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link
@@ -1507,8 +1507,7 @@
           style="width:38px;height:38px;font-size:1.15rem;border-radius:10px;display:none;"><i class="bi bi-globe2"></i>
         </div>
         <div>
-          <div class="fw-bold text-dark" style="font-size:15px;line-height:1.2;">ระบบสอบออนไลน์วิชาโลก
-            ดาราศาสตร์และอวกาศ
+          <div class="fw-bold text-dark" style="font-size:15px;line-height:1.2;">ระบบสอบออนไลน์ · โลก ดาราศาสตร์และอวกาศ
           </div>
           <div class="text-muted" style="font-size:12px;" id="portalSchoolName">โรงเรียนเชียงคำวิทยาคม</div>
         </div>
@@ -2277,6 +2276,7 @@
       }
       return null;
     }
+
     function getSupabaseEdgeConfig() {
       const client = resolveSupabaseClient();
       const url = (typeof SUPABASE_CONFIG !== 'undefined' && SUPABASE_CONFIG.URL)
@@ -2528,7 +2528,6 @@
           }
         });
       }
-
       const cheatModalEl = document.getElementById('cheatWarningModal');
       if (cheatModalEl) {
         cheatModalEl.addEventListener('hidden.bs.modal', () => {
@@ -2549,7 +2548,6 @@
           }
         });
       }
-
       initNetworkListeners();
       initFx350Calculator();
       initAntiCheatListeners();
@@ -3724,18 +3722,34 @@
       }
     }
 
-    // 3. ตรวจจับ <iframe>, Web Component (<tag-name>) หรือ Shadow DOM แปลกปลอมที่แทรกนอกพื้นที่ข้อสอบ
-    if (tag === 'IFRAME') return true;
-    if (tag.includes('-') && !tag.startsWith('MJX-')) return true;
-    if (node.shadowRoot && (node.parentElement === document.body || node.parentElement === document.documentElement)) {
-      return true;
+    function setupMultiTabGuard() {
+      closeMultiTabGuard();
+      if (!EXAM_STATE || !CURRENT_STUDENT || typeof BroadcastChannel === 'undefined') return;
+      try {
+        const chName = `ASTRO_EXAM_GUARD_${EXAM_STATE.session.session_id}_${CURRENT_STUDENT.student_id}`;
+        EXAM_TAB_CHANNEL = new BroadcastChannel(chName);
+        EXAM_TAB_CHANNEL.onmessage = (ev) => {
+          if (!ev.data || ev.data.sender === EXAM_TAB_ID || !isExamActive()) return;
+          if (ev.data.type === 'TAB_OPENED') {
+            EXAM_TAB_CHANNEL.postMessage({ type: 'TAB_CONFLICT', sender: EXAM_TAB_ID });
+            recordCheatViolation('MULTI_TAB', 'ตรวจพบการเปิดหน้าข้อสอบซ้ำหลายแท็บพร้อมกันบนอุปกรณ์เดียวกัน');
+          } else if (ev.data.type === 'TAB_CONFLICT') {
+            recordCheatViolation('MULTI_TAB', 'ตรวจพบการเปิดหน้าข้อสอบซ้ำซ้อนจากแท็บอื่นในอุปกรณ์เดียวกัน');
+          }
+        };
+        EXAM_TAB_CHANNEL.postMessage({ type: 'TAB_OPENED', sender: EXAM_TAB_ID });
+      } catch (_) { }
     }
-    if (node.parentElement === document.documentElement && tag !== 'HEAD' && tag !== 'BODY') {
-      return true;
+
+    function closeMultiTabGuard() {
+      if (EXAM_TAB_CHANNEL) {
+        try { EXAM_TAB_CHANNEL.close(); } catch (_) { }
+        EXAM_TAB_CHANNEL = null;
+      }
     }
-    {
-      return false;
-    }
+
+    /* ==================== ป้องกันส่วนขยาย AI, แปลภาษา และ Docked DevTools ==================== */
+    const EXTENSION_SIGNATURE_RE = /(chrome-extension:|safari-web-extension:|moz-extension:|edge-extension:|monica-|sider-|chatgpt-|copilot-|maxai-|merlin-|harpa-|liner-|goog-te-|skiptranslate|translated-ltr|translated-rtl)/i;
 
     function handleDetectedExtensionNode(node, detailMsg) {
       try {
@@ -3744,73 +3758,11 @@
       recordCheatViolation('EXTENSION_INJECTION', detailMsg);
     }
 
-    function startExamDomGuard() {
-      stopExamDomGuard();
-      if (typeof MutationObserver === 'undefined') return;
-
-      // สแกนส่วนขยายที่อาจเปิดค้างไว้ก่อนเริ่มกดเข้าทำข้อสอบ
-      document.querySelectorAll('iframe, div, font').forEach((el) => {
-        if (isInjectedExtensionNode(el)) {
-          handleDetectedExtensionNode(el, 'ตรวจพบส่วนขยาย AI หรือเครื่องมือแปลภาษาแทรกทำงานในหน้าข้อสอบ');
-        }
-      });
-
-      EXAM_DOM_OBSERVER = new MutationObserver((mutations) => {
-        if (!isExamActive()) return;
-
-        for (const m of mutations) {
-          if (m.type === 'attributes') {
-            const target = m.target;
-            if (target === document.documentElement) {
-              const htmlCls = String(document.documentElement.className || '');
-              if (/translated-(ltr|rtl)/i.test(htmlCls)) {
-                document.documentElement.classList.remove('translated-ltr', 'translated-rtl');
-                recordCheatViolation('EXTENSION_INJECTION', 'ตรวจพบการสั่งแปลภาษาหน้าข้อสอบอัตโนมัติ');
-              }
-            } else if (isInjectedExtensionNode(target)) {
-              handleDetectedExtensionNode(target, 'ตรวจพบการแก้ไขหรือแทรกเฟรมจากส่วนขยายเบราว์เซอร์');
-            }
-            continue;
-          }
-
-          if (m.type === 'childList' && m.addedNodes && m.addedNodes.length) {
-            m.addedNodes.forEach((added) => {
-              if (isInjectedExtensionNode(added)) {
-                handleDetectedExtensionNode(added, 'ตรวจพบส่วนขยาย AI Sidebar หรือเครื่องมือแปลภาษาแทรกเข้ามาในหน้าข้อสอบ');
-              } else if (added && added.querySelectorAll) {
-                added.querySelectorAll('iframe, font, [id], [class]').forEach((child) => {
-                  if (isInjectedExtensionNode(child)) {
-                    handleDetectedExtensionNode(child, 'ตรวจพบส่วนขยาย AI หรือเครื่องมือแปลภาษาแทรกเข้ามาในหน้าข้อสอบ');
-                  }
-                });
-              }
-            });
-          }
-        }
-      });
-
-      EXAM_DOM_OBSERVER.observe(document.documentElement, {
-        childList: true,
-        subtree: true,
-        attributes: true,
-        attributeFilter: ['class', 'src']
-      });
-    }
-
     function stopExamDomGuard() {
       if (EXAM_DOM_OBSERVER) {
         try { EXAM_DOM_OBSERVER.disconnect(); } catch (_) { }
         EXAM_DOM_OBSERVER = null;
       }
-    }
-
-    function isDockedDevToolsOpen() {
-      if (!isExamActive() || isMobileOrTouchDevice() || EXAM_STATE.isConfirmingSubmit) return false;
-      const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
-      if (!isFs) return false;
-      const widthGap = window.outerWidth - window.innerWidth;
-      const heightGap = window.outerHeight - window.innerHeight;
-      return widthGap > 160 || heightGap > 200;
     }
 
     function checkDockedDevToolsOrSidebar() {
@@ -4350,6 +4302,9 @@
           e.returnValue = '';
         }
       });
+      // ปิดการแปลภาษาอัตโนมัติของเบราว์เซอร์
+      document.documentElement.setAttribute('translate', 'no');
+      document.documentElement.classList.add('notranslate');
 
       // ปิดการแปลภาษาอัตโนมัติของเบราว์เซอร์
       document.documentElement.setAttribute('translate', 'no');
@@ -4849,96 +4804,6 @@
       }
     }
 
-    /* ==================== การส่งข้อสอบและตรวจให้คะแนน ==================== */
-    function confirmSubmitExam() {
-      if (!EXAM_STATE || EXAM_STATE.isSubmitting) return;
-      EXAM_STATE.isConfirmingSubmit = true;
-
-      const total = EXAM_STATE.questions.length;
-      const answered = EXAM_STATE.questions.filter(q => isQuestionAnswered(q, EXAM_STATE.answers[q.question_id])).length;
-      const unanswered = total - answered;
-      const flagged = EXAM_STATE.flagged.size;
-
-      const iconEl = document.getElementById('confirmSubmitIcon');
-      const headEl = document.getElementById('confirmSubmitHeading');
-      const detailEl = document.getElementById('confirmSubmitDetail');
-      const errEl = document.getElementById('confirmSubmitErr');
-      const execBtn = document.getElementById('btnExecuteSubmit');
-      const cancelBtn = document.getElementById('btnCancelConfirmSubmit');
-      const closeBtn = document.getElementById('btnCloseConfirmSubmit');
-      const jumpBtn = document.getElementById('btnJumpFirstUnanswered');
-
-      document.getElementById('cfStatAnswered').textContent = answered;
-      document.getElementById('cfStatUnanswered').textContent = unanswered;
-      document.getElementById('cfStatFlagged').textContent = flagged;
-
-      errEl.classList.add('hidden');
-      errEl.textContent = '';
-      execBtn.disabled = false;
-      cancelBtn.disabled = false;
-      closeBtn.disabled = false;
-      cancelBtn.classList.remove('hidden');
-      closeBtn.classList.remove('hidden');
-      execBtn.innerHTML = '<i class="bi bi-check2-circle me-1"></i> ยืนยันส่งข้อสอบ';
-      jumpBtn.classList.toggle('hidden', unanswered === 0);
-
-      if (unanswered > 0) {
-        iconEl.innerHTML = '<i class="bi bi-exclamation-triangle-fill text-warning"></i>';
-        headEl.textContent = `ยังเหลือข้อสอบที่ทำไม่ครบอีก ${unanswered} ข้อ`;
-        detailEl.textContent = `คุณทำสมบูรณ์แล้ว ${answered} จากทั้งหมด ${total} ข้อ หากยืนยันส่งแล้วจะไม่สามารถกลับมาแก้ไขคำตอบได้อีก`;
-      } else {
-        iconEl.innerHTML = '<i class="bi bi-check-circle-fill text-success"></i>';
-        headEl.textContent = `ทำข้อสอบครบทั้ง ${total} ข้อแล้ว`;
-        detailEl.textContent = flagged > 0
-          ? `ยังมีข้อที่ทำเครื่องหมายทบทวนไว้ ${flagged} ข้อ หากตรวจสอบเรียบร้อยแล้วสามารถกดยืนยันส่งข้อสอบได้เลย`
-          : 'ตรวจสอบเรียบร้อยแล้วใช่หรือไม่? เมื่อกดยืนยันระบบจะบันทึกคำตอบและคำนวณคะแนนทันที';
-      }
-
-      bootstrap.Modal.getOrCreateInstance(document.getElementById('confirmSubmitModal')).show();
-    }
-
-    function jumpToFirstUnanswered() {
-      if (!EXAM_STATE) return;
-      const idx = EXAM_STATE.questions.findIndex(q => !isQuestionAnswered(q, EXAM_STATE.answers[q.question_id]));
-      const modal = bootstrap.Modal.getInstance(document.getElementById('confirmSubmitModal'));
-      if (modal) modal.hide();
-      if (idx >= 0) {
-        jumpToQuestion(idx);
-      }
-    }
-
-    function showSubmissionResultDialog({ isCheatAutoSubmit, isTimeout, showScore, score, maxScore, percent }) {
-      const headerEl = document.getElementById('submitResultHeader');
-      const bodyEl = document.getElementById('submitResultBody');
-
-      if (isCheatAutoSubmit) {
-        headerEl.className = 'modal-header bg-danger text-white border-0 rounded-top-4';
-        headerEl.innerHTML = '<h5 class="modal-title fw-bold"><i class="bi bi-exclamation-octagon-fill me-2"></i>บังคับส่งข้อสอบอัตโนมัติ</h5>';
-        bodyEl.innerHTML = `
-        <p class="fw-semibold text-danger mb-2">ตรวจพบพฤติกรรมผิดกฎการสอบครบ ${MAX_CHEAT_STRIKES} ครั้ง</p>
-        <p class="small text-muted mb-0">ระบบได้บันทึกกระดาษคำตอบและหลักฐานประวัติการแจ้งเตือนส่งไปยังครูผู้สอนเพื่อพิจารณาตามระเบียบการสอบแล้ว</p>
-      `;
-      } else if (isTimeout) {
-        headerEl.className = 'modal-header bg-warning text-dark border-0 rounded-top-4';
-        headerEl.innerHTML = '<h5 class="modal-title fw-bold"><i class="bi bi-alarm-fill me-2"></i>หมดเวลาทำข้อสอบ</h5>';
-        bodyEl.innerHTML = showScore
-          ? `<p class="text-muted mb-2">ระบบได้บันทึกกระดาษคำตอบของคุณโดยอัตโนมัติ</p>
-           <div class="display-5 fw-bold text-primary my-2">${score} / ${maxScore}</div>
-           <div class="fw-semibold text-secondary">คิดเป็นร้อยละ ${percent}%</div>`
-          : `<p class="fw-semibold mb-0">ระบบได้ส่งกระดาษคำตอบของคุณเรียบร้อยแล้ว (รอครูผู้สอนประกาศผลคะแนน)</p>`;
-      } else {
-        headerEl.className = 'modal-header bg-success text-white border-0 rounded-top-4';
-        headerEl.innerHTML = '<h5 class="modal-title fw-bold"><i class="bi bi-check-circle-fill me-2"></i>ส่งกระดาษคำตอบเรียบร้อยแล้ว</h5>';
-        bodyEl.innerHTML = showScore
-          ? `<p class="text-muted small mb-1">คะแนนที่คุณได้รับ</p>
-           <div class="display-5 fw-bold text-success my-2">${score} / ${maxScore}</div>
-           <div class="badge bg-success bg-opacity-10 text-success fs-6 px-3 py-2 rounded-pill">คิดเป็นร้อยละ ${percent}%</div>`
-          : `<p class="fw-semibold mb-0">บันทึกกระดาษคำตอบเรียบร้อยแล้ว กรุณารอครูผู้สอนประกาศผลคะแนน</p>`;
-      }
-
-      bootstrap.Modal.getOrCreateInstance(document.getElementById('submitResultModal')).show();
-    }
-
     function showForcedSubmitRetryModal(isTimeout, isCheatAutoSubmit, errorMsg) {
       if (!EXAM_STATE) return;
       EXAM_STATE.isConfirmingSubmit = true;
@@ -5255,6 +5120,95 @@
       } catch (err) {
         body.innerHTML = `<div class="alert alert-danger border-0 rounded-3 mb-0">โหลดเฉลยไม่สำเร็จ กรุณาตรวจสอบอินเทอร์เน็ตแล้วลองใหม่อีกครั้ง (${esc(err.message || err)})</div>`;
       }
+    }
+
+    /* ==================== การส่งข้อสอบและตรวจให้คะแนน ==================== */
+    function confirmSubmitExam() {
+      if (!EXAM_STATE || EXAM_STATE.isSubmitting) return;
+      EXAM_STATE.isConfirmingSubmit = true;
+
+      const total = EXAM_STATE.questions.length;
+      const answered = EXAM_STATE.questions.filter(q => isQuestionAnswered(q, EXAM_STATE.answers[q.question_id])).length;
+      const unanswered = total - answered;
+      const flagged = EXAM_STATE.flagged.size;
+
+      const iconEl = document.getElementById('confirmSubmitIcon');
+      const headEl = document.getElementById('confirmSubmitHeading');
+      const detailEl = document.getElementById('confirmSubmitDetail');
+      const errEl = document.getElementById('confirmSubmitErr');
+      const execBtn = document.getElementById('btnExecuteSubmit');
+      const cancelBtn = document.getElementById('btnCancelConfirmSubmit');
+      const closeBtn = document.getElementById('btnCloseConfirmSubmit');
+      const jumpBtn = document.getElementById('btnJumpFirstUnanswered');
+
+      document.getElementById('cfStatAnswered').textContent = answered;
+      document.getElementById('cfStatUnanswered').textContent = unanswered;
+      document.getElementById('cfStatFlagged').textContent = flagged;
+
+      errEl.classList.add('hidden');
+      errEl.textContent = '';
+      execBtn.disabled = false;
+      cancelBtn.disabled = false;
+      closeBtn.disabled = false;
+      execBtn.innerHTML = '<i class="bi bi-check2-circle me-1"></i> ยืนยันส่งข้อสอบ';
+      jumpBtn.classList.toggle('hidden', unanswered === 0);
+
+      if (unanswered > 0) {
+        iconEl.innerHTML = '<i class="bi bi-exclamation-triangle-fill text-warning"></i>';
+        headEl.textContent = `ยังเหลือข้อสอบที่ทำไม่ครบอีก ${unanswered} ข้อ`;
+        detailEl.textContent = `คุณทำสมบูรณ์แล้ว ${answered} จากทั้งหมด ${total} ข้อ หากยืนยันส่งแล้วจะไม่สามารถกลับมาแก้ไขคำตอบได้อีก`;
+      } else {
+        iconEl.innerHTML = '<i class="bi bi-check-circle-fill text-success"></i>';
+        headEl.textContent = `ทำข้อสอบครบทั้ง ${total} ข้อแล้ว`;
+        detailEl.textContent = flagged > 0
+          ? `ยังมีข้อที่ทำเครื่องหมายทบทวนไว้ ${flagged} ข้อ หากตรวจสอบเรียบร้อยแล้วสามารถกดยืนยันส่งข้อสอบได้เลย`
+          : 'ตรวจสอบเรียบร้อยแล้วใช่หรือไม่? เมื่อกดยืนยันระบบจะบันทึกคำตอบและคำนวณคะแนนทันที';
+      }
+      cancelBtn.classList.remove('hidden');
+      closeBtn.classList.remove('hidden');
+      bootstrap.Modal.getOrCreateInstance(document.getElementById('confirmSubmitModal')).show();
+    }
+
+    function jumpToFirstUnanswered() {
+      if (!EXAM_STATE) return;
+      const idx = EXAM_STATE.questions.findIndex(q => !isQuestionAnswered(q, EXAM_STATE.answers[q.question_id]));
+      const modal = bootstrap.Modal.getInstance(document.getElementById('confirmSubmitModal'));
+      if (modal) modal.hide();
+      if (idx >= 0) {
+        jumpToQuestion(idx);
+      }
+    }
+
+    function showSubmissionResultDialog({ isCheatAutoSubmit, isTimeout, showScore, score, maxScore, percent }) {
+      const headerEl = document.getElementById('submitResultHeader');
+      const bodyEl = document.getElementById('submitResultBody');
+
+      if (isCheatAutoSubmit) {
+        headerEl.className = 'modal-header bg-danger text-white border-0 rounded-top-4';
+        headerEl.innerHTML = '<h5 class="modal-title fw-bold"><i class="bi bi-exclamation-octagon-fill me-2"></i>บังคับส่งข้อสอบอัตโนมัติ</h5>';
+        bodyEl.innerHTML = `
+        <p class="fw-semibold text-danger mb-2">ตรวจพบพฤติกรรมผิดกฎการสอบครบ ${MAX_CHEAT_STRIKES} ครั้ง</p>
+        <p class="small text-muted mb-0">ระบบได้บันทึกกระดาษคำตอบและหลักฐานประวัติการแจ้งเตือนส่งไปยังครูผู้สอนเพื่อพิจารณาตามระเบียบการสอบแล้ว</p>
+      `;
+      } else if (isTimeout) {
+        headerEl.className = 'modal-header bg-warning text-dark border-0 rounded-top-4';
+        headerEl.innerHTML = '<h5 class="modal-title fw-bold"><i class="bi bi-alarm-fill me-2"></i>หมดเวลาทำข้อสอบ</h5>';
+        bodyEl.innerHTML = showScore
+          ? `<p class="text-muted mb-2">ระบบได้บันทึกกระดาษคำตอบของคุณโดยอัตโนมัติ</p>
+           <div class="display-5 fw-bold text-primary my-2">${score} / ${maxScore}</div>
+           <div class="fw-semibold text-secondary">คิดเป็นร้อยละ ${percent}%</div>`
+          : `<p class="fw-semibold mb-0">ระบบได้ส่งกระดาษคำตอบของคุณเรียบร้อยแล้ว (รอครูผู้สอนประกาศผลคะแนน)</p>`;
+      } else {
+        headerEl.className = 'modal-header bg-success text-white border-0 rounded-top-4';
+        headerEl.innerHTML = '<h5 class="modal-title fw-bold"><i class="bi bi-check-circle-fill me-2"></i>ส่งกระดาษคำตอบเรียบร้อยแล้ว</h5>';
+        bodyEl.innerHTML = showScore
+          ? `<p class="text-muted small mb-1">คะแนนที่คุณได้รับ</p>
+           <div class="display-5 fw-bold text-success my-2">${score} / ${maxScore}</div>
+           <div class="badge bg-success bg-opacity-10 text-success fs-6 px-3 py-2 rounded-pill">คิดเป็นร้อยละ ${percent}%</div>`
+          : `<p class="fw-semibold mb-0">บันทึกกระดาษคำตอบเรียบร้อยแล้ว กรุณารอครูผู้สอนประกาศผลคะแนน</p>`;
+      }
+
+      bootstrap.Modal.getOrCreateInstance(document.getElementById('submitResultModal')).show();
     }
 
     /* ==================== เครื่องคิดเลขวิทยาศาสตร์ CASIO fx-350MS (ใช้งานได้จริงทุกปุ่ม 100%) ==================== */
