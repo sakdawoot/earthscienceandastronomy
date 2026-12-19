@@ -3722,19 +3722,6 @@
             : 'หน้าต่างข้อสอบสูญเสียการโฟกัส (อาจมีโปรแกรมอื่นซ้อนทับ)'
         );
       }
-
-      node.closest &&
-        (
-          node.closest('#studentExamView') ||
-          node.closest('#studentPortalView') ||
-          node.closest('#fullscreenCurtain') ||
-          node.closest('#cheatWarningModal') ||
-          node.closest('#confirmSubmitModal') ||
-          node.closest('#examRulesModal') ||
-          node.closest('#startRulesModal')
-        )
-
-      return false;
     }
 
     // 3. ตรวจจับ <iframe>, Web Component (<tag-name>) หรือ Shadow DOM แปลกปลอมที่แทรกนอกพื้นที่ข้อสอบ
