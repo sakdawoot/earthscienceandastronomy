@@ -3722,18 +3722,18 @@
             : 'หน้าต่างข้อสอบสูญเสียการโฟกัส (อาจมีโปรแกรมอื่นซ้อนทับ)'
         );
       }
-    }
-    node.closest &&
-      (
-        node.closest('#studentExamView') ||
-        node.closest('#studentPortalView') ||
-        node.closest('#fullscreenCurtain') ||
-        node.closest('#cheatWarningModal') ||
-        node.closest('#confirmSubmitModal') ||
-        node.closest('#examRulesModal') ||
-        node.closest('#startRulesModal')
-      )
-    {
+
+      node.closest &&
+        (
+          node.closest('#studentExamView') ||
+          node.closest('#studentPortalView') ||
+          node.closest('#fullscreenCurtain') ||
+          node.closest('#cheatWarningModal') ||
+          node.closest('#confirmSubmitModal') ||
+          node.closest('#examRulesModal') ||
+          node.closest('#startRulesModal')
+        )
+
       return false;
     }
 
