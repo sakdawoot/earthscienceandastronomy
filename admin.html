@@ -2563,6 +2563,22 @@
       sb.auth.onAuthStateChange((_event, session) => toggleAuthUI(session));
     });
 
+    let LAST_AUTH_USER_ID = '';
+
+    function safeRemoveSupabaseChannel(ch) {
+      if (!ch) return;
+      const attempt = (triesLeft) => {
+        try {
+          if (ch.state === 'joining' && triesLeft > 0) {
+            setTimeout(() => attempt(triesLeft - 1), 250);
+            return;
+          }
+          sb.removeChannel(ch);
+        } catch (_) { }
+      };
+      attempt(8);
+    }
+
     function toggleAuthUI(session) {
       const loginEl = document.getElementById('adminLoginScreen');
       const appEl = document.getElementById('adminMainApp');
@@ -2570,8 +2586,16 @@
         loginEl.classList.add('hidden');
         appEl.classList.remove('hidden');
         document.getElementById('admUserEmail').textContent = session.user.email;
-        loadData();
+        if (LAST_AUTH_USER_ID !== session.user.id) {
+          LAST_AUTH_USER_ID = session.user.id;
+          loadData();
+          initTeacherSecurityRealtime(session);
+        }
       } else {
+        LAST_AUTH_USER_ID = '';
+        stopTeacherSecurityRealtime();
+        stopStudentOnlineAutoRefresh();
+        stopStudentOnlineRealtime();
         loginEl.classList.remove('hidden');
         appEl.classList.add('hidden');
       }
@@ -2615,14 +2639,19 @@
       setTimeout(() => { if (card.parentNode) card.remove(); }, isCritical ? 25000 : 12000);
     }
 
-    function initTeacherSecurityRealtime(session) {
+    function stopTeacherSecurityRealtime() {
       if (ADMIN_SEC_REALTIME_CHANNEL) {
-        sb.removeChannel(ADMIN_SEC_REALTIME_CHANNEL);
+        const ch = ADMIN_SEC_REALTIME_CHANNEL;
         ADMIN_SEC_REALTIME_CHANNEL = null;
+        safeRemoveSupabaseChannel(ch);
       }
-      if (!session) return;
+    }
 
-      ADMIN_SEC_REALTIME_CHANNEL = sb
+    function initTeacherSecurityRealtime(session) {
+      stopTeacherSecurityRealtime();
+      if (!session || typeof sb.channel !== 'function') return;
+
+      const ch = sb
         .channel('admin-exam-security-events')
         .on(
           'postgres_changes',
@@ -2634,6 +2663,7 @@
           }
         )
         .subscribe();
+      ADMIN_SEC_REALTIME_CHANNEL = ch;
     }
 
     async function adminLogin(e) {
@@ -2649,9 +2679,11 @@
     }
 
     async function adminLogout() {
+      LAST_AUTH_USER_ID = '';
       if (typeof stopDashboardAlertAutoRefresh === 'function') stopDashboardAlertAutoRefresh();
+      stopTeacherSecurityRealtime();
       stopStudentOnlineAutoRefresh();
-      stopStudentOnlineRealtime(true);
+      stopStudentOnlineRealtime();
       await sb.auth.signOut();
     }
 
@@ -5084,7 +5116,6 @@
     let ST_ONLINE_POLL_TIMER = null;
     let ST_ONLINE_REALTIME_CHANNEL = null;
     let ST_ONLINE_REALTIME_STATUS = '';
-    let ST_ONLINE_REALTIME_PENDING_STOP = false;
     let ST_ONLINE_IS_LOADING = false;
     let ST_ONLINE_LAST_ERROR = '';
     const ST_ONLINE_TTL_SEC = 30; // ตรงกับ SESSION_LOCK_TTL_SEC ใน student.html
@@ -5110,85 +5141,14 @@
       }
     }
 
-    function stopStudentOnlineRealtime(force = false) {
-      if (!ST_ONLINE_REALTIME_CHANNEL) {
-        ST_ONLINE_REALTIME_PENDING_STOP = false;
-        ST_ONLINE_REALTIME_STATUS = '';
-        return;
-      }
-
-      // เช็กว่า WebSocket ยังอยู่ในสถานะกำลังเชื่อมต่อ (CONNECTING) หรือไม่
-      const isConnecting = ST_ONLINE_REALTIME_STATUS === 'CONNECTING'
-        || Boolean(sb && sb.realtime && sb.realtime.conn && sb.realtime.conn.readyState === WebSocket.CONNECTING);
-
-      // ถ้ากำลังเชื่อมต่ออยู่ ให้ตั้งธงรอปิดหลังเชื่อมต่อเสร็จ เพื่อไม่ให้เกิด Error ตัดสายกลางทาง
-      if (!force && isConnecting) {
-        ST_ONLINE_REALTIME_PENDING_STOP = true;
-        return;
-      }
-
-      ST_ONLINE_REALTIME_PENDING_STOP = false;
-      const ch = ST_ONLINE_REALTIME_CHANNEL;
-      ST_ONLINE_REALTIME_CHANNEL = null;
-      ST_ONLINE_REALTIME_STATUS = '';
-      try { sb.removeChannel(ch); } catch (_) { }
-    }
-    function startStudentOnlineRealtime() {
-      ST_ONLINE_REALTIME_PENDING_STOP = false;
-      if (ST_ONLINE_REALTIME_CHANNEL || typeof sb.channel !== 'function') return;
-      try {
-        ST_ONLINE_REALTIME_STATUS = 'CONNECTING';
-        ST_ONLINE_REALTIME_CHANNEL = sb
-          .channel('admin-student-online-sessions')
-          .on(
-            'postgres_changes',
-            { event: '*', schema: 'public', table: 'student_active_sessions' },
-            payload => {
-              if (!payload) return;
-              const nowMs = Date.now();
-              if (payload.eventType === 'DELETE') {
-                const oldId = payload.old && payload.old.student_id != null ? String(payload.old.student_id) : '';
-                if (oldId) {
-                  ST_ONLINE_MAP.delete(oldId);
-                  ST_LAST_SEEN_TRACKER.delete(oldId);
-                }
-              } else if (payload.new && payload.new.student_id != null) {
-                const id = String(payload.new.student_id);
-                ST_ONLINE_MAP.set(id, payload.new);
-                stRecordLastSeenTracker(payload.new, false, nowMs);
-                ST_ONLINE_LAST_ERROR = '';
-              }
-              stUpdateOnlineStatsAndStamp();
-              if (isStudentsTabVisible() && ALL_STUDENTS.length) {
-                stRenderTable();
-              }
-            }
-          )
-          .subscribe(status => {
-            ST_ONLINE_REALTIME_STATUS = status || '';
-
-            // หากผู้ใช้สลับออกจากแท็บไปแล้วระหว่างที่กำลังเชื่อมต่อ ให้ปิดอย่างสะอาดหลังเชื่อมเสร็จ
-            if (ST_ONLINE_REALTIME_PENDING_STOP) {
-              stopStudentOnlineRealtime(true);
-              return;
-            }
-
-            if (isStudentsTabVisible()) stUpdateOnlineStatsAndStamp();
-          });
-      } catch (_) {
+    function stopStudentOnlineRealtime() {
+      if (ST_ONLINE_REALTIME_CHANNEL) {
+        const ch = ST_ONLINE_REALTIME_CHANNEL;
         ST_ONLINE_REALTIME_CHANNEL = null;
         ST_ONLINE_REALTIME_STATUS = '';
-        ST_ONLINE_REALTIME_PENDING_STOP = false;
+        safeRemoveSupabaseChannel(ch);
       }
     }
-
-    // ไม่ตัด WebSocket ทิ้งตอนสลับไปแท็บ/หน้าต่างอื่น ให้ซิงก์ข้อมูลล่าสุดเมื่อกลับมาหน้านี้แทน
-    document.addEventListener('visibilitychange', () => {
-      if (!document.hidden && isStudentsTabVisible()) {
-        startStudentOnlineRealtime();
-        stRefreshOnlineStatus(true);
-      }
-    });
 
     function stRecordLastSeenTracker(row, isInitialSnapshot, nowMs = Date.now()) {
       if (!row || row.student_id == null) return;
@@ -5216,6 +5176,55 @@
         });
       }
     }
+
+    function startStudentOnlineRealtime() {
+      if (ST_ONLINE_REALTIME_CHANNEL || typeof sb.channel !== 'function') return;
+      try {
+        const ch = sb
+          .channel('admin-student-online-sessions')
+          .on(
+            'postgres_changes',
+            { event: '*', schema: 'public', table: 'student_active_sessions' },
+            payload => {
+              if (!payload) return;
+              const nowMs = Date.now();
+              if (payload.eventType === 'DELETE') {
+                const oldId = payload.old && payload.old.student_id != null ? String(payload.old.student_id) : '';
+                if (oldId) {
+                  ST_ONLINE_MAP.delete(oldId);
+                  ST_LAST_SEEN_TRACKER.delete(oldId);
+                }
+              } else if (payload.new && payload.new.student_id != null) {
+                const id = String(payload.new.student_id);
+                ST_ONLINE_MAP.set(id, payload.new);
+                stRecordLastSeenTracker(payload.new, false, nowMs);
+                ST_ONLINE_LAST_ERROR = '';
+              }
+              stUpdateOnlineStatsAndStamp();
+              if (isStudentsTabVisible() && ALL_STUDENTS.length) {
+                stRenderTable();
+              }
+            }
+          )
+          .subscribe(status => {
+            if (ST_ONLINE_REALTIME_CHANNEL === ch) {
+              ST_ONLINE_REALTIME_STATUS = status || '';
+              if (isStudentsTabVisible()) stUpdateOnlineStatsAndStamp();
+            }
+          });
+        ST_ONLINE_REALTIME_CHANNEL = ch;
+      } catch (_) {
+        ST_ONLINE_REALTIME_CHANNEL = null;
+        ST_ONLINE_REALTIME_STATUS = '';
+      }
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && isStudentsTabVisible()) {
+        startStudentOnlineRealtime();
+        stRefreshOnlineStatus(true);
+      }
+    });
 
     function stGetServerClockOffsetMs(nowMs = Date.now()) {
       let maxFutureMs = 0;
@@ -5687,102 +5696,17 @@
       await resLoadSession();
     }
 
-    /* ==================== ตัวช่วยกลางสำหรับแท็บผลสอบและวิเคราะห์ข้อสอบ ==================== */
-
-    // ดึงข้อมูลแบบแบ่งหน้า ป้องกันข้อจำกัดเริ่มต้น 1,000 แถวของ Supabase
-    async function fetchAllRows(queryFactory, pageSize = 1000) {
-      let all = [];
-      let from = 0;
-      while (true) {
-        const { data, error } = await queryFactory().range(from, from + pageSize - 1);
-        if (error) throw error;
-        const chunk = data || [];
-        all = all.concat(chunk);
-        if (chunk.length < pageSize) break;
-        from += pageSize;
-      }
-      return all;
-    }
-
-    // ตัดอักขระต้องห้ามออกจากชื่อไฟล์ก่อนส่งออก Excel
-    function sanitizeFilenamePart(text, maxLen = 35) {
-      return String(text || 'export')
-        .replace(/[\\/:*?"<>|]/g, '_')
-        .replace(/\s+/g, ' ')
-        .trim()
-        .slice(0, maxLen) || 'export';
-    }
-
-    // บันทึกหมุดเวลาล้างสิทธิ์ลง exam_security_events โดยส่ง JWT ของครูที่ล็อกอิน (ถ้ามี)
-    async function writeResetMarkers(sessionId, studentIds, reasonLabel, deviceLabel = 'Admin Console') {
-      if (typeof SUPABASE_CONFIG === 'undefined' || !SUPABASE_CONFIG.URL || !SUPABASE_CONFIG.ANON_KEY) {
-        return { okCount: 0, failCount: studentIds.length, usedTeacherJwt: false };
-      }
-
-      const baseUrl = SUPABASE_CONFIG.URL.replace(/\/$/, '');
-      const anonKey = SUPABASE_CONFIG.ANON_KEY;
-      let authToken = anonKey;
-      let usedTeacherJwt = false;
-
-      // ใช้ JWT จริงของครูที่ล็อกอินผ่าน Supabase Auth หากมี
-      try {
-        const { data } = await sb.auth.getSession();
-        if (data && data.session && data.session.access_token) {
-          authToken = data.session.access_token;
-          usedTeacherJwt = true;
-        }
-      } catch (_) { }
-
-      const resetIso = new Date().toISOString();
-      const results = await Promise.allSettled(
-        studentIds.map(async (stid) => {
-          const res = await fetch(`${baseUrl}/functions/v1/log-exam-event`, {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              'apikey': anonKey,
-              'Authorization': `Bearer ${authToken}`
-            },
-            body: JSON.stringify({
-              session_id: sessionId,
-              student_id: stid,
-              event_code: 'ATTEMPT_RESET_BY_TEACHER',
-              event_time: resetIso,
-              device_info: deviceLabel,
-              visibility_state: 'visible',
-              evidence: { reason_label: reasonLabel }
-            })
-          });
-          if (!res.ok) throw new Error(`HTTP ${res.status}`);
-          return true;
-        })
-      );
-
-      const okCount = results.filter(r => r.status === 'fulfilled').length;
-      return { okCount, failCount: studentIds.length - okCount, usedTeacherJwt };
-    }
-
-    /* ==================== 7. แท็บตรวจสอบผลสอบ & ทุจริต ==================== */
-
     async function fetchSessionResultData(sessionId) {
-      const [seRes, studentsData, subs] = await Promise.all([
+      const [seRes, stRes, suRes, secRes] = await Promise.all([
         sb.from('exam_sessions').select('*').eq('session_id', sessionId).single(),
-        fetchAllRows(() => sb.from('students').select('*').order('student_id', { ascending: true })),
-        fetchAllRows(() => sb.from('submissions').select('*').eq('session_id', sessionId))
+        sb.from('students').select('*'),
+        sb.from('submissions').select('*').eq('session_id', sessionId),
+        sb.from('exam_security_events').select('*').eq('session_id', sessionId)
       ]);
       if (seRes.error) throw seRes.error;
       const se = seRes.data;
-
-      // แยกดึงตาราง security events เพื่อไม่ให้พังทั้งหน้า แต่เก็บสถานะแจ้งเตือนครูแทนการซ่อนเงียบ
-      let secEvents = [];
-      let securityLoadError = null;
-      try {
-        secEvents = await fetchAllRows(() =>
-          sb.from('exam_security_events').select('*').eq('session_id', sessionId)
-        );
-      } catch (err) {
-        securityLoadError = err.message || 'ไม่สามารถโหลดประวัติความปลอดภัยได้';
-      }
+      const subs = suRes.data || [];
+      const secEvents = (!secRes.error && Array.isArray(secRes.data)) ? secRes.data : [];
 
       const TXT = {
         Submitted: 'ส่งแล้ว',
@@ -5795,27 +5719,20 @@
         NotStarted: 'ยังไม่เข้าสอบ'
       };
 
-      const eligible = (studentsData || []).filter(st => {
+      const eligible = (stRes.data || []).filter(st => {
         if (se.grade_level && normGradeJS(se.grade_level) !== normGradeJS(st.grade_level)) return false;
         const rooms = String(se.target_rooms || 'ALL').split(',').map(normRoomJS).filter(Boolean);
         return !rooms.length || rooms.includes('ALL') || rooms.includes(normRoomJS(st.room));
       });
 
-      const numQ = (se.question_ids || []).length;
-
       const rows = eligible.map(st => {
         const mine = subs.filter(s => String(s.student_id) === String(st.student_id));
-        const cheatedRow = mine.find(s => String(s.status || '').toLowerCase().includes('cheat'));
-        const done = mine
-          .filter(s => String(s.status || '').startsWith('Submitted') || String(s.status || '').toLowerCase().includes('cheat'))
+        const done = mine.filter(s => String(s.status).startsWith('Submitted') || String(s.status).toLowerCase().includes('cheat'))
           .sort((a, b) => Number(b.score) - Number(a.score));
 
-        // ให้สถานะปรับทุจริต (Cheated) มีความสำคัญสูงสุด ไม่ถูกคะแนนเดิมกลบ
-        const primaryDone = cheatedRow || done[0] || null;
-        const best = primaryDone || mine[0] || null;
-        const status = cheatedRow
-          ? 'Cheated'
-          : (done[0] ? done[0].status : (mine.some(s => s.status === 'InProgress') ? 'InProgress' : 'NotStarted'));
+        // ประกาศตัวแปร best ก่อนนำไปใช้คำนวณเวลาเริ่มต้นของรอบสอบปัจจุบัน
+        const best = done[0] || mine[0];
+        const status = done[0] ? done[0].status : (mine.some(s => s.status === 'InProgress') ? 'InProgress' : 'NotStarted');
 
         // กรองประวัติพฤติกรรมผิดกฎเฉพาะหลังเวลาล้างสิทธิ์ล่าสุดหรือเวลาเริ่มสอบรอบปัจจุบัน
         const allMySecEvents = secEvents.filter(ev => String(ev.student_id) === String(st.student_id));
@@ -5838,7 +5755,7 @@
 
         let subViolations = 0;
         let mergedLogs = [];
-        let isCheated = Boolean(cheatedRow);
+        let isCheated = false;
         mine.forEach(m => {
           const v = parseViolationInfo(m);
           subViolations += v.count;
@@ -5846,24 +5763,22 @@
           if (v.logs.length) mergedLogs = mergedLogs.concat(v.logs);
         });
 
-        const secLogs = mySecEvents.map(ev => ({
-          code: ev.event_code,
-          reason: (ev.evidence && ev.evidence.reason_label) || formatViolationCodeLabel(ev.event_code),
-          question_no: ev.evidence ? ev.evidence.question_no : null,
-          device: ev.device_info || (ev.evidence && ev.evidence.device) || '',
-          at: ev.server_received_at || ev.event_time
-        }));
-
-        // เลือกชุด Log ที่ละเอียด/มีจำนวนรายการมากกว่า เพื่อให้ตัวเลขกับหน้าต่าง "ดู Log" สอดคล้องกัน
-        if (secLogs.length && secLogs.length >= mergedLogs.length) {
-          mergedLogs = secLogs;
+        if (!mergedLogs.length && mySecEvents.length) {
+          mergedLogs = mySecEvents.map(ev => ({
+            code: ev.event_code,
+            reason: (ev.evidence && ev.evidence.reason_label) || formatViolationCodeLabel(ev.event_code),
+            question_no: ev.evidence ? ev.evidence.question_no : null,
+            device: ev.device_info || (ev.evidence && ev.evidence.device) || '',
+            at: ev.server_received_at || ev.event_time
+          }));
         }
 
         const totalViolations = Math.max(subViolations, mySecEvents.length);
-        const stStr = String(primaryDone ? primaryDone.status : '');
+        const stStr = String(done[0] ? done[0].status : '');
         const isAutoSubmitted = /auto|force|limit|flagged/i.test(stStr) || totalViolations >= 5;
         const durationSec = best && best.duration_sec ? Number(best.duration_sec) : 0;
-        const suspiciousFast = Boolean(best && primaryDone && !isCheated && numQ >= 5 && durationSec > 0 && durationSec < numQ * 3);
+        const numQ = (se.question_ids || []).length;
+        const suspiciousFast = best && done[0] && numQ >= 5 && durationSec > 0 && durationSec < numQ * 3;
 
         return {
           studentId: st.student_id,
@@ -5873,13 +5788,11 @@
           classNo: st.class_no,
           status,
           statusText: TXT[status] || status,
-          score: primaryDone ? Number(primaryDone.score) : '',
-          max: primaryDone ? Number(primaryDone.max_score || numQ) : numQ,
-          percent: primaryDone ? Number(primaryDone.percent) : '',
+          score: done[0] ? Number(done[0].score) : '',
+          max: done[0] ? Number(done[0].max_score) : numQ,
+          percent: done[0] ? Number(done[0].percent) : '',
           duration: durationSec,
-          submittedAt: primaryDone && primaryDone.submitted_at
-            ? new Date(primaryDone.submitted_at).toLocaleString('th-TH', { dateStyle: 'short', timeStyle: 'short' })
-            : '',
+          submittedAt: done[0] && done[0].submitted_at ? new Date(done[0].submitted_at).toLocaleString('th-TH', { dateStyle: 'short', timeStyle: 'short' }) : '',
           hasRecord: mine.length > 0,
           violationCount: totalViolations,
           violationLogs: mergedLogs,
@@ -5893,15 +5806,13 @@
       );
 
       const sc = rows.filter(r => r.score !== '').map(r => r.score);
-      const n = sc.length;
-      const mean = n ? sc.reduce((a, b) => a + b, 0) / n : 0;
+      const n = sc.length, mean = n ? sc.reduce((a, b) => a + b, 0) / n : 0;
       const sd = n > 1 ? Math.sqrt(sc.reduce((a, b) => a + (b - mean) ** 2, 0) / (n - 1)) : 0;
       const violationUsers = rows.filter(r => r.violationCount > 0 || r.isCheated || r.isAutoSubmitted).length;
 
       return {
-        session: { id: sessionId, title: se.title, numQ },
+        session: { id: sessionId, title: se.title, numQ: (se.question_ids || []).length },
         rows,
-        securityLoadError,
         stats: {
           n,
           totalEligible: rows.length,
@@ -5914,39 +5825,9 @@
       };
     }
 
-    function resClearView(emptyMessage = 'กรุณาเลือกรอบการสอบ') {
-      RES_CURRENT_DATA = null;
-      document.getElementById('resKpiSubmitted').textContent = '-';
-      document.getElementById('resKpiMean').textContent = '-';
-      document.getElementById('resKpiMinMax').textContent = '-';
-      document.getElementById('resKpiViolations').textContent = '-';
-      document.getElementById('resRoomFilter').innerHTML = '<option value="">ทุกห้อง</option>';
-
-      ['pillCountAll', 'pillCountViolation', 'pillCountAuto5', 'pillCountInProgress', 'pillCountNormal']
-        .forEach(id => {
-          const el = document.getElementById(id);
-          if (el) el.textContent = '0';
-        });
-
-      const btnResetRoom = document.getElementById('btnResResetRoom');
-      if (btnResetRoom) {
-        btnResetRoom.disabled = true;
-        btnResetRoom.innerHTML = '<i class="bi bi-arrow-counterclockwise"></i> ล้างสิทธิ์ทั้งห้อง (เลือกห้องก่อน)';
-        btnResetRoom.title = 'กรุณาเลือกรอบการสอบและห้องเรียนก่อน';
-      }
-
-      const tbody = document.getElementById('resTableBody');
-      if (tbody) {
-        tbody.innerHTML = `<tr><td colspan="10" class="text-center text-muted py-4">${oeEsc(emptyMessage)}</td></tr>`;
-      }
-    }
-
     async function resLoadSession() {
       const sid = document.getElementById('resSessionSelect').value;
-      if (!sid) {
-        resClearView();
-        return false;
-      }
+      if (!sid) return;
       try {
         RES_CURRENT_DATA = await fetchSessionResultData(sid);
         const s = RES_CURRENT_DATA.stats;
@@ -5962,15 +5843,8 @@
         rSel.innerHTML = '<option value="">ทุกห้อง</option>' + rooms.map(r => `<option ${r === curR ? 'selected' : ''}>${oeEsc(r)}</option>`).join('');
 
         resRenderTable();
-
-        if (RES_CURRENT_DATA.securityLoadError) {
-          console.warn('Security events load warning:', RES_CURRENT_DATA.securityLoadError);
-          alert('คำเตือน: โหลดผลคะแนนสำเร็จ แต่ไม่สามารถโหลดตารางประวัติทุจริตได้ทั้งหมด (' + RES_CURRENT_DATA.securityLoadError + ')');
-        }
-        return true;
       } catch (err) {
-        alert('โหลดผลสอบไม่สำเร็จ: ' + (err.message || err));
-        return false;
+        alert('โหลดผลสอบไม่สำเร็จ: ' + err.message);
       }
     }
 
@@ -5981,7 +5855,6 @@
 
       // กรองตามห้องเรียนก่อน เพื่อคำนวณตัวเลขบน One-Click Filter Pills ให้ตรงกับห้องที่เลือก
       const roomRows = RES_CURRENT_DATA.rows.filter(r => !roomF || String(r.room) === String(roomF));
-
       // อัปเดตสถานะปุ่ม "ล้างสิทธิ์ทั้งห้อง" ตามห้องเรียนที่เลือก
       const btnResetRoom = document.getElementById('btnResResetRoom');
       if (btnResetRoom) {
@@ -6010,21 +5883,6 @@
       const rows = roomRows.filter(r => resMatchBehaviorFilter(r, RES_BEHAVIOR_FILTER));
 
       const tbody = document.getElementById('resTableBody');
-      // ผูก Event Delegation ครั้งเดียว ปลอดภัยจากอักขระพิเศษใน studentId
-      if (tbody && !tbody.dataset.boundActions) {
-        tbody.dataset.boundActions = '1';
-        tbody.addEventListener('click', (e) => {
-          const btn = e.target.closest('button[data-action]');
-          if (!btn) return;
-          const action = btn.dataset.action;
-          const targetSid = btn.dataset.sid || '';
-          const targetStid = btn.dataset.stid || '';
-          if (action === 'logs') resViewLogs(targetStid);
-          else if (action === 'cheat') resMarkCheated(targetSid, targetStid);
-          else if (action === 'reset') resResetAttempt(targetSid, targetStid);
-        });
-      }
-
       if (!rows.length) {
         tbody.innerHTML = '<tr><td colspan="10" class="text-center text-muted py-4">ไม่พบรายชื่อผู้เข้าสอบในหมวดตัวกรองนี้</td></tr>';
         return;
@@ -6049,8 +5907,7 @@
         if (r.isCheated) {
           integrityBadge = `<span class="badge bg-danger"><i class="bi bi-x-octagon-fill me-1"></i>ปรับทุจริต 0 คะแนน (${r.violationCount} ครั้ง)</span>`;
         } else if (isSevere) {
-          const countLabel = r.violationCount > 0 ? ` (${r.violationCount} ครั้ง)` : '';
-          integrityBadge = `<span class="badge bg-danger"><i class="bi bi-slash-circle-fill me-1"></i>บังคับส่งอัตโนมัติ${countLabel}</span>`;
+          integrityBadge = `<span class="badge bg-danger"><i class="bi bi-slash-circle-fill me-1"></i>บังคับส่งอัตโนมัติ (${Math.max(5, r.violationCount)} ครั้ง)</span>`;
         } else if (isWarn) {
           integrityBadge = `<span class="badge bg-warning text-dark"><i class="bi bi-exclamation-triangle-fill me-1"></i>ผิดกฎ ${r.violationCount} ครั้ง</span>`;
         } else if (r.status === 'InProgress') {
@@ -6059,11 +5916,7 @@
           integrityBadge = `<span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25"><i class="bi bi-check-circle-fill me-1"></i>ปกติ (0 ครั้ง)</span>`;
         }
 
-        const fastBadge = r.suspiciousFast
-          ? '<div class="mt-1"><span class="badge bg-info text-dark" title="ใช้เวลาทำข้อสอบเฉลี่ยน้อยกว่า 3 วินาทีต่อข้อ"><i class="bi bi-lightning-fill me-1"></i>ทำเร็วผิดปกติ</span></div>'
-          : '';
-
-        const rowClass = isSevere ? 'table-danger' : (isWarn ? 'table-warning' : '');
+        const rowClass = isSevere ? 'table-danger bg-opacity-10' : (isWarn ? 'table-warning bg-opacity-10' : '');
         const reportUrl = `student-score-report.html?sessionId=${encodeURIComponent(sid)}&studentId=${encodeURIComponent(r.studentId)}`;
 
         return `<tr class="${rowClass}">
@@ -6079,15 +5932,15 @@
         <td class="text-center">${r.percent === '' ? '-' : `${r.percent}%`}</td>
         <td class="text-center small">${r.duration ? `${(r.duration / 60).toFixed(1)} นาที` : '-'}</td>
         <td>
-          <span class="badge bg-${color[r.status] || 'secondary'}">${oeEsc(r.statusText)}</span>
+          <span class="badge bg-${color[r.status] || 'secondary'}">${r.statusText}</span>
           ${r.submittedAt ? `<div class="text-muted" style="font-size:11px;">${oeEsc(r.submittedAt)}</div>` : ''}
         </td>
-        <td>${integrityBadge}${fastBadge}</td>
+        <td>${integrityBadge}</td>
         <td class="text-end text-nowrap">
           ${r.hasRecord ? `<a href="${oeEsc(reportUrl)}" class="btn btn-sm btn-outline-primary py-0 me-1" title="ดูรายงานคะแนนและประวัติทุจริตรายบุคคล"><i class="bi bi-file-earmark-person me-1"></i>รายงานผล</a>` : ''}
-          ${(r.violationLogs.length || r.violationCount > 0) ? `<button type="button" class="btn btn-sm btn-outline-dark py-0 me-1" data-action="logs" data-stid="${oeEsc(r.studentId)}">ดู Log</button>` : ''}
-          ${r.hasRecord && !r.isCheated ? `<button type="button" class="btn btn-sm btn-outline-warning text-dark py-0 me-1" data-action="cheat" data-sid="${oeEsc(sid)}" data-stid="${oeEsc(r.studentId)}" title="ปรับคะแนนเป็น 0 กรณีทุจริต">ปรับ 0</button>` : ''}
-          ${r.hasRecord ? `<button type="button" class="btn btn-sm btn-outline-danger py-0" data-action="reset" data-sid="${oeEsc(sid)}" data-stid="${oeEsc(r.studentId)}">ล้างสิทธิ์</button>` : ''}
+          ${(r.violationLogs.length || r.violationCount > 0) ? `<button class="btn btn-sm btn-outline-dark py-0 me-1" onclick="resViewLogs('${oeEsc(r.studentId)}')">ดู Log</button>` : ''}
+          ${r.hasRecord && !r.isCheated ? `<button class="btn btn-sm btn-outline-warning text-dark py-0 me-1" onclick="resMarkCheated('${oeEsc(sid)}','${oeEsc(r.studentId)}')" title="ปรับคะแนนเป็น 0 กรณีทุจริต">ปรับ 0</button>` : ''}
+          ${r.hasRecord ? `<button class="btn btn-sm btn-outline-danger py-0" onclick="resResetAttempt('${oeEsc(sid)}','${oeEsc(r.studentId)}')">ล้างสิทธิ์</button>` : ''}
         </td>
       </tr>`;
       }).join('');
@@ -6124,24 +5977,34 @@
     async function resResetAttempt(sid, stid) {
       if (!confirm('ล้างประวัติการสอบของรหัส ' + stid + ' เพื่อให้นักเรียนสอบใหม่ใช่หรือไม่?')) return;
       const { error } = await sb.from('submissions').delete().eq('session_id', sid).eq('student_id', stid);
-      if (error) return alert('ล้างสิทธิ์ไม่สำเร็จ: ' + error.message);
+      if (error) return alert(error.message);
 
-      // บันทึกหมุดเวลาการล้างสิทธิ์ลง exam_security_events และตรวจสอบผลลัพธ์
-      const markerRes = await writeResetMarkers(
-        sid,
-        [stid],
-        'ครูผู้สอนกดล้างสิทธิ์เพื่อให้นักเรียนสอบใหม่',
-        'Admin Console'
-      );
+      // บันทึกหมุดเวลาการล้างสิทธิ์ลงใน exam_security_events (โดยไม่ลบหลักฐานประวัติเดิม)
+      try {
+        const baseUrl = SUPABASE_CONFIG.URL.replace(/\/$/, '');
+        const anonKey = SUPABASE_CONFIG.ANON_KEY;
+        await fetch(`${baseUrl}/functions/v1/log-exam-event`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'apikey': anonKey,
+            'Authorization': `Bearer ${anonKey}`
+          },
+          body: JSON.stringify({
+            session_id: sid,
+            student_id: stid,
+            event_code: 'ATTEMPT_RESET_BY_TEACHER',
+            event_time: new Date().toISOString(),
+            device_info: 'Admin Console',
+            visibility_state: 'visible',
+            evidence: { reason_label: 'ครูผู้สอนกดล้างสิทธิ์เพื่อให้นักเรียนสอบใหม่' }
+          })
+        });
+      } catch (_) { }
 
       await resLoadSession();
       await loadDashboardAlerts();
-
-      if (markerRes.failCount > 0) {
-        alert('ลบประวัติการส่งข้อสอบแล้ว แต่บันทึกหมุดล้างสิทธิ์ในระบบความปลอดภัยไม่สำเร็จ (ประวัติผิดกฎรอบเดิมอาจยังแสดงอยู่)');
-      }
     }
-
     async function resResetRoom() {
       if (!RES_CURRENT_DATA) return alert('กรุณาเลือกรอบการสอบก่อน');
       const roomF = document.getElementById('resRoomFilter').value;
@@ -6166,7 +6029,6 @@
 
       const btn = document.getElementById('btnResResetRoom');
       const prevHtml = btn ? btn.innerHTML : '';
-      let reloaded = false;
       if (btn) {
         btn.disabled = true;
         btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>กำลังล้างสิทธิ์...';
@@ -6182,67 +6044,65 @@
 
         if (error) throw error;
 
-        // บันทึกหมุดเวลาการล้างสิทธิ์รายบุคคลลง exam_security_events
-        const markerRes = await writeResetMarkers(
-          sid,
-          targetIds,
-          `ครูผู้สอนกดล้างสิทธิ์ทั้งห้อง (${roomF})`,
-          'Admin Console (Bulk Room Reset)'
-        );
+        // บันทึกหมุดเวลาการล้างสิทธิ์รายบุคคลลง exam_security_events เพื่อไม่ให้นับประวัติผิดกฎเดิม
+        if (typeof SUPABASE_CONFIG !== 'undefined' && SUPABASE_CONFIG.URL && SUPABASE_CONFIG.ANON_KEY) {
+          const baseUrl = SUPABASE_CONFIG.URL.replace(/\/$/, '');
+          const anonKey = SUPABASE_CONFIG.ANON_KEY;
+          const resetIso = new Date().toISOString();
 
-        reloaded = await resLoadSession();
-        await loadDashboardAlerts();
-
-        if (markerRes.failCount > 0) {
-          alert(`ล้างสิทธิ์นักเรียนห้อง ${roomF} จำนวน ${targets.length} คนแล้ว แต่บันทึกหมุดประวัติความปลอดภัยไม่สำเร็จ ${markerRes.failCount} คน`);
-        } else {
-          alert(`ล้างสิทธิ์นักเรียนห้อง ${roomF} จำนวน ${targets.length} คน เรียบร้อยแล้ว`);
+          await Promise.allSettled(
+            targetIds.map(stid =>
+              fetch(`${baseUrl}/functions/v1/log-exam-event`, {
+                method: 'POST',
+                headers: {
+                  'Content-Type': 'application/json',
+                  'apikey': anonKey,
+                  'Authorization': `Bearer ${anonKey}`
+                },
+                body: JSON.stringify({
+                  session_id: sid,
+                  student_id: stid,
+                  event_code: 'ATTEMPT_RESET_BY_TEACHER',
+                  event_time: resetIso,
+                  device_info: 'Admin Console (Bulk Room Reset)',
+                  visibility_state: 'visible',
+                  evidence: { reason_label: `ครูผู้สอนกดล้างสิทธิ์ทั้งห้อง (${roomF})` }
+                })
+              })
+            )
+          );
         }
+
+        await resLoadSession();
+        await loadDashboardAlerts();
+        alert(`ล้างสิทธิ์นักเรียนห้อง ${roomF} จำนวน ${targets.length} คน เรียบร้อยแล้ว`);
       } catch (err) {
         alert('เกิดข้อผิดพลาดในการล้างสิทธิ์ทั้งห้อง: ' + (err.message || err));
-      } finally {
-        // คืนค่าปุ่มเสมอหาก resLoadSession ไม่ได้อัปเดตตารางสำเร็จ ป้องกันปุ่มค้าง
-        if (btn && !reloaded) {
+        if (btn) {
           btn.disabled = false;
           btn.innerHTML = prevHtml;
         }
       }
     }
-
     function resExportExcel() {
       if (!RES_CURRENT_DATA) return alert('กรุณาเลือกรอบการสอบก่อน');
       const d = RES_CURRENT_DATA;
       const data = [
-        ['ระดับชั้น', 'ห้อง', 'เลขที่', 'รหัสนักเรียน', 'ชื่อ-สกุล', 'คะแนน', 'คะแนนเต็ม', 'ร้อยละ', 'เวลาที่ใช้ (นาที)', 'เวลาที่ส่ง', 'สถานะ', 'จำนวนครั้งผิดกฎ', 'หมายเหตุความเร็ว'],
+        ['ระดับชั้น', 'ห้อง', 'เลขที่', 'รหัสนักเรียน', 'ชื่อ-สกุล', 'คะแนน', 'คะแนนเต็ม', 'ร้อยละ', 'เวลาที่ใช้ (นาที)', 'เวลาที่ส่ง', 'สถานะ', 'จำนวนครั้งผิดกฎ'],
         ...d.rows.map(r => [
           r.grade, r.room, r.classNo, r.studentId, r.name, r.score, r.max || d.session.numQ,
-          r.percent, r.duration ? Math.round(r.duration / 6) / 10 : '', r.submittedAt, r.statusText,
-          r.violationCount, r.suspiciousFast ? 'ทำเร็วผิดปกติ' : ''
+          r.percent, r.duration ? Math.round(r.duration / 6) / 10 : '', r.submittedAt, r.statusText, r.violationCount
         ])
       ];
       const ws = XLSX.utils.aoa_to_sheet(data);
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, 'ผลคะแนนและทุจริต');
-      XLSX.writeFile(wb, `ผลสอบ_${sanitizeFilenamePart(d.session.title || d.session.id)}.xlsx`);
+      XLSX.writeFile(wb, `ผลสอบ_${d.session.title.slice(0, 35)}.xlsx`);
     }
 
     /* ==================== 8. แท็บวิเคราะห์ข้อสอบ (p, r) ==================== */
     let ANA_PRESELECT_SESSION = '';
     let ANA_CURRENT_RESULT = null;
-
-    function anaClearView(emptyMessage = 'กรุณาเลือกรอบการสอบ') {
-      ANA_CURRENT_RESULT = null;
-      const sumArea = document.getElementById('anaSummaryArea');
-      const tbody = document.getElementById('anaTableBody');
-      if (sumArea) sumArea.innerHTML = '';
-      if (tbody) {
-        tbody.innerHTML = `<tr><td colspan="7" class="text-center text-muted py-4">${oeEsc(emptyMessage)}</td></tr>`;
-      }
-      const btnExport = document.getElementById('anaBtnExport');
-      const btnSave = document.getElementById('anaBtnSaveBack');
-      if (btnExport) btnExport.disabled = true;
-      if (btnSave) btnSave.disabled = true;
-    }
 
     async function anaInitTab() {
       const sel = document.getElementById('anaSessionSelect');
@@ -6255,7 +6115,6 @@
       const sessions = data || [];
       if (!sessions.length) {
         sel.innerHTML = '<option value="">-- ยังไม่มีรอบการสอบ --</option>';
-        anaClearView('ยังไม่มีรอบการสอบสำหรับวิเคราะห์');
         return;
       }
 
@@ -6281,37 +6140,27 @@
     }
 
     async function computeClientSideItemAnalysis(sessionId) {
-      const [seRes, rawSubs] = await Promise.all([
+      const [seRes, suRes] = await Promise.all([
         sb.from('exam_sessions').select('*').eq('session_id', sessionId).single(),
-        fetchAllRows(() => sb.from('submissions').select('*').eq('session_id', sessionId))
+        sb.from('submissions').select('*').eq('session_id', sessionId)
       ]);
       if (seRes.error) throw seRes.error;
       const se = seRes.data;
       const qIds = se.question_ids || [];
 
-      // เรียงตามเวลาส่ง/เริ่มสอบจากเก่าไปใหม่ เพื่อให้ได้ "คะแนนสอบครั้งแรก" จริง
-      const sortedSubs = [...(rawSubs || [])].sort((a, b) =>
-        new Date(a.submitted_at || a.started_at || 0).getTime() -
-        new Date(b.submitted_at || b.started_at || 0).getTime()
-      );
-
       const firstSubsMap = new Map();
-      sortedSubs.forEach(s => {
-        const st = String(s.status || '');
-        // ใช้เฉพาะการส่งปกติ ไม่นำแถวที่ถูกปรับทุจริต (0 คะแนน) มาทำให้ค่าสถิติเพี้ยน
-        if (!st.startsWith('Submitted') || st.toLowerCase().includes('cheat')) return;
+      (suRes.data || []).forEach(s => {
+        if (!String(s.status).startsWith('Submitted') && !String(s.status).toLowerCase().includes('cheat')) return;
         if (!firstSubsMap.has(s.student_id)) firstSubsMap.set(s.student_id, s);
       });
 
       const subs = Array.from(firstSubsMap.values()).sort((a, b) => Number(b.score) - Number(a.score));
       const n = subs.length;
-      const groupSize = n > 0 ? Math.max(1, Math.round(n * 0.27)) : 0;
+      const groupSize = Math.max(1, Math.round(n * 0.27));
       const upper = subs.slice(0, groupSize);
       const lower = subs.slice(Math.max(0, n - groupSize));
 
       const qMap = new Map(QUESTIONS.map(q => [q.id, q]));
-      let missingQuestionCount = 0;
-
       const isCorrectAns = (sub, qid, qObj) => {
         const ansObj = sub.answers || sub.student_answers || sub.responses || {};
         const given = ansObj[qid];
@@ -6343,9 +6192,8 @@
 
       const items = qIds.map((qid, idx) => {
         const qObj = qMap.get(qid);
-        if (!qObj) missingQuestionCount += 1;
-        if (n === 0 || !qObj) {
-          return { no: idx + 1, qid, p: 0, pText: qObj ? '-' : 'ไม่พบโจทย์ในคลัง', r: 0, rText: qObj ? '-' : 'ไม่พบโจทย์ในคลัง', missing: !qObj };
+        if (n === 0) {
+          return { no: idx + 1, qid, p: 0, pText: '-', r: 0, rText: '-' };
         }
         const totalRight = subs.filter(s => isCorrectAns(s, qid, qObj)).length;
         const upperRight = upper.filter(s => isCorrectAns(s, qid, qObj)).length;
@@ -6359,20 +6207,16 @@
           p,
           pText: interpretP(p),
           r,
-          rText: interpretR(r),
-          missing: false
+          rText: interpretR(r)
         };
       });
 
-      return { n, group: groupSize, items, missingQuestionCount };
+      return { n, group: groupSize, items };
     }
 
     async function anaRunAnalysis() {
       const sid = document.getElementById('anaSessionSelect').value;
-      if (!sid) {
-        anaClearView();
-        return;
-      }
+      if (!sid) return;
 
       const tbody = document.getElementById('anaTableBody');
       const sumArea = document.getElementById('anaSummaryArea');
@@ -6391,16 +6235,14 @@
         document.getElementById('anaBtnExport').disabled = !d.items || !d.items.length;
         document.getElementById('anaBtnSaveBack').disabled = !d.items || !d.items.length || d.n === 0;
 
-        const validItems = (d.items || []).filter(i => !i.missing);
-        const goodCount = d.n > 0 ? validItems.filter(i => i.p >= 0.20 && i.p <= 0.80 && i.r >= 0.20).length : 0;
-        const reviseCount = d.n > 0 ? validItems.length - goodCount : 0;
+        const goodCount = (d.items || []).filter(i => i.p >= 0.20 && i.p <= 0.80 && i.r >= 0.20).length;
+        const reviseCount = (d.items || []).length - goodCount;
 
         sumArea.innerHTML = `
         <div class="alert alert-light border rounded-3 mb-0 d-flex flex-wrap justify-content-between align-items-center gap-2">
           <div>
             วิเคราะห์จากผู้เข้าสอบ <b>${d.n}</b> คน (ใช้คะแนนสอบครั้งแรก) · กลุ่มสูง/ต่ำกลุ่มละ <b>${d.group}</b> คน (27%)
-            ${d.n > 0 && d.n < 20 ? '<div class="text-danger small mt-1"><i class="bi bi-exclamation-circle me-1"></i>หมายเหตุ: จำนวนผู้เข้าสอบน้อยกว่า 20 คน ค่า p และ r อาจมีความคลาดเคลื่อนทางสถิติ</div>' : ''}
-            ${d.missingQuestionCount ? `<div class="text-warning-emphasis small mt-1"><i class="bi bi-exclamation-triangle me-1"></i>พบข้อสอบ ${d.missingQuestionCount} ข้อที่ถูกลบหรืออยู่ในถังขยะ จึงไม่สามารถคำนวณค่า p, r ได้</div>` : ''}
+            ${d.n < 20 ? '<div class="text-danger small mt-1"><i class="bi bi-exclamation-circle me-1"></i>หมายเหตุ: จำนวนผู้เข้าสอบน้อยกว่า 20 คน ค่า p และ r อาจมีความคลาดเคลื่อนทางสถิติ</div>' : ''}
           </div>
           <div class="d-flex gap-2">
             <span class="badge bg-success fs-6 fw-normal">ข้อสอบผ่านเกณฑ์มาตรฐาน: <b>${goodCount}</b> ข้อ</span>
@@ -6416,39 +6258,32 @@
         const qMap = new Map(QUESTIONS.map(q => [q.id, q]));
         tbody.innerHTML = d.items.map(i => {
           const q = qMap.get(i.qid) || {};
-          const hasData = d.n > 0 && !i.missing;
-          const isWarn = hasData && (i.r < 0.20 || i.p < 0.20 || i.p > 0.80);
+          const isWarn = d.n > 0 && (i.r < 0.20 || i.p < 0.20 || i.p > 0.80);
           const pPct = Math.max(0, Math.min(100, Math.round((Number(i.p) || 0) * 100)));
-          return `<tr class="${i.missing ? 'table-secondary' : (isWarn ? 'table-warning' : '')}">
+          return `<tr class="${isWarn ? 'table-warning' : ''}">
           <td class="text-center fw-bold">${i.no}</td>
           <td><span class="badge bg-dark">${oeEsc(i.qid)}</span></td>
           <td>
             <div class="small text-primary fw-semibold">${oeEsc(q.code || '-')} · ${oeEsc(q.bloom || '')}</div>
-            <div class="small text-muted text-truncate" style="max-width:340px;">${oeEsc((q.qText || (i.missing ? '[ไม่พบข้อมูลข้อสอบในคลัง]' : '')).replace(/\$/g, ''))}</div>
+            <div class="small text-muted text-truncate" style="max-width:340px;">${oeEsc((q.qText || '').replace(/\$/g, ''))}</div>
           </td>
           <td class="text-center">
-            <div class="fw-bold">${hasData ? i.p : '-'}</div>
-            ${hasData ? `<div class="progress mt-1" style="height:4px;"><div class="progress-bar bg-primary" style="width:${pPct}%"></div></div>` : ''}
+            <div class="fw-bold">${d.n > 0 ? i.p : '-'}</div>
+            ${d.n > 0 ? `<div class="progress mt-1" style="height:4px;"><div class="progress-bar bg-primary" style="width:${pPct}%"></div></div>` : ''}
           </td>
-          <td class="small">${hasData || i.missing ? oeEsc(i.pText) : '-'}</td>
-          <td class="text-center fw-bold ${hasData ? (i.r < 0.2 ? 'text-danger' : 'text-success') : 'text-muted'}">${hasData ? i.r : '-'}</td>
-          <td class="small">${hasData || i.missing ? oeEsc(i.rText) : '-'}</td>
+          <td class="small">${d.n > 0 ? oeEsc(i.pText) : '-'}</td>
+          <td class="text-center fw-bold ${d.n > 0 && i.r < 0.2 ? 'text-danger' : 'text-success'}">${d.n > 0 ? i.r : '-'}</td>
+          <td class="small">${d.n > 0 ? oeEsc(i.rText) : '-'}</td>
         </tr>`;
         }).join('');
       } catch (err) {
-        ANA_CURRENT_RESULT = null;
-        document.getElementById('anaBtnExport').disabled = true;
-        document.getElementById('anaBtnSaveBack').disabled = true;
-        sumArea.innerHTML = '';
-        tbody.innerHTML = `<tr><td colspan="7" class="text-danger text-center py-4">วิเคราะห์ข้อสอบไม่สำเร็จ: ${oeEsc(err.message || err)}</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="7" class="text-danger text-center py-4">วิเคราะห์ข้อสอบไม่สำเร็จ: ${oeEsc(err.message)}</td></tr>`;
       }
     }
 
     async function anaSaveToBank() {
       if (!ANA_CURRENT_RESULT || !ANA_CURRENT_RESULT.data) return;
-      const itemsToSave = (ANA_CURRENT_RESULT.data.items || []).filter(i => !i.missing);
-      if (!itemsToSave.length) return alert('ไม่พบข้อสอบที่สามารถบันทึกค่า p, r ได้');
-      if (!confirm(`ยืนยันบันทึกค่าความยาก (p) และอำนาจจำแนก (r) จำนวน ${itemsToSave.length} ข้อ กลับเข้าคลังข้อสอบ?`)) return;
+      if (!confirm('ยืนยันบันทึกค่าความยาก (p) และอำนาจจำแนก (r) กลับเข้าคลังข้อสอบ?')) return;
 
       const btn = document.getElementById('anaBtnSaveBack');
       btn.disabled = true;
@@ -6456,25 +6291,18 @@
         const sid = ANA_CURRENT_RESULT.sessionId;
         const rpcRes = await sb.rpc('compute_item_analysis', { p_session_id: sid, p_write_back: true });
         if (rpcRes.error) {
-          const updatedAt = new Date().toISOString();
-          const results = await Promise.all(
-            itemsToSave.map(item =>
-              sb.from('questions')
-                .update({ p_value: Number(item.p), r_value: Number(item.r), updated_at: updatedAt })
-                .eq('question_id', item.qid)
-            )
-          );
-          const failed = results.filter(r => r.error);
-          if (failed.length) {
-            throw new Error(`บันทึกไม่สำเร็จ ${failed.length}/${itemsToSave.length} ข้อ (${failed[0].error.message})`);
+          for (const item of ANA_CURRENT_RESULT.data.items) {
+            await sb.from('questions')
+              .update({ p_value: Number(item.p), r_value: Number(item.r), updated_at: new Date().toISOString() })
+              .eq('question_id', item.qid);
           }
         }
         alert('บันทึกค่า p และ r กลับเข้าคลังข้อสอบเรียบร้อยแล้ว');
         await loadData();
       } catch (err) {
-        alert('บันทึกไม่สำเร็จ: ' + (err.message || err));
+        alert('บันทึกไม่สำเร็จ: ' + err.message);
       } finally {
-        btn.disabled = !ANA_CURRENT_RESULT || !ANA_CURRENT_RESULT.data || ANA_CURRENT_RESULT.data.n === 0;
+        btn.disabled = false;
       }
     }
 
@@ -6485,13 +6313,13 @@
         ['ข้อที่', 'รหัสข้อสอบ', 'ตัวชี้วัด', 'พฤติกรรม Bloom', 'ค่าความยาก (p)', 'แปลผล p', 'อำนาจจำแนก (r)', 'แปลผล r'],
         ...ANA_CURRENT_RESULT.data.items.map(i => {
           const q = qMap.get(i.qid) || {};
-          return [i.no, i.qid, q.code || '', q.bloom || '', i.missing ? '' : i.p, i.pText, i.missing ? '' : i.r, i.rText];
+          return [i.no, i.qid, q.code || '', q.bloom || '', i.p, i.pText, i.r, i.rText];
         })
       ];
       const ws = XLSX.utils.aoa_to_sheet(data);
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, 'วิเคราะห์ข้อสอบ_p_r');
-      XLSX.writeFile(wb, `วิเคราะห์คุณภาพข้อสอบ_${sanitizeFilenamePart(ANA_CURRENT_RESULT.sessionId)}.xlsx`);
+      XLSX.writeFile(wb, `วิเคราะห์คุณภาพข้อสอบ_${ANA_CURRENT_RESULT.sessionId}.xlsx`);
     }
   </script>
 </body>
