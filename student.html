@@ -2472,6 +2472,135 @@
       bootstrap.Modal.getOrCreateInstance(document.getElementById('antiCheatPolicyModal')).show();
     }
 
+    /* ==================== ระบบสถานะออนไลน์และล็อก 1 เครื่องต่อ 1 บัญชี ==================== */
+    const SESSION_LOCK_TTL_SEC = 30; // ตรงกับ ST_ONLINE_TTL_SEC ใน admin.html
+    const SESSION_HEARTBEAT_MS = 10000; // ส่งสัญญาณอัปเดตทุก 10 วินาที
+    let STUDENT_HEARTBEAT_TIMER = null;
+    let STUDENT_SESSION_TOKEN = sessionStorage.getItem('ASTRO_STUDENT_SESSION_TOKEN') || '';
+
+    function getOrCreateStudentSessionToken() {
+      if (!STUDENT_SESSION_TOKEN) {
+        STUDENT_SESSION_TOKEN = (window.crypto && typeof window.crypto.randomUUID === 'function')
+          ? window.crypto.randomUUID()
+          : `ST_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+        sessionStorage.setItem('ASTRO_STUDENT_SESSION_TOKEN', STUDENT_SESSION_TOKEN);
+      }
+      return STUDENT_SESSION_TOKEN;
+    }
+
+    function getStudentDeviceInfo() {
+      const ua = navigator.userAgent || '';
+      let device = 'Desktop';
+      if (/iPad|Tablet/i.test(ua)) device = 'Tablet';
+      else if (/iPhone/i.test(ua)) device = 'iPhone Mobile';
+      else if (/Android/i.test(ua)) device = /Mobile/i.test(ua) ? 'Android Mobile' : 'Android Tablet';
+
+      let browser = 'Browser';
+      if (/Edg\//i.test(ua)) browser = 'Edge';
+      else if (/Chrome\//i.test(ua)) browser = 'Chrome';
+      else if (/Safari\//i.test(ua) && !/Chrome\//i.test(ua)) browser = 'Safari';
+      else if (/Firefox\//i.test(ua)) browser = 'Firefox';
+
+      return `${device} · ${browser} · ${window.screen.width}x${window.screen.height}`;
+    }
+
+    async function claimStudentActiveSession(studentId) {
+      const client = resolveSupabaseClient();
+      if (!client || !studentId) return;
+      const stId = String(studentId);
+      const token = getOrCreateStudentSessionToken();
+      const nowIso = new Date().toISOString();
+
+      // ตรวจว่ามีเครื่องอื่นออนไลน์ค้างอยู่หรือไม่ (ภายใน 30 วินาทีล่าสุด)
+      const { data: existing, error: chkErr } = await client
+        .from('student_active_sessions')
+        .select('student_id, session_token, device_info, created_at, last_seen_at')
+        .eq('student_id', stId)
+        .maybeSingle();
+
+      if (chkErr) {
+        console.warn('ตรวจสอบ student_active_sessions ไม่สำเร็จ:', chkErr.message);
+        return;
+      }
+
+      if (existing && existing.session_token && existing.session_token !== token) {
+        const lastMs = existing.last_seen_at ? new Date(existing.last_seen_at).getTime() : 0;
+        const ageSec = lastMs ? Math.floor((Date.now() - lastMs) / 1000) : 99999;
+        if (ageSec <= SESSION_LOCK_TTL_SEC) {
+          throw new Error(`รหัสนักเรียนนี้กำลังใช้งานอยู่บนเครื่องอื่น (${existing.device_info || 'อุปกรณ์อื่น'}) กรุณาออกจากระบบเครื่องเดิม หรือแจ้งครูกดปุ่ม "ปลดล็อกเครื่อง"`);
+        }
+      }
+
+      const { error: upErr } = await client
+        .from('student_active_sessions')
+        .upsert({
+          student_id: stId,
+          session_token: token,
+          device_info: getStudentDeviceInfo(),
+          created_at: (existing && existing.session_token === token && existing.created_at) ? existing.created_at : nowIso,
+          last_seen_at: nowIso
+        }, { onConflict: 'student_id' });
+
+      if (upErr) {
+        console.warn('บันทึกสถานะออนไลน์ไม่สำเร็จ:', upErr.message);
+      }
+    }
+
+    async function sendStudentSessionHeartbeat() {
+      if (!CURRENT_STUDENT) return;
+      const client = resolveSupabaseClient();
+      if (!client) return;
+      const stId = String(CURRENT_STUDENT.student_id);
+      const token = getOrCreateStudentSessionToken();
+
+      try {
+        const { data, error } = await client
+          .from('student_active_sessions')
+          .update({
+            last_seen_at: new Date().toISOString(),
+            device_info: getStudentDeviceInfo()
+          })
+          .eq('student_id', stId)
+          .eq('session_token', token)
+          .select('student_id');
+
+        if (error) return;
+
+        // หากไม่พบแถว แสดงว่าครูกด "ปลดล็อก/เตะออกจากเครื่องเดิม" หรือถูกระงับสิทธิ์
+        if (!data || data.length === 0) {
+          stopStudentSessionHeartbeat();
+          alert('เซสชันของคุณถูกปลดล็อกหรือออกจากระบบโดยครูผู้สอน กรุณาเข้าสู่ระบบใหม่อีกครั้ง');
+          await studentLogout(true);
+        }
+      } catch (_) { }
+    }
+
+    function startStudentSessionHeartbeat() {
+      stopStudentSessionHeartbeat();
+      sendStudentSessionHeartbeat();
+      STUDENT_HEARTBEAT_TIMER = setInterval(sendStudentSessionHeartbeat, SESSION_HEARTBEAT_MS);
+    }
+
+    function stopStudentSessionHeartbeat() {
+      if (STUDENT_HEARTBEAT_TIMER) {
+        clearInterval(STUDENT_HEARTBEAT_TIMER);
+        STUDENT_HEARTBEAT_TIMER = null;
+      }
+    }
+
+    async function releaseStudentActiveSession() {
+      if (!CURRENT_STUDENT) return;
+      const client = resolveSupabaseClient();
+      if (!client) return;
+      const stId = String(CURRENT_STUDENT.student_id);
+      const token = STUDENT_SESSION_TOKEN;
+      try {
+        let q = client.from('student_active_sessions').delete().eq('student_id', stId);
+        if (token) q = q.eq('session_token', token);
+        await q;
+      } catch (_) { }
+    }
+
     /* ==================== โหลดข้อมูลเริ่มต้น & เซสชันนักเรียน ==================== */
     window.addEventListener('DOMContentLoaded', async () => {
       const loginForm = document.getElementById('studentLoginForm');
@@ -2504,10 +2633,16 @@
       const saved = sessionStorage.getItem('ASTRO_STUDENT_SESSION');
       if (saved) {
         try {
-          CURRENT_STUDENT = JSON.parse(saved);
+          const parsed = JSON.parse(saved);
+          await claimStudentActiveSession(parsed.student_id);
+          CURRENT_STUDENT = parsed;
           showPortalView();
-        } catch (_) {
+        } catch (err) {
           sessionStorage.removeItem('ASTRO_STUDENT_SESSION');
+          sessionStorage.removeItem('ASTRO_STUDENT_SESSION_TOKEN');
+          STUDENT_SESSION_TOKEN = '';
+          const msg = document.getElementById('stLoginMsg');
+          if (msg && err && err.message) msg.textContent = err.message;
         }
       }
 
@@ -2631,6 +2766,7 @@
           throw new Error('รหัสผ่านไม่ถูกต้อง');
         }
 
+        await claimStudentActiveSession(data.student_id);
         CURRENT_STUDENT = data;
         sessionStorage.setItem('ASTRO_STUDENT_SESSION', JSON.stringify(data));
         showPortalView();
@@ -2641,12 +2777,16 @@
       }
     }
 
-    function studentLogout() {
-      if (EXAM_STATE && !confirm('คุณกำลังอยู่ในระหว่างทำข้อสอบ ต้องการออกจากระบบใช่หรือไม่?')) return;
+    async function studentLogout(force = false) {
+      if (!force && EXAM_STATE && !confirm('คุณกำลังอยู่ในระหว่างทำข้อสอบ ต้องการออกจากระบบใช่หรือไม่?')) return;
+      stopStudentSessionHeartbeat();
+      await releaseStudentActiveSession();
       stopExamTimers();
       EXAM_STATE = null;
       CURRENT_STUDENT = null;
+      STUDENT_SESSION_TOKEN = '';
       sessionStorage.removeItem('ASTRO_STUDENT_SESSION');
+      sessionStorage.removeItem('ASTRO_STUDENT_SESSION_TOKEN');
       document.body.classList.remove('exam-locked');
       document.getElementById('studentExamView').classList.add('hidden');
       document.getElementById('studentPortalView').classList.add('hidden');
@@ -2668,6 +2808,7 @@
       document.getElementById('portalStudentMeta').textContent =
         `รหัส ${CURRENT_STUDENT.student_id} · ชั้น ${CURRENT_STUDENT.grade_level}/${CURRENT_STUDENT.room} เลขที่ ${CURRENT_STUDENT.class_no || '-'}`;
 
+      startStudentSessionHeartbeat();
       loadStudentPortal();
     }
 
