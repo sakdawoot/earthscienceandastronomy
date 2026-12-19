@@ -1504,11 +1504,10 @@
         <img id="portalSchoolLogo" src="" alt="โลโก้โรงเรียนเชียงคำวิทยาคม" class="object-fit-contain"
           style="height:44px;width:auto;display:inline-block;">
         <div id="portalDefaultOrb" class="brand-orb"
-          style="width:38px;height:38px;font-size:1.15rem;border-radius:10px;display:none;"><i class="bi bi-globe2"></i>
+          style="width:38px;height:38px;font-size:1.15rem;border-radius:10px;display:none;"><i class="bi bi-planet"></i>
         </div>
         <div>
-          <div class="fw-bold text-dark" style="font-size:15px;line-height:1.2;">ระบบสอบออนไลน์วิชาโลก
-            ดาราศาสตร์และอวกาศ
+          <div class="fw-bold text-dark" style="font-size:15px;line-height:1.2;">ระบบสอบออนไลน์ · โลก ดาราศาสตร์และอวกาศ
           </div>
           <div class="text-muted" style="font-size:12px;" id="portalSchoolName">โรงเรียนเชียงคำวิทยาคม</div>
         </div>
@@ -2277,19 +2276,6 @@
       }
       return null;
     }
-    function getSupabaseEdgeConfig() {
-      const client = resolveSupabaseClient();
-      const url = (typeof SUPABASE_CONFIG !== 'undefined' && SUPABASE_CONFIG.URL)
-        || window.SUPABASE_URL
-        || (client && client.supabaseUrl)
-        || '';
-      const anonKey = (typeof SUPABASE_CONFIG !== 'undefined' && SUPABASE_CONFIG.ANON_KEY)
-        || window.SUPABASE_ANON_KEY
-        || window.SUPABASE_KEY
-        || (client && client.supabaseKey)
-        || '';
-      return { baseUrl: String(url).replace(/\/$/, ''), anonKey: String(anonKey) };
-    }
 
     const MAX_CHEAT_STRIKES = 5;
     let CURRENT_STUDENT = null;
@@ -2303,7 +2289,6 @@
     let WATERMARK_INTERVAL = null;
     let CLOUD_SYNC_INTERVAL = null;
     let CLOUD_SYNC_DEBOUNCE = null;
-    let PROCTOR_POLL_INTERVAL = null;
     let EXAM_TAB_CHANNEL = null;
     let EXAM_DOM_OBSERVER = null;
     let EXAM_TAB_ID = 'TAB_' + Math.random().toString(36).slice(2, 10);
@@ -2368,18 +2353,15 @@
     function typesetMath(elements) {
       if (window.MathJax && MathJax.typesetPromise) {
         if (elements && MathJax.typesetClear) MathJax.typesetClear(elements);
-        MathJax.typesetPromise(elements || undefined).catch(() => { });
+        MathJax.typesetPromise(elements || undefined);
       }
     }
 
     function normalizeChoiceAnswer(ans) {
-      if (ans == null) return '';
-      const mapOld = {
-        'ก': '1', 'ข': '2', 'ค': '3', 'ง': '4', 'จ': '5',
-        'A': '1', 'B': '2', 'C': '3', 'D': '4', 'E': '5'
-      };
-      const cleaned = String(ans).trim().replace(/\.$/, '');
-      return mapOld[cleaned] || mapOld[cleaned.toUpperCase()] || cleaned;
+      if (!ans) return '';
+      const mapOld = { 'ก': '1', 'ก.': '1', 'ข': '2', 'ข.': '2', 'ค': '3', 'ค.': '3', 'ง': '4', 'ง.': '4', 'จ': '5', 'จ.': '5' };
+      const trimmed = String(ans).trim();
+      return mapOld[trimmed] || trimmed;
     }
 
     /* ==================== สร้างเนื้อหามาตรการตรวจสอบการทุจริตฉบับละเอียด (ครบทุกประเด็น) ==================== */
@@ -2529,27 +2511,6 @@
         });
       }
 
-      const cheatModalEl = document.getElementById('cheatWarningModal');
-      if (cheatModalEl) {
-        cheatModalEl.addEventListener('hidden.bs.modal', () => {
-          if (EXAM_STATE) {
-            EXAM_STATE.isWarningModalOpen = false;
-            EXAM_STATE.lastWarningClosedAt = Date.now();
-          }
-        });
-      }
-
-      const accessInput = document.getElementById('inputAccessCode');
-      if (accessInput) {
-        accessInput.addEventListener('keydown', (ev) => {
-          if (ev.key === 'Enter') {
-            ev.preventDefault();
-            const startBtn = document.getElementById('btnConfirmStartExam');
-            if (startBtn && !startBtn.disabled) confirmAndLaunchExam();
-          }
-        });
-      }
-
       initNetworkListeners();
       initFx350Calculator();
       initAntiCheatListeners();
@@ -2568,14 +2529,8 @@
         if (banner) {
           banner.classList.toggle('hidden', isOnline || !isExamActive());
         }
-        if (isOnline && EXAM_STATE && !EXAM_STATE.isSubmitting) {
-          // เมื่อสัญญาณกลับมา ให้ดันคิวหลักฐาน ซิงก์คำตอบ และส่งข้อสอบต่อหากค้างบังคับส่ง
-          flushSecurityEventQueue();
-          if (EXAM_STATE.pendingForcedSubmit) {
-            executeSubmitFromModal();
-          } else if (isExamActive()) {
-            syncProgressToCloud();
-          }
+        if (isOnline && isExamActive()) {
+          syncProgressToCloud();
         }
       };
       window.addEventListener('online', updateNetUI);
@@ -2602,9 +2557,6 @@
         if (!stId) {
           throw new Error('กรุณากรอกรหัสนักเรียน');
         }
-        if (!pass) {
-          throw new Error('กรุณากรอกรหัสผ่านเข้าสอบ');
-        }
 
         const { data: rows, error } = await client
           .from('students')
@@ -2628,9 +2580,11 @@
         const dbStudentId = String(data.student_id == null ? '' : data.student_id).trim();
         const expectedPass = dbPass || dbStudentId;
 
-        // ตรวจเทียบตรงกับรหัสผ่านที่กำหนด (หากไม่ได้ตั้งรหัสไว้ จึงใช้รหัสนักเรียนเป็นค่าเริ่มต้น)
-        if (pass !== expectedPass) {
+        if (pass && pass !== expectedPass && pass !== dbStudentId) {
           throw new Error('รหัสผ่านไม่ถูกต้อง');
+        }
+        if (!pass && dbPass && dbPass !== dbStudentId) {
+          throw new Error('กรุณากรอกรหัสผ่านเข้าสอบ');
         }
 
         CURRENT_STUDENT = data;
@@ -2735,7 +2689,7 @@
         const expired = endMs && now > endMs;
 
         let actionBtn = '';
-        if (inProgressSub && usedAtt < maxAtt) {
+        if (inProgressSub) {
           actionBtn = `<button class="btn btn-warning fw-bold w-100 rounded-3 text-dark" onclick="openStartRules('${esc(se.session_id)}')">
           <i class="bi bi-arrow-repeat me-1"></i> ทำข้อสอบต่อจากเดิม
         </button>`;
@@ -2819,8 +2773,11 @@
         <td>${statusHtml}</td>
         
 	 <td class="text-end text-nowrap">
-          ${showAns ? `<button class="btn btn-sm btn-outline-primary rounded-3" onclick="openAnswerReview(${subIdx})">ดูเฉลยละเอียด</button>` : '<span class="text-muted small">-</span>'}
-        </td>
+       <!--<button class="btn btn-sm btn-outline-secondary rounded-3 ${showAns ? 'me-1' : ''}" onclick="openSubmittedAnswersView(${PORTAL_SUBMISSIONS.indexOf(sub)})">
+         <i class="bi bi-eye me-1"></i>ดูคำตอบที่ส่ง
+       </button> -->
+       ${showAns ? `<button class="btn btn-sm btn-outline-primary rounded-3" onclick="openAnswerReview('${esc(sub.session_id)}')">ดูเฉลยละเอียด</button>` : ''}
+     </td>
       </tr>`;
       }).join('');
     }
@@ -3365,13 +3322,9 @@
         return;
       }
 
-      const typedAccessCode = se.access_code ? document.getElementById('inputAccessCode').value.trim() : '';
       if (se.access_code) {
-        if (!typedAccessCode) {
-          errEl.textContent = 'กรุณากรอกรหัสเข้าสอบ (Access Code)';
-          return;
-        }
-        if (typedAccessCode !== String(se.access_code).trim()) {
+        const typed = document.getElementById('inputAccessCode').value.trim();
+        if (typed !== String(se.access_code).trim()) {
           errEl.textContent = 'รหัสเข้าสอบ (Access Code) ไม่ถูกต้อง';
           return;
         }
@@ -3382,10 +3335,10 @@
       btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>กำลังเตรียมข้อสอบ...';
 
       try {
-        const { baseUrl, anonKey } = getSupabaseEdgeConfig();
-        if (!baseUrl || !anonKey) {
-          throw new Error('ไม่พบค่าตั้งค่า SUPABASE_CONFIG ในไฟล์ config.js');
-        }
+        const qIds = se.question_ids || [];
+        const baseUrl = SUPABASE_CONFIG.URL.replace(/\/$/, '');
+        const anonKey = SUPABASE_CONFIG.ANON_KEY;
+        const typedAccessCode = se.access_code ? document.getElementById('inputAccessCode').value.trim() : '';
 
         const qResp = await fetch(`${baseUrl}/functions/v1/get-exam-questions`, {
           method: 'POST',
@@ -3407,29 +3360,20 @@
           throw new Error(qPayload.error || 'ไม่สามารถโหลดข้อสอบจากเซิร์ฟเวอร์ได้');
         }
 
-        const qIds = Array.isArray(se.question_ids) ? se.question_ids : [];
         const qData = qPayload.questions || [];
         const qMap = new Map(qData.map(q => [q.question_id, q]));
-        let orderedQs = qIds.length ? qIds.map(id => qMap.get(id)).filter(Boolean) : qData.slice();
-        if (!orderedQs.length && qData.length) orderedQs = qData.slice();
+        let orderedQs = qIds.map(id => qMap.get(id)).filter(Boolean);
         if (!orderedQs.length) throw new Error('ไม่พบข้อมูลข้อสอบในชุดสอบนี้');
 
-        // ชดเชยความคลาดเคลื่อนนาฬิกาเครื่องเทียบกับเซิร์ฟเวอร์ (หาก Edge Function ส่ง server_now มา)
-        let clockOffsetMs = 0;
-        if (qPayload.server_now) {
-          const srvMs = new Date(qPayload.server_now).getTime();
-          if (!Number.isNaN(srvMs)) clockOffsetMs = srvMs - Date.now();
-        }
-
+        // ตรวจสอบข้อมูลค้างทำจาก LocalStorage และจากฐานข้อมูล Supabase
         const localKey = `EXAM_PROGRESS_${se.session_id}_${CURRENT_STUDENT.student_id}`;
-        const secQueueKey = `ASTRO_SEC_QUEUE_${se.session_id}_${CURRENT_STUDENT.student_id}`;
         let savedProgress = null;
         try {
           const raw = localStorage.getItem(localKey);
           if (raw) savedProgress = JSON.parse(raw);
         } catch (_) { }
 
-        // ดึงสถานะ InProgress ล่าสุดจากเซิร์ฟเวอร์โดยตรง
+        // ดึงสถานะ InProgress ล่าสุดจากเซิร์ฟเวอร์โดยตรง (ป้องกันข้อมูลเก่าค้างในหน่วยความจำ)
         const { data: latestSubs } = await client
           .from('submissions')
           .select('*')
@@ -3437,33 +3381,35 @@
           .eq('student_id', CURRENT_STUDENT.student_id)
           .eq('status', 'InProgress');
         const existingInProg = (latestSubs && latestSubs.length) ? latestSubs[0] : null;
-        const payloadStartedMs = qPayload.started_at ? new Date(qPayload.started_at).getTime() : 0;
         const serverStartedMs = (existingInProg && existingInProg.started_at)
-          ? new Date(existingInProg.started_at).getTime()
-          : (Number.isFinite(payloadStartedMs) ? payloadStartedMs : 0);
+          ? new Date(existingInProg.started_at).getTime() : 0;
 
-        // หากบนเซิร์ฟเวอร์ไม่มีสถานะ InProgress (เพิ่งเริ่มใหม่ หรือถูกครูกดล้างสิทธิ์)
-        // หรือเวลาเริ่มสอบไม่ตรงกัน ให้ล้างแคชและคิวหลักฐานเก่าของรอบสอบนี้ออกทั้งหมด
+        // หากบนเซิร์ฟเวอร์ไม่มีสถานะ InProgress (เพิ่งเริ่มใหม่ หรือเพิ่งถูกครูกด "ล้างสิทธิ์")
+        // หรือเวลาเริ่มสอบในเครื่องไม่ตรงกับเซิร์ฟเวอร์ ให้ล้างแคชและประวัติผิดกฎเก่าทิ้งทันที
         const isStaleLocalCache = !existingInProg
           || (savedProgress && savedProgress.startedAtMs && serverStartedMs && Math.abs(savedProgress.startedAtMs - serverStartedMs) > 10000);
 
         if (isStaleLocalCache) {
           savedProgress = null;
+          try { localStorage.removeItem(localKey); } catch (_) { }
           try {
-            localStorage.removeItem(localKey);
-            localStorage.removeItem(secQueueKey);
+            const rawQ = localStorage.getItem('SEC_EVENT_QUEUE_V1');
+            if (rawQ) {
+              const filteredQ = JSON.parse(rawQ).filter(item =>
+                !(String(item.session_id) === String(se.session_id) && String(item.student_id) === String(CURRENT_STUDENT.student_id))
+              );
+              localStorage.setItem('SEC_EVENT_QUEUE_V1', JSON.stringify(filteredQ));
+            }
           } catch (_) { }
         }
 
         if (savedProgress && Array.isArray(savedProgress.questionOrder) && savedProgress.questionOrder.length === orderedQs.length) {
-          const restoredOrder = savedProgress.questionOrder.map(id => qMap.get(id)).filter(Boolean);
-          if (restoredOrder.length === orderedQs.length) {
-            orderedQs = restoredOrder;
-          }
+          orderedQs = savedProgress.questionOrder.map(id => qMap.get(id)).filter(Boolean);
         } else if (se.shuffle_questions) {
           orderedQs = shuffleArray(orderedQs);
         }
 
+        // เตรียมโครงสร้างข้อสอบครบทั้ง 4 รูปแบบ (ปรนัย / ถูก-ผิด / จับคู่ / เรียงลำดับเหตุการณ์)
         const preparedQuestions = orderedQs.map(q => {
           const savedOrder = (savedProgress && savedProgress.choiceOrders) ? savedProgress.choiceOrders[q.question_id] : null;
           return prepareQuestionItem(q, savedOrder, Boolean(se.shuffle_choices));
@@ -3474,16 +3420,18 @@
           choiceOrders[q.question_id] = q.choiceOrderKeys || [];
         });
 
-        const nowServerEst = Date.now() + clockOffsetMs;
+        // ใช้เวลาเริ่มสอบจากเซิร์ฟเวอร์เป็นหลักหากเคยเริ่มไว้แล้ว
         const localStartedMs = (savedProgress && savedProgress.startedAtMs) ? savedProgress.startedAtMs : 0;
-        const startedAtMs = serverStartedMs || localStartedMs || nowServerEst;
+        const startedAtMs = serverStartedMs || localStartedMs || Date.now();
         const timeLimitSec = (Number(se.time_limit_min) || 0) * 60;
         const endAtMs = timeLimitSec > 0 ? startedAtMs + (timeLimitSec * 1000) : 0;
 
+        // ผสานคำตอบระหว่างฐานข้อมูลและเครื่องท้องถิ่น
         const serverAnswers = (existingInProg && existingInProg.answers && typeof existingInProg.answers === 'object') ? existingInProg.answers : {};
         const localAnswers = (savedProgress && savedProgress.answers && typeof savedProgress.answers === 'object') ? savedProgress.answers : {};
         const mergedAnswers = { ...serverAnswers, ...localAnswers };
 
+        // กู้คืนประวัติการแจ้งเตือนเฉพาะของรอบสอบปัจจุบันเท่านั้น
         const serverLogs = (existingInProg && Array.isArray(existingInProg.cheat_logs)) ? existingInProg.cheat_logs : [];
         const localLogs = (savedProgress && Array.isArray(savedProgress.cheatLogs)) ? savedProgress.cheatLogs : [];
         const restoredCheatLogs = serverLogs.length >= localLogs.length ? serverLogs.slice() : localLogs.slice();
@@ -3501,34 +3449,17 @@
           cheatLogs: restoredCheatLogs,
           startedAtMs,
           endAtMs,
-          clockOffsetMs,
           rulesAcceptedAt: (savedProgress && savedProgress.rulesAcceptedAt) ? savedProgress.rulesAcceptedAt : new Date().toISOString(),
           localKey,
           choiceOrders,
           isSubmitting: false,
           isConfirmingSubmit: false,
           isViewingRules: false,
-          isWarningModalOpen: false,
-          lastWarningClosedAt: 0,
-          pendingForcedSubmit: null,
           initialWidth: window.innerWidth,
           lastWidth: window.innerWidth,
           lastIsLandscape: window.innerWidth > window.innerHeight,
           fullscreenSupported: !isMobileOrTouchDevice() && Boolean(document.fullscreenEnabled || document.webkitFullscreenEnabled)
         };
-
-        // หากยังไม่มีแถว InProgress บนเซิร์ฟเวอร์ ให้ลองสร้างไว้ทันทีเพื่อให้ Auto-Save ซิงก์ได้
-        if (!existingInProg && client) {
-          try {
-            await client.from('submissions').insert({
-              session_id: se.session_id,
-              student_id: CURRENT_STUDENT.student_id,
-              status: 'InProgress',
-              started_at: new Date(startedAtMs).toISOString(),
-              answers: mergedAnswers
-            });
-          } catch (_) { }
-        }
 
         bootstrap.Modal.getOrCreateInstance(document.getElementById('startRulesModal')).hide();
         launchExamWorkspace();
@@ -3561,34 +3492,68 @@
         return;
       }
 
-      // เข้าสู่โหมดเต็มหน้าจออัตโนมัติ (เฉพาะคอมพิวเตอร์)
+      // เข้าสู่โหมดเต็มหน้าจออัตโนมัติ (เฉพาะคอมพิวเตอร์/แท็บเล็ต)
       requestBrowserFullscreen();
 
-      // เปิดระบบป้องกันการเปิดหลายแท็บ และเฝ้าระวังส่วนขยายแทรก DOM (เรียกอย่างละครั้งเดียว)
+      // เปิดช่องทางตรวจจับการเปิดหน้าข้อสอบซ้อนหลายแท็บ (Multi-Tab Guard)
       setupMultiTabGuard();
-      startExamDomGuard();
 
-      // เริ่มจับเวลาถอยหลังทุก 1 วินาที
+      // เริ่มจับเวลาถอยหลัง
       if (TIMER_INTERVAL) clearInterval(TIMER_INTERVAL);
       updateTimerDisplay();
       TIMER_INTERVAL = setInterval(updateTimerDisplay, 1000);
 
-      // ขยับลายน้ำทุก 15 วินาที
+      // ขยับลายน้ำทุก 15 วินาทีป้องกันการตัดต่อหรือถ่ายภาพหน้าจอ
       if (WATERMARK_INTERVAL) clearInterval(WATERMARK_INTERVAL);
       WATERMARK_INTERVAL = setInterval(renderDynamicWatermark, 15000);
 
-      // ซิงก์คำตอบและดันคิวหลักฐานขึ้น Supabase อัตโนมัติทุก 45 วินาที
+      // ซิงก์คำตอบขึ้น Supabase อัตโนมัติทุก 45 วินาที
       if (CLOUD_SYNC_INTERVAL) clearInterval(CLOUD_SYNC_INTERVAL);
       CLOUD_SYNC_INTERVAL = setInterval(() => {
         if (isExamActive() && navigator.onLine !== false) {
           syncProgressToCloud();
-          flushSecurityEventQueue();
         }
       }, 45000);
 
-      // ตรวจจับ Docked DevTools, iPad Split View และ Slide Over/Focus Lost ใน Loop เดียวทุก 3 วินาที
-      if (PROCTOR_POLL_INTERVAL) clearInterval(PROCTOR_POLL_INTERVAL);
-      PROCTOR_POLL_INTERVAL = setInterval(runProctorPeriodicChecks, 3000);
+      // เปิดช่องทางตรวจจับการเปิดหน้าข้อสอบซ้อนหลายแท็บ (Multi-Tab Guard)
+      setupMultiTabGuard();
+
+      // เปิดระบบเฝ้าระวังการแทรก DOM จากส่วนขยาย AI / แปลภาษา (MutationObserver)
+      startExamDomGuard();
+
+      // เริ่มจับเวลาถอยหลัง และตรวจจับ Docked DevTools / AI Sidebar ทุก 1 วินาที
+      if (TIMER_INTERVAL) clearInterval(TIMER_INTERVAL);
+      updateTimerDisplay();
+      TIMER_INTERVAL = setInterval(() => {
+        updateTimerDisplay();
+        checkDockedDevToolsOrSidebar();
+      }, 1000);
+    }
+
+    function setupMultiTabGuard() {
+      closeMultiTabGuard();
+      if (!EXAM_STATE || !CURRENT_STUDENT || typeof BroadcastChannel === 'undefined') return;
+      try {
+        const chName = `ASTRO_EXAM_GUARD_${EXAM_STATE.session.session_id}_${CURRENT_STUDENT.student_id}`;
+        EXAM_TAB_CHANNEL = new BroadcastChannel(chName);
+        EXAM_TAB_CHANNEL.onmessage = (ev) => {
+          if (!ev.data || ev.data.sender === EXAM_TAB_ID || !isExamActive()) return;
+          if (ev.data.type === 'TAB_OPENED') {
+            EXAM_TAB_CHANNEL.postMessage({ type: 'TAB_CONFLICT', sender: EXAM_TAB_ID });
+            recordCheatViolation('MULTI_TAB', 'ตรวจพบการเปิดหน้าข้อสอบซ้ำหลายแท็บพร้อมกันบนอุปกรณ์เดียวกัน');
+          } else if (ev.data.type === 'TAB_CONFLICT') {
+            recordCheatViolation('MULTI_TAB', 'ตรวจพบการเปิดหน้าข้อสอบซ้ำซ้อนจากแท็บอื่นในอุปกรณ์เดียวกัน');
+          }
+        };
+        EXAM_TAB_CHANNEL.postMessage({ type: 'TAB_OPENED', sender: EXAM_TAB_ID });
+      } catch (_) { }
+    }
+
+    function closeMultiTabGuard() {
+      if (EXAM_TAB_CHANNEL) {
+        try { EXAM_TAB_CHANNEL.close(); } catch (_) { }
+        EXAM_TAB_CHANNEL = null;
+      }
     }
 
     function stopExamTimers() {
@@ -3596,8 +3561,6 @@
       if (WATERMARK_INTERVAL) { clearInterval(WATERMARK_INTERVAL); WATERMARK_INTERVAL = null; }
       if (CLOUD_SYNC_INTERVAL) { clearInterval(CLOUD_SYNC_INTERVAL); CLOUD_SYNC_INTERVAL = null; }
       if (CLOUD_SYNC_DEBOUNCE) { clearTimeout(CLOUD_SYNC_DEBOUNCE); CLOUD_SYNC_DEBOUNCE = null; }
-      if (PROCTOR_POLL_INTERVAL) { clearInterval(PROCTOR_POLL_INTERVAL); PROCTOR_POLL_INTERVAL = null; }
-      if (RESIZE_DEBOUNCE_TIMER) { clearTimeout(RESIZE_DEBOUNCE_TIMER); RESIZE_DEBOUNCE_TIMER = null; }
       closeMultiTabGuard();
       stopExamDomGuard();
 
@@ -3610,6 +3573,9 @@
       }
     }
 
+    /* ==================== ป้องกันส่วนขยาย AI, แปลภาษา และ Docked DevTools ==================== */
+    const EXTENSION_SIGNATURE_RE = /(chrome-extension:|safari-web-extension:|moz-extension:|edge-extension:|monica-|sider-|chatgpt-|copilot-|maxai-|merlin-|harpa-|liner-|goog-te-|skiptranslate|translated-ltr|translated-rtl)/i;
+
     function isInjectedExtensionNode(node) {
       if (!node || node.nodeType !== 1) return false;
       const tag = (node.tagName || '').toUpperCase();
@@ -3617,6 +3583,7 @@
       const clsStr = typeof node.className === 'string' ? node.className : '';
       const srcStr = String(node.getAttribute ? (node.getAttribute('src') || '') : '');
 
+      // 1. ตรวจจับ URL หรือชื่อคลาส/ไอดีของส่วนขยายเบราว์เซอร์และ Google Translate ทุกตำแหน่ง
       if (
         EXTENSION_SIGNATURE_RE.test(srcStr) ||
         EXTENSION_SIGNATURE_RE.test(idStr) ||
@@ -3626,20 +3593,30 @@
         return true;
       }
 
+      // 2. ตรวจจับแท็ก <font> ที่ Google Translate มักแทรกครอบข้อความโจทย์
       if (tag === 'FONT' && node.closest && node.closest('#studentExamView')) {
         return true;
       }
 
-      // ข้ามองค์ประกอบของระบบสอบ, MathJax และ Bootstrap Modal ทุกตัว
+      // ข้ามองค์ประกอบปกติของระบบสอบ (MathJax และ Bootstrap Modal)
       if (tag.startsWith('MJX-') || idStr.startsWith('MJX-')) return false;
       if (node.classList && node.classList.contains('modal-backdrop')) return false;
       if (
         node.closest &&
-        node.closest('#studentExamView, #studentPortalView, #studentLoginView, #fullscreenCurtain, .modal, mjx-container')
+        (
+          node.closest('#studentExamView') ||
+          node.closest('#studentPortalView') ||
+          node.closest('#fullscreenCurtain') ||
+          node.closest('#cheatWarningModal') ||
+          node.closest('#confirmSubmitModal') ||
+          node.closest('#examRulesModal') ||
+          node.closest('#startRulesModal')
+        )
       ) {
         return false;
       }
 
+      // 3. ตรวจจับ <iframe>, Web Component (<tag-name>) หรือ Shadow DOM แปลกปลอมที่แทรกนอกพื้นที่ข้อสอบ
       if (tag === 'IFRAME') return true;
       if (tag.includes('-') && !tag.startsWith('MJX-')) return true;
       if (node.shadowRoot && (node.parentElement === document.body || node.parentElement === document.documentElement)) {
@@ -3649,104 +3626,6 @@
         return true;
       }
 
-      return false;
-    }
-
-    function isDockedDevToolsOpen() {
-      if (!isExamActive() || isMobileOrTouchDevice() || EXAM_STATE.isConfirmingSubmit || EXAM_STATE.isViewingRules) return false;
-      const iw = window.innerWidth || 0;
-      const ih = window.innerHeight || 0;
-      const ow = window.outerWidth || iw;
-      const oh = window.outerHeight || ih;
-      if (iw <= 0 || ih <= 0) return false;
-
-      const widthGap = ow - iw;
-      const heightGap = oh - ih;
-      const wRatio = ow / iw;
-      const hRatio = oh / ih;
-
-      // เทียบส่วนต่างของอัตราส่วนกว้าง/สูง เพื่อป้องกันการจับผิดพลาดจาก Browser Zoom (125%-150%)
-      const sideDocked = widthGap > 180 && (wRatio - hRatio) > 0.12;
-      const bottomDocked = heightGap > 240 && (hRatio - wRatio) > 0.16;
-      return sideDocked || bottomDocked;
-    }
-
-    function checkDockedDevToolsOrSidebar() {
-      if (isDockedDevToolsOpen()) {
-        recordCheatViolation(
-          'DOCKED_DEVTOOLS',
-          'ตรวจพบการเปิดเครื่องมือผู้พัฒนา (Docked DevTools) หรือแถบส่วนขยายด้านข้างในหน้าต่างสอบ'
-        );
-        return true;
-      }
-      return false;
-    }
-
-    function runProctorPeriodicChecks() {
-      if (!isExamActive() || EXAM_STATE.isConfirmingSubmit || EXAM_STATE.isViewingRules) return;
-      // ไม่ยิงเตือนซ้ำจาก Polling ขณะที่ผู้สอบกำลังอ่านหน้าต่างแจ้งเตือน หรือเพิ่งกดรับทราบภายใน 3 วินาที
-      if (EXAM_STATE.isWarningModalOpen) return;
-      if (Date.now() - (EXAM_STATE.lastWarningClosedAt || 0) < 3000) return;
-      if (Date.now() - LAST_ORIENTATION_CHANGE_MS < 2000) return;
-
-      // 1. ตรวจจับ Docked DevTools บน Desktop
-      if (!isMobileOrTouchDevice() && checkDockedDevToolsOrSidebar()) return;
-
-      // 2. ตรวจจับ iPad / Tablet Split View (หลังแน่ใจว่าไม่ได้เพิ่งหมุนจอ)
-      const sw = window.screen ? window.screen.width : 0;
-      const sh = window.screen ? window.screen.height : 0;
-      const iw = window.innerWidth || 0;
-      const ih = window.innerHeight || 0;
-      if (isMobileOrTouchDevice() && sw > 0 && sh > 0) {
-        const expectedFullWidth = (iw > ih) ? Math.max(sw, sh) : Math.min(sw, sh);
-        if (expectedFullWidth >= 740 && iw < expectedFullWidth * 0.76) {
-          recordCheatViolation(
-            'IPAD_SPLIT_VIEW',
-            `ตรวจพบการแบ่งหน้าจอ (Split View) บนแท็บเล็ต (ความกว้างจอ ${iw}/${expectedFullWidth}px)`
-          );
-          return;
-        }
-      }
-
-      // 3. ตรวจจับ Slide Over / หน้าต่างสูญเสียโฟกัส (ข้ามเมื่อ document.hidden เพราะ visibilitychange จับแล้ว)
-      if (!document.hidden && typeof document.hasFocus === 'function' && !document.hasFocus()) {
-        if (Date.now() - LAST_CALC_INTERACTION_MS < 1200) return;
-        if (Date.now() - LAST_SCROLL_OR_TOUCH_MS < 1000) return;
-        const activeTag = document.activeElement ? document.activeElement.tagName : '';
-        if (['SELECT', 'INPUT', 'TEXTAREA', 'IFRAME'].includes(activeTag)) return;
-
-        recordCheatViolation(
-          isMobileOrTouchDevice() ? 'IPAD_SLIDE_OVER' : 'WINDOW_FOCUS_LOST',
-          isMobileOrTouchDevice()
-            ? 'ตรวจพบการเปิดหน้าต่างลอย (Slide Over) หรือแตะใช้งานแอปอื่นซ้อนทับ'
-            : 'หน้าต่างข้อสอบสูญเสียการโฟกัส (อาจมีโปรแกรมอื่นซ้อนทับ)'
-        );
-      }
-    }
-    node.closest &&
-      (
-        node.closest('#studentExamView') ||
-        node.closest('#studentPortalView') ||
-        node.closest('#fullscreenCurtain') ||
-        node.closest('#cheatWarningModal') ||
-        node.closest('#confirmSubmitModal') ||
-        node.closest('#examRulesModal') ||
-        node.closest('#startRulesModal')
-      )
-    {
-      return false;
-    }
-
-    // 3. ตรวจจับ <iframe>, Web Component (<tag-name>) หรือ Shadow DOM แปลกปลอมที่แทรกนอกพื้นที่ข้อสอบ
-    if (tag === 'IFRAME') return true;
-    if (tag.includes('-') && !tag.startsWith('MJX-')) return true;
-    if (node.shadowRoot && (node.parentElement === document.body || node.parentElement === document.documentElement)) {
-      return true;
-    }
-    if (node.parentElement === document.documentElement && tag !== 'HEAD' && tag !== 'BODY') {
-      return true;
-    }
-    {
       return false;
     }
 
@@ -3968,7 +3847,13 @@
     }
 
     async function postSecurityEventToEdge(eventPayload) {
-      const { baseUrl, anonKey } = getSupabaseEdgeConfig();
+      const baseUrl = (typeof SUPABASE_CONFIG !== 'undefined' && SUPABASE_CONFIG.URL)
+        ? SUPABASE_CONFIG.URL.replace(/\/$/, '')
+        : '';
+      const anonKey = (typeof SUPABASE_CONFIG !== 'undefined' && SUPABASE_CONFIG.ANON_KEY)
+        ? SUPABASE_CONFIG.ANON_KEY
+        : '';
+
       if (!baseUrl || !anonKey) {
         throw new Error('Missing SUPABASE_CONFIG URL or ANON_KEY');
       }
@@ -4131,7 +4016,6 @@
         return;
       }
 
-      EXAM_STATE.isWarningModalOpen = true;
       document.getElementById('cheatModalStrikeBadge').textContent = `ครั้งที่ ${currentStrikes} / ${MAX_CHEAT_STRIKES}`;
       document.getElementById('cheatModalReasonText').textContent = reasonLabel;
       document.getElementById('cheatModalMetaText').textContent =
@@ -4156,35 +4040,57 @@
       const client = resolveSupabaseClient();
       if (!client) return;
       try {
-        let res = await client.from('submissions')
+        const res = await client.from('submissions')
           .update({ answers: EXAM_STATE.answers })
           .eq('session_id', EXAM_STATE.session.session_id)
           .eq('student_id', CURRENT_STUDENT.student_id)
           .eq('status', 'InProgress')
-          .select('session_id');
+          .select();
 
-        // หากยังไม่มีแถว InProgress บนเซิร์ฟเวอร์ ให้ลองสร้างใหม่
-        if (!res.error && (!res.data || !res.data.length)) {
-          res = await client.from('submissions')
-            .insert({
-              session_id: EXAM_STATE.session.session_id,
-              student_id: CURRENT_STUDENT.student_id,
-              status: 'InProgress',
-              started_at: new Date(EXAM_STATE.startedAtMs).toISOString(),
-              answers: EXAM_STATE.answers
-            })
-            .select('session_id');
-        }
-
-        if (!res.error && res.data && res.data.length > 0 && ind) {
+        if (!res.error && ind) {
           const t = new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
           ind.innerHTML = `<i class="bi bi-cloud-check-fill text-success"></i> บันทึกขึ้นคลาวด์แล้ว (${t})`;
-        } else if (ind) {
-          ind.innerHTML = '<i class="bi bi-hdd-fill text-secondary"></i> บันทึกในเครื่องแล้ว';
         }
-      } catch (_) {
-        if (ind) ind.innerHTML = '<i class="bi bi-hdd text-warning"></i> บันทึกในเครื่องแล้ว (รอซิงก์)';
-      }
+      } catch (_) { }
+    }
+
+    async function syncCheatLogsRealtime() {
+      if (!EXAM_STATE || !CURRENT_STUDENT) return;
+      const client = resolveSupabaseClient();
+      if (!client) return;
+      try {
+        let res = await client.from('submissions')
+          .update({
+            cheat_count: EXAM_STATE.cheatLogs.length,
+            cheat_logs: EXAM_STATE.cheatLogs,
+            answers: EXAM_STATE.answers
+          })
+          .eq('session_id', EXAM_STATE.session.session_id)
+          .eq('student_id', CURRENT_STUDENT.student_id)
+          .eq('status', 'InProgress')
+          .select();
+
+        if (res.error && String(res.error.message || '').includes('column')) {
+          await client.from('submissions')
+            .update({ answers: EXAM_STATE.answers })
+            .eq('session_id', EXAM_STATE.session.session_id)
+            .eq('student_id', CURRENT_STUDENT.student_id)
+            .eq('status', 'InProgress');
+          return;
+        }
+
+        if (!res.error && (!res.data || !res.data.length)) {
+          await client.from('submissions').insert({
+            session_id: EXAM_STATE.session.session_id,
+            student_id: CURRENT_STUDENT.student_id,
+            status: 'InProgress',
+            started_at: new Date(EXAM_STATE.startedAtMs).toISOString(),
+            answers: EXAM_STATE.answers,
+            cheat_count: EXAM_STATE.cheatLogs.length,
+            cheat_logs: EXAM_STATE.cheatLogs
+          });
+        }
+      } catch (_) { }
     }
 
     async function acknowledgeCheatWarning() {
@@ -4363,18 +4269,95 @@
           e.returnValue = '';
         }
       });
-
       // ปิดการแปลภาษาอัตโนมัติของเบราว์เซอร์
       document.documentElement.setAttribute('translate', 'no');
       document.documentElement.classList.add('notranslate');
 
-      // 8. บันทึกคำตอบและดันคิวหลักฐานทันทีเมื่อมีการปิดหน้าหรือรีเฟรช
-      window.addEventListener('pagehide', () => {
-        if (isExamActive()) {
-          saveExamProgressLocal();
-          flushSecurityEventQueue();
+      // 8. ตรวจจับ iPad Split View / Slide Over และ Docked DevTools
+      let LAST_VIEWPORT_CHECK_MS = 0;
+      function checkScreenAndDevtoolsAnomaly() {
+        if (!isExamActive() || EXAM_STATE.isConfirmingSubmit || EXAM_STATE.isViewingRules) return;
+        const now = Date.now();
+        if (now - LAST_VIEWPORT_CHECK_MS < 1500) return;
+        LAST_VIEWPORT_CHECK_MS = now;
+
+        const sw = window.screen ? window.screen.width : 0;
+        const sh = window.screen ? window.screen.height : 0;
+        const iw = window.innerWidth || 0;
+        const ih = window.innerHeight || 0;
+
+        // 8.1 ตรวจจับ iPad / Tablet Split View (ความกว้างหน้าต่างน้อยกว่าด้านที่แคบกว่าของหน้าจอจริงเกิน 22%)
+        if (isMobileOrTouchDevice() && sw > 0 && sh > 0) {
+          const expectedFullWidth = (iw > ih) ? Math.max(sw, sh) : Math.min(sw, sh);
+          if (expectedFullWidth > 0 && iw < expectedFullWidth * 0.78) {
+            recordCheatViolation(
+              'IPAD_SPLIT_VIEW',
+              `ตรวจพบการแบ่งหน้าจอ (Split View) บนแท็บเล็ต (ความกว้างจอ ${iw}/${expectedFullWidth}px)`
+            );
+            return;
+          }
         }
-      });
+
+        // 8.2 ตรวจจับการเปิด Docked DevTools บนคอมพิวเตอร์โดยไม่กด F12
+        if (!isMobileOrTouchDevice()) {
+          const widthGap = (window.outerWidth || iw) - iw;
+          const heightGap = (window.outerHeight || ih) - ih;
+          if (widthGap > 180 || heightGap > 220) {
+            recordCheatViolation(
+              'DEVTOOLS_DOCKED',
+              `ตรวจพบการเปิดแถบเครื่องมือผู้พัฒนาซ้อนในหน้าต่าง (ส่วนต่าง ${widthGap}x${heightGap}px)`
+            );
+          }
+        }
+      }
+      window.addEventListener('resize', checkScreenAndDevtoolsAnomaly);
+      setInterval(checkScreenAndDevtoolsAnomaly, 4000);
+
+      // 9. ตรวจจับ iPad Slide Over / Floating App (หน้าต่างเสียโฟกัสแม้ยังมองเห็นหน้าเว็บ)
+      setInterval(() => {
+        if (!isExamActive() || EXAM_STATE.isConfirmingSubmit || EXAM_STATE.isViewingRules) return;
+        if (document.hidden) return; // visibilitychange จัดการกรณีสลับแอปเต็มจออยู่แล้ว
+        if (typeof document.hasFocus === 'function' && !document.hasFocus()) {
+          if (Date.now() - LAST_CALC_INTERACTION_MS < 1200) return;
+          if (Date.now() - LAST_SCROLL_OR_TOUCH_MS < 800) return;
+          const activeTag = document.activeElement ? document.activeElement.tagName : '';
+          if (['SELECT', 'INPUT', 'TEXTAREA', 'IFRAME'].includes(activeTag)) return;
+
+          recordCheatViolation(
+            isMobileOrTouchDevice() ? 'IPAD_SLIDE_OVER' : 'WINDOW_FOCUS_LOST',
+            isMobileOrTouchDevice()
+              ? 'ตรวจพบการเปิดหน้าต่างลอย (Slide Over) หรือแตะใช้งานแอปอื่นซ้อนทับ'
+              : 'หน้าต่างข้อสอบสูญเสียการโฟกัส (อาจมีโปรแกรมอื่นซ้อนทับ)'
+          );
+        }
+      }, 2500);
+
+      // 10. ตรวจจับส่วนขยาย AI / Overlay แปลกปลอมที่แทรกเข้ามาในหน้าเว็บ
+      if (typeof MutationObserver !== 'undefined') {
+        const extObserver = new MutationObserver((mutations) => {
+          if (!isExamActive()) return;
+          for (const m of mutations) {
+            for (const node of m.addedNodes) {
+              if (node.nodeType !== 1) continue;
+              const tag = (node.tagName || '').toUpperCase();
+              const htmlSnippet = (node.outerHTML || '').slice(0, 400).toLowerCase();
+              const isExtensionFrame = (tag === 'IFRAME' || tag === 'SCRIPT')
+                && /(chrome-extension|moz-extension|safari-web-extension|chatgpt|monica|sider|grammarly)/i.test(htmlSnippet);
+              const isShadowHost = Boolean(node.shadowRoot) && !node.closest('#studentExamView, .modal, mjx-container');
+
+              if (isExtensionFrame || isShadowHost) {
+                try { node.remove(); } catch (_) { }
+                recordCheatViolation(
+                  'EXTENSION_OVERLAY',
+                  'ตรวจพบส่วนขยายเบราว์เซอร์หรือหน้าต่างช่วยตอบแทรกเข้ามาในหน้าข้อสอบ'
+                );
+                return;
+              }
+            }
+          }
+        });
+        extObserver.observe(document.documentElement, { childList: true, subtree: true });
+      }
     }
 
     function updateProctorBadge() {
@@ -4849,15 +4832,13 @@
         return;
       }
 
-      const nowEst = Date.now() + (EXAM_STATE.clockOffsetMs || 0);
-      const remainSec = Math.max(0, Math.floor((EXAM_STATE.endAtMs - nowEst) / 1000));
+      const remainSec = Math.max(0, Math.floor((EXAM_STATE.endAtMs - Date.now()) / 1000));
       const mins = Math.floor(remainSec / 60);
       const secs = remainSec % 60;
       txt.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
       pill.classList.toggle('warning', remainSec <= 300);
 
-      // ป้องกันการยิง submitExam ซ้ำทุกวินาทีเมื่อค้างบังคับส่งขณะเน็ตหลุด
-      if (remainSec <= 0 && !EXAM_STATE.isSubmitting && !EXAM_STATE.pendingForcedSubmit) {
+      if (remainSec <= 0 && !EXAM_STATE.isSubmitting) {
         submitExam(true, false);
       }
     }
@@ -4890,8 +4871,6 @@
       execBtn.disabled = false;
       cancelBtn.disabled = false;
       closeBtn.disabled = false;
-      cancelBtn.classList.remove('hidden');
-      closeBtn.classList.remove('hidden');
       execBtn.innerHTML = '<i class="bi bi-check2-circle me-1"></i> ยืนยันส่งข้อสอบ';
       jumpBtn.classList.toggle('hidden', unanswered === 0);
 
@@ -4917,6 +4896,30 @@
       if (modal) modal.hide();
       if (idx >= 0) {
         jumpToQuestion(idx);
+      }
+    }
+
+    async function executeSubmitFromModal() {
+      const execBtn = document.getElementById('btnExecuteSubmit');
+      const cancelBtn = document.getElementById('btnCancelConfirmSubmit');
+      const closeBtn = document.getElementById('btnCloseConfirmSubmit');
+      const errEl = document.getElementById('confirmSubmitErr');
+
+      execBtn.disabled = true;
+      cancelBtn.disabled = true;
+      closeBtn.disabled = true;
+      errEl.classList.add('hidden');
+      execBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>กำลังส่งกระดาษคำตอบ...';
+
+      const ok = await submitExam(false, false);
+      if (ok) {
+        const modal = bootstrap.Modal.getInstance(document.getElementById('confirmSubmitModal'));
+        if (modal) modal.hide();
+      } else {
+        execBtn.disabled = false;
+        cancelBtn.disabled = false;
+        closeBtn.disabled = false;
+        execBtn.innerHTML = '<i class="bi bi-check2-circle me-1"></i> ลองส่งอีกครั้ง';
       }
     }
 
@@ -4952,107 +4955,17 @@
       bootstrap.Modal.getOrCreateInstance(document.getElementById('submitResultModal')).show();
     }
 
-    function showForcedSubmitRetryModal(isTimeout, isCheatAutoSubmit, errorMsg) {
-      if (!EXAM_STATE) return;
-      EXAM_STATE.isConfirmingSubmit = true;
-
-      const total = EXAM_STATE.questions.length;
-      const answered = EXAM_STATE.questions.filter(q => isQuestionAnswered(q, EXAM_STATE.answers[q.question_id])).length;
-      const unanswered = total - answered;
-      const flagged = EXAM_STATE.flagged.size;
-
-      document.getElementById('cfStatAnswered').textContent = answered;
-      document.getElementById('cfStatUnanswered').textContent = unanswered;
-      document.getElementById('cfStatFlagged').textContent = flagged;
-      document.getElementById('btnJumpFirstUnanswered').classList.add('hidden');
-
-      const iconEl = document.getElementById('confirmSubmitIcon');
-      const headEl = document.getElementById('confirmSubmitHeading');
-      const detailEl = document.getElementById('confirmSubmitDetail');
-      const errEl = document.getElementById('confirmSubmitErr');
-      const execBtn = document.getElementById('btnExecuteSubmit');
-      const cancelBtn = document.getElementById('btnCancelConfirmSubmit');
-      const closeBtn = document.getElementById('btnCloseConfirmSubmit');
-
-      if (isCheatAutoSubmit) {
-        iconEl.innerHTML = '<i class="bi bi-exclamation-octagon-fill text-danger"></i>';
-        headEl.textContent = 'ครบกำหนดบังคับส่งข้อสอบอัตโนมัติ';
-        detailEl.textContent = 'กรุณาเชื่อมต่ออินเทอร์เน็ตแล้วกดปุ่มด้านล่างเพื่อส่งกระดาษคำตอบ (ไม่สามารถกลับไปแก้ไขคำตอบได้)';
-      } else {
-        iconEl.innerHTML = '<i class="bi bi-alarm-fill text-warning"></i>';
-        headEl.textContent = 'หมดเวลาทำข้อสอบแล้ว';
-        detailEl.textContent = 'คำตอบของคุณถูกบันทึกไว้ในเครื่องอย่างปลอดภัย กรุณาเชื่อมต่ออินเทอร์เน็ตแล้วกดส่งอีกครั้ง';
-      }
-
-      errEl.textContent = errorMsg;
-      errEl.classList.remove('hidden');
-
-      // ปิดปุ่มยกเลิก/ปิดหน้าต่าง เพื่อไม่ให้ผู้สอบกลับไปแก้คำตอบหลังหมดเวลาหรือครบ 5 ครั้ง
-      cancelBtn.disabled = true;
-      cancelBtn.classList.add('hidden');
-      closeBtn.disabled = true;
-      closeBtn.classList.add('hidden');
-
-      execBtn.disabled = false;
-      execBtn.innerHTML = '<i class="bi bi-arrow-repeat me-1"></i> ลองส่งกระดาษคำตอบอีกครั้ง';
-
-      bootstrap.Modal.getOrCreateInstance(document.getElementById('confirmSubmitModal')).show();
-    }
-
-    async function executeSubmitFromModal() {
-      if (!EXAM_STATE) return;
-      const execBtn = document.getElementById('btnExecuteSubmit');
-      const cancelBtn = document.getElementById('btnCancelConfirmSubmit');
-      const closeBtn = document.getElementById('btnCloseConfirmSubmit');
-      const errEl = document.getElementById('confirmSubmitErr');
-
-      const forced = EXAM_STATE.pendingForcedSubmit;
-      const isTimeout = Boolean(forced && forced.isTimeout);
-      const isCheatAutoSubmit = Boolean(forced && forced.isCheatAutoSubmit);
-
-      execBtn.disabled = true;
-      cancelBtn.disabled = true;
-      closeBtn.disabled = true;
-      errEl.classList.add('hidden');
-      execBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>กำลังส่งกระดาษคำตอบ...';
-
-      const ok = await submitExam(isTimeout, isCheatAutoSubmit);
-      if (ok) {
-        cancelBtn.classList.remove('hidden');
-        closeBtn.classList.remove('hidden');
-        const modal = bootstrap.Modal.getInstance(document.getElementById('confirmSubmitModal'));
-        if (modal) modal.hide();
-      } else {
-        execBtn.disabled = false;
-        if (!forced) {
-          cancelBtn.disabled = false;
-          closeBtn.disabled = false;
-        }
-        execBtn.innerHTML = '<i class="bi bi-check2-circle me-1"></i> ลองส่งอีกครั้ง';
-      }
-    }
-
     async function submitExam(isTimeout, isCheatAutoSubmit) {
       if (!EXAM_STATE || EXAM_STATE.isSubmitting) return false;
       EXAM_STATE.isSubmitting = true;
       EXAM_STATE.isConfirmingSubmit = false;
 
-      if (isTimeout || isCheatAutoSubmit) {
-        EXAM_STATE.pendingForcedSubmit = {
-          isTimeout: Boolean(isTimeout),
-          isCheatAutoSubmit: Boolean(isCheatAutoSubmit)
-        };
-      }
-
       const st = EXAM_STATE;
       const se = st.session;
-      const { baseUrl, anonKey } = getSupabaseEdgeConfig();
+      const baseUrl = SUPABASE_CONFIG.URL.replace(/\/$/, '');
+      const anonKey = SUPABASE_CONFIG.ANON_KEY;
 
       try {
-        if (!baseUrl || !anonKey) {
-          throw new Error('ไม่พบค่าตั้งค่าการเชื่อมต่อเซิร์ฟเวอร์');
-        }
-
         // ดันคิวหลักฐานความปลอดภัยที่ค้างอยู่ขึ้นเซิร์ฟเวอร์ก่อนส่งข้อสอบ
         if (typeof flushSecurityEventQueue === 'function') {
           await flushSecurityEventQueue().catch(() => { });
@@ -5079,16 +4992,8 @@
           throw new Error(result.error || 'เซิร์ฟเวอร์ปฏิเสธการส่งข้อสอบ');
         }
 
-        const secQueueKey = getSecurityQueueStorageKey();
         stopExamTimers();
-        try {
-          localStorage.removeItem(st.localKey);
-          localStorage.removeItem(secQueueKey);
-        } catch (_) { }
-
-        const cfModal = bootstrap.Modal.getInstance(document.getElementById('confirmSubmitModal'));
-        if (cfModal) cfModal.hide();
-
+        try { localStorage.removeItem(st.localKey); } catch (_) { }
         EXAM_STATE = null;
         showPortalView();
 
@@ -5103,172 +5008,304 @@
         return true;
       } catch (err) {
         EXAM_STATE.isSubmitting = false;
-        const msg = 'ไม่สามารถส่งข้อสอบได้ กรุณาตรวจสอบอินเทอร์เน็ตแล้วลองใหม่ (คำตอบของคุณยังปลอดภัยอยู่ในเครื่อง): ' + (err.message || err);
-
-        if (isTimeout || isCheatAutoSubmit) {
-          showForcedSubmitRetryModal(isTimeout, isCheatAutoSubmit, msg);
+        const errEl = document.getElementById('confirmSubmitErr');
+        if (errEl) {
+          errEl.textContent = 'ไม่สามารถส่งข้อสอบได้ กรุณาตรวจสอบอินเทอร์เน็ตแล้วลองใหม่ (คำตอบของคุณยังปลอดภัยอยู่ในเครื่อง): ' + (err.message || err);
+          errEl.classList.remove('hidden');
         } else {
-          const errEl = document.getElementById('confirmSubmitErr');
-          if (errEl) {
-            errEl.textContent = msg;
-            errEl.classList.remove('hidden');
-          }
+          alert('เกิดข้อผิดพลาดในการส่งข้อสอบ: ' + (err.message || err));
         }
         return false;
       }
     }
 
     /* ==================== ดูเฉลยละเอียดหลังสอบ (เมื่อครูเปิดอนุญาต) ==================== */
-    async function openAnswerReview(subIdx) {
-      const sub = PORTAL_SUBMISSIONS[subIdx];
-      if (!sub) return;
-      const se = PORTAL_SESSIONS.find(s => s.session_id === sub.session_id);
-      if (!se) return;
+    async function openAnswerReview(sessionId) {
+      const se = PORTAL_SESSIONS.find(s => s.session_id === sessionId);
+      const sub = PORTAL_SUBMISSIONS.find(s => s.session_id === sessionId && String(s.status).startsWith('Submitted'));
+      if (!se || !sub) return;
+      const client = resolveSupabaseClient();
 
       document.getElementById('reviewModalTitle').textContent = `เฉลยละเอียด: ${se.title}`;
       const body = document.getElementById('reviewModalBody');
       body.innerHTML = '<div class="text-center py-4"><span class="spinner-border spinner-border-sm me-2"></span>กำลังโหลดเฉลย...</div>';
       bootstrap.Modal.getOrCreateInstance(document.getElementById('resultReviewModal')).show();
 
-      try {
-        const { baseUrl, anonKey } = getSupabaseEdgeConfig();
-        const revResp = await fetch(`${baseUrl}/functions/v1/get-exam-questions`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'apikey': anonKey,
-            'Authorization': `Bearer ${anonKey}`
-          },
-          body: JSON.stringify({
-            session_id: se.session_id,
-            student_id: CURRENT_STUDENT.student_id,
-            mode: 'review'
-          })
-        });
-
-        const revPayload = await revResp.json();
-        if (!revResp.ok || !revPayload.ok) {
-          body.innerHTML = `<div class="alert alert-warning mb-0">${esc(revPayload.error || 'ไม่สามารถโหลดเฉลยได้')}</div>`;
-          return;
-        }
-
-        const qData = revPayload.questions || [];
-        const qMap = new Map(qData.map(q => [q.question_id, q]));
-        const qs = (se.question_ids || []).map(id => qMap.get(id)).filter(Boolean).map(q => prepareQuestionItem(q, null, false));
-
-        let ansObj = sub.answers || {};
-        if (typeof ansObj === 'string') {
-          try { ansObj = JSON.parse(ansObj); } catch (_) { ansObj = {}; }
-        }
-
-        body.innerHTML = `<div class="alert alert-primary border-0 rounded-3 mb-3">
-          คะแนนที่ได้: <strong>${sub.score} / ${sub.max_score}</strong> คะแนน (${sub.percent}%)
-        </div>` + qs.map((q, idx) => {
-          const rawMyAns = ansObj[q.question_id];
-          const isRight = gradeQuestion(q, rawMyAns);
-          const meta = getQuestionTypeMeta(q.qKind, q);
-          let detailHtml = '';
-
-          if (q.qKind === 'TRUE_FALSE') {
-            const myTF = normalizeTFAnswerCanonical(rawMyAns);
-            detailHtml = `
-              <div class="small mb-1">คำตอบของคุณ: <strong>${myTF ? esc(myTF) : 'ไม่ได้ตอบ'}</strong></div>
-              <div class="small text-success fw-bold mb-1">เฉลยที่ถูกต้อง: ${esc(q.canonicalCorrect)}</div>
-            `;
-          } else if (q.qKind === 'MATCHING') {
-            const md = q.matchData;
-            const stMap = parseStudentMatchAnswer(rawMyAns, q);
-            const rightByOrig = new Map(md.rightItems.map(r => [r.origLabel, r]));
-            detailHtml = `<div class="table-responsive mt-2"><table class="table table-sm table-bordered bg-white mb-1 small">
-              <thead class="table-light"><tr><th>รายการฝั่งซ้าย</th><th>คำตอบของคุณ</th><th>เฉลยที่ถูกต้อง</th></tr></thead>
-              <tbody>
-                ${md.leftItems.map(l => {
-              const myLbl = stMap[l.key] || '';
-              const corLbl = md.correctMap[l.key] || '';
-              const pairOk = myLbl && myLbl === corLbl;
-              const myItem = rightByOrig.get(myLbl);
-              const corItem = rightByOrig.get(corLbl);
-              return `<tr>
-                    <td><strong>${esc(l.key)}.</strong> ${formatMathText(l.text)}</td>
-                    <td class="${pairOk ? 'text-success fw-semibold' : 'text-danger'}">
-                      ${myItem ? `${esc(myLbl)}. ${formatMathText(myItem.text)}` : 'ไม่ได้จับคู่'}
-                      <i class="bi ${pairOk ? 'bi-check-circle-fill' : 'bi-x-circle-fill'} ms-1"></i>
-                    </td>
-                    <td class="text-success fw-semibold">${corItem ? `${esc(corLbl)}. ${formatMathText(corItem.text)}` : '-'}</td>
-                  </tr>`;
-            }).join('')}
-              </tbody>
-            </table></div>`;
-          } else if (q.qKind === 'ORDERING') {
-            const od = q.orderData;
-            const stOrder = parseStudentOrderAnswer(rawMyAns, q);
-            const itemMap = new Map(od.items.map(it => [it.origNum, it]));
-            detailHtml = `
-              <div class="small text-muted mb-2"><i class="bi bi-arrow-down-up me-1"></i>ทิศทาง: ${esc(od.direction)}</div>
-              <div class="row g-2 mt-1">
-                <div class="col-md-6">
-                  <div class="bg-white border rounded-3 p-2 h-100">
-                    <div class="small fw-bold mb-1">ลำดับที่คุณเรียง</div>
-                    ${stOrder.length ? stOrder.map((num, pIdx) => {
-              const it = itemMap.get(num);
-              const posOk = od.correctOrder[pIdx] === num;
-              return `<div class="small mb-1 ${posOk ? 'text-success' : 'text-danger'}">
-                        <strong>${pIdx + 1}.</strong> ${it ? formatMathText(it.text) : '-'}
-                        <i class="bi ${posOk ? 'bi-check-lg' : 'bi-x-lg'}"></i>
-                      </div>`;
-            }).join('') : '<div class="small text-muted">ไม่ได้ตอบ</div>'}
-                  </div>
-                </div>
-                <div class="col-md-6">
-                  <div class="bg-white border border-success border-opacity-50 rounded-3 p-2 h-100">
-                    <div class="small fw-bold text-success mb-1">ลำดับที่ถูกต้อง</div>
-                    ${od.correctOrder.map((num, pIdx) => {
-              const it = itemMap.get(num);
-              return `<div class="small mb-1"><strong>${pIdx + 1}.</strong> ${it ? formatMathText(it.text) : '-'}</div>`;
-            }).join('')}
-                  </div>
-                </div>
-              </div>
-            `;
-          } else {
-            const myAns = normalizeChoiceAnswer(rawMyAns);
-            const corAns = normalizeChoiceAnswer(q.correct_answer);
-            const choices = [q.choice_a, q.choice_b, q.choice_c, q.choice_d, q.choice_e];
-            const choiceImgs = [q.choice_a_img, q.choice_b_img, q.choice_c_img, q.choice_d_img, q.choice_e_img];
-            const myImg = myAns ? choiceImgs[Number(myAns) - 1] : '';
-            const corImg = corAns ? choiceImgs[Number(corAns) - 1] : '';
-            detailHtml = `
-              <div class="small mb-1">
-                คำตอบของคุณ: <strong>${myAns ? `${myAns}. ${formatMathText(choices[Number(myAns) - 1] || '')}` : 'ไม่ได้ตอบ'}</strong>
-                ${myImg ? `<div class="mt-1"><img src="${esc(myImg)}" class="img-fluid rounded-2 border" style="max-height:110px;"></div>` : ''}
-              </div>
-              <div class="small text-success fw-bold mb-1">
-                เฉลยที่ถูกต้อง: ${corAns}. ${formatMathText(choices[Number(corAns) - 1] || '')}
-                ${corImg ? `<div class="mt-1"><img src="${esc(corImg)}" class="img-fluid rounded-2 border" style="max-height:110px;"></div>` : ''}
-              </div>
-            `;
-          }
-
-          return `<div class="border rounded-3 p-3 mb-3 ${isRight ? 'border-success bg-success bg-opacity-10' : 'border-danger bg-danger bg-opacity-10'}">
-            <div class="d-flex justify-content-between align-items-center flex-wrap gap-1 mb-2">
-              <div class="d-flex align-items-center gap-2">
-                <span class="fw-bold">ข้อที่ ${idx + 1}</span>
-                <span class="qtype-badge ${meta.cls}" style="padding:0.15rem 0.5rem;font-size:11.5px;">${esc(meta.label)}</span>
-              </div>
-              <span class="badge ${isRight ? 'bg-success' : 'bg-danger'}">${isRight ? 'ตอบถูก' : 'ตอบผิด'}</span>
-            </div>
-            <div class="mb-2">${formatMathText(q.stemText || q.question_text)}</div>
-            ${q.question_img ? `<div class="mb-2"><img src="${esc(q.question_img)}" class="img-fluid rounded-2 border" style="max-height:200px;"></div>` : ''}
-            ${detailHtml}
-            ${q.solution_text ? `<div class="small bg-white p-2 rounded-2 border mt-2"><strong>คำอธิบาย:</strong> ${formatMathText(q.solution_text)}</div>` : ''}
-          </div>`;
-        }).join('');
-
-        typesetMath([body]);
-      } catch (err) {
-        body.innerHTML = `<div class="alert alert-danger border-0 rounded-3 mb-0">โหลดเฉลยไม่สำเร็จ กรุณาตรวจสอบอินเทอร์เน็ตแล้วลองใหม่อีกครั้ง (${esc(err.message || err)})</div>`;
+      const baseUrl = SUPABASE_CONFIG.URL.replace(/\/$/, '');
+      const anonKey = SUPABASE_CONFIG.ANON_KEY;
+      const revResp = await fetch(`${baseUrl}/functions/v1/get-exam-questions`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'apikey': anonKey,
+          'Authorization': `Bearer ${anonKey}`
+        },
+        body: JSON.stringify({
+          session_id: sessionId,
+          student_id: CURRENT_STUDENT.student_id,
+          mode: 'review'
+        })
+      });
+      const revPayload = await revResp.json();
+      if (!revResp.ok || !revPayload.ok) {
+        body.innerHTML = `<div class="alert alert-warning mb-0">${esc(revPayload.error || 'ไม่สามารถโหลดเฉลยได้')}</div>`;
+        return;
       }
+      const qData = revPayload.questions || [];
+      const qMap = new Map((qData || []).map(q => [q.question_id, q]));
+      const qs = (se.question_ids || []).map(id => qMap.get(id)).filter(Boolean).map(q => prepareQuestionItem(q, null, false));
+      const ansObj = sub.answers || {};
+
+      body.innerHTML = `<div class="alert alert-primary border-0 rounded-3 mb-3">
+      คะแนนที่ได้: <strong>${sub.score} / ${sub.max_score}</strong> คะแนน (${sub.percent}%)
+    </div>` + qs.map((q, idx) => {
+        const rawMyAns = ansObj[q.question_id];
+        const isRight = gradeQuestion(q, rawMyAns);
+        const meta = getQuestionTypeMeta(q.qKind, q);
+        let detailHtml = '';
+
+        if (q.qKind === 'TRUE_FALSE') {
+          const myTF = normalizeTFAnswerCanonical(rawMyAns);
+          detailHtml = `
+          <div class="small mb-1">คำตอบของคุณ: <strong>${myTF ? esc(myTF) : 'ไม่ได้ตอบ'}</strong></div>
+          <div class="small text-success fw-bold mb-1">เฉลยที่ถูกต้อง: ${esc(q.canonicalCorrect)}</div>
+        `;
+        } else if (q.qKind === 'MATCHING') {
+          const md = q.matchData;
+          const stMap = parseStudentMatchAnswer(rawMyAns, q);
+          const rightByOrig = new Map(md.rightItems.map(r => [r.origLabel, r]));
+          detailHtml = `<div class="table-responsive mt-2"><table class="table table-sm table-bordered bg-white mb-1 small">
+          <thead class="table-light"><tr><th>รายการฝั่งซ้าย</th><th>คำตอบของคุณ</th><th>เฉลยที่ถูกต้อง</th></tr></thead>
+          <tbody>
+            ${md.leftItems.map(l => {
+            const myLbl = stMap[l.key] || '';
+            const corLbl = md.correctMap[l.key] || '';
+            const pairOk = myLbl && myLbl === corLbl;
+            const myItem = rightByOrig.get(myLbl);
+            const corItem = rightByOrig.get(corLbl);
+            return `<tr>
+                <td><strong>${esc(l.key)}.</strong> ${formatMathText(l.text)}</td>
+                <td class="${pairOk ? 'text-success fw-semibold' : 'text-danger'}">
+                  ${myItem ? `${esc(myLbl)}. ${formatMathText(myItem.text)}` : 'ไม่ได้จับคู่'}
+                  <i class="bi ${pairOk ? 'bi-check-circle-fill' : 'bi-x-circle-fill'} ms-1"></i>
+                </td>
+                <td class="text-success fw-semibold">${corItem ? `${esc(corLbl)}. ${formatMathText(corItem.text)}` : '-'}</td>
+              </tr>`;
+          }).join('')}
+          </tbody>
+        </table></div>`;
+        } else if (q.qKind === 'ORDERING') {
+          const od = q.orderData;
+          const stOrder = parseStudentOrderAnswer(rawMyAns, q);
+          const itemMap = new Map(od.items.map(it => [it.origNum, it]));
+          detailHtml = `
+          <div class="small text-muted mb-2"><i class="bi bi-arrow-down-up me-1"></i>ทิศทาง: ${esc(od.direction)}</div>
+          <div class="row g-2 mt-1">
+            <div class="col-md-6">
+              <div class="bg-white border rounded-3 p-2 h-100">
+                <div class="small fw-bold mb-1">ลำดับที่คุณเรียง</div>
+                ${stOrder.length ? stOrder.map((num, pIdx) => {
+            const it = itemMap.get(num);
+            const posOk = od.correctOrder[pIdx] === num;
+            return `<div class="small mb-1 ${posOk ? 'text-success' : 'text-danger'}">
+                    <strong>${pIdx + 1}.</strong> ${it ? formatMathText(it.text) : '-'}
+                    <i class="bi ${posOk ? 'bi-check-lg' : 'bi-x-lg'}"></i>
+                  </div>`;
+          }).join('') : '<div class="small text-muted">ไม่ได้ตอบ</div>'}
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="bg-white border border-success border-opacity-50 rounded-3 p-2 h-100">
+                <div class="small fw-bold text-success mb-1">ลำดับที่ถูกต้อง</div>
+                ${od.correctOrder.map((num, pIdx) => {
+            const it = itemMap.get(num);
+            return `<div class="small mb-1"><strong>${pIdx + 1}.</strong> ${it ? formatMathText(it.text) : '-'}</div>`;
+          }).join('')}
+              </div>
+            </div>
+          </div>
+        `;
+        } else {
+          const myAns = normalizeChoiceAnswer(rawMyAns);
+          const corAns = normalizeChoiceAnswer(q.correct_answer);
+          const choices = [q.choice_a, q.choice_b, q.choice_c, q.choice_d, q.choice_e];
+          const choiceImgs = [q.choice_a_img, q.choice_b_img, q.choice_c_img, q.choice_d_img, q.choice_e_img];
+          const myImg = myAns ? choiceImgs[Number(myAns) - 1] : '';
+          const corImg = corAns ? choiceImgs[Number(corAns) - 1] : '';
+          detailHtml = `
+          <div class="small mb-1">
+            คำตอบของคุณ: <strong>${myAns ? `${myAns}. ${formatMathText(choices[Number(myAns) - 1] || '')}` : 'ไม่ได้ตอบ'}</strong>
+            ${myImg ? `<div class="mt-1"><img src="${esc(myImg)}" class="img-fluid rounded-2 border" style="max-height:110px;"></div>` : ''}
+          </div>
+          <div class="small text-success fw-bold mb-1">
+            เฉลยที่ถูกต้อง: ${corAns}. ${formatMathText(choices[Number(corAns) - 1] || '')}
+            ${corImg ? `<div class="mt-1"><img src="${esc(corImg)}" class="img-fluid rounded-2 border" style="max-height:110px;"></div>` : ''}
+          </div>
+        `;
+        }
+
+        return `<div class="border rounded-3 p-3 mb-3 ${isRight ? 'border-success bg-success bg-opacity-10' : 'border-danger bg-danger bg-opacity-10'}">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-1 mb-2">
+          <div class="d-flex align-items-center gap-2">
+            <span class="fw-bold">ข้อที่ ${idx + 1}</span>
+            <span class="qtype-badge ${meta.cls}" style="padding:0.15rem 0.5rem;font-size:11.5px;">${esc(meta.label)}</span>
+          </div>
+          <span class="badge ${isRight ? 'bg-success' : 'bg-danger'}">${isRight ? 'ตอบถูก' : 'ตอบผิด'}</span>
+        </div>
+        <div class="mb-2">${formatMathText(q.stemText || q.question_text)}</div>
+        ${q.question_img ? `<div class="mb-2"><img src="${esc(q.question_img)}" class="img-fluid rounded-2 border" style="max-height:200px;"></div>` : ''}
+        ${detailHtml}
+        ${q.solution_text ? `<div class="small bg-white p-2 rounded-2 border mt-2"><strong>คำอธิบาย:</strong> ${formatMathText(q.solution_text)}</div>` : ''}
+      </div>`;
+      }).join('');
+      typesetMath([body]);
     }
+
+    // /* ==================== ดูรายละเอียดคำตอบที่นักเรียนส่ง (ไม่แสดงถูก-ผิด คะแนนรายข้อ และเฉลย) ==================== */
+    // async function openSubmittedAnswersView(subIdx) {
+    //   const sub = PORTAL_SUBMISSIONS[subIdx];
+    //   if (!sub) return;
+    //   const se = PORTAL_SESSIONS.find(s => s.session_id === sub.session_id) || {};
+    //   const client = resolveSupabaseClient();
+
+    //   document.getElementById('reviewModalTitle').textContent = `รายละเอียดคำตอบที่ส่ง: ${se.title || sub.session_id}`;
+    //   const body = document.getElementById('reviewModalBody');
+    //   body.innerHTML = '<div class="text-center py-4"><span class="spinner-border spinner-border-sm me-2"></span>กำลังโหลดคำตอบที่ส่ง...</div>';
+    //   bootstrap.Modal.getOrCreateInstance(document.getElementById('resultReviewModal')).show();
+
+    //   try {
+    //     let ansObj = sub.answers || {};
+    //     if (typeof ansObj === 'string') {
+    //       try { ansObj = JSON.parse(ansObj); } catch (_) { ansObj = {}; }
+    //     }
+
+    //     const qIds = (Array.isArray(se.question_ids) && se.question_ids.length)
+    //       ? se.question_ids
+    //       : Object.keys(ansObj);
+
+    //     if (!qIds.length) {
+    //       body.innerHTML = '<div class="text-center text-muted py-4">ไม่พบรายการข้อสอบในประวัติการส่งนี้</div>';
+    //       return;
+    //     }
+
+    //     // ดึงเฉพาะโจทย์และตัวเลือก โดยไม่ดึงคอลัมน์ correct_answer และ solution_text เพื่อป้องกันการดูเฉลย
+    //     const { data: qData, error: qErr } = await client
+    //       .from('questions')
+    //       .select('question_id, question_text, question_img, question_type, choice_a, choice_b, choice_c, choice_d, choice_e, choice_a_img, choice_b_img, choice_c_img, choice_d_img, choice_e_img, question_data')
+    //       .in('question_id', qIds);
+
+    //     if (qErr) throw qErr;
+
+    //     const qMap = new Map((qData || []).map(q => [q.question_id, q]));
+    //     const qs = qIds
+    //       .map(id => qMap.get(id))
+    //       .filter(Boolean)
+    //       .map(q => prepareQuestionItem({ ...q, correct_answer: '', solution_text: '' }, null, false));
+
+    //     const answeredCount = qs.filter(q => isQuestionAnswered(q, ansObj[q.question_id])).length;
+    //     const submittedTimeText = sub.submitted_at
+    //       ? new Date(sub.submitted_at).toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short' })
+    //       : '-';
+
+    //     body.innerHTML = `
+    //     <div class="alert alert-light border rounded-3 mb-3 small">
+    //       <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+    //         <div><i class="bi bi-calendar-check text-primary me-1"></i>ส่งข้อสอบเมื่อ: <strong>${esc(submittedTimeText)}</strong></div>
+    //         <div>จำนวนข้อที่บันทึกคำตอบ: <strong>${answeredCount} / ${qs.length} ข้อ</strong></div>
+    //       </div>
+    //       <div class="text-muted mt-1">
+    //         <i class="bi bi-info-circle me-1"></i>หน้านี้แสดงเฉพาะคำตอบที่คุณเลือกส่งไว้เท่านั้น ไม่แสดงผลถูก-ผิด คะแนนรายข้อ หรือเฉลย
+    //       </div>
+    //     </div>
+    //   ` + qs.map((q, idx) => {
+    //       const rawMyAns = ansObj[q.question_id];
+    //       const hasAns = isQuestionAnswered(q, rawMyAns);
+    //       const meta = getQuestionTypeMeta(q.qKind, q);
+    //       let detailHtml = '';
+
+    //       if (q.qKind === 'TRUE_FALSE') {
+    //         const myTF = normalizeTFAnswerCanonical(rawMyAns);
+    //         detailHtml = `
+    //         <div class="bg-light border rounded-3 p-2 px-3 small">
+    //           <span class="text-muted">คำตอบที่คุณเลือก:</span>
+    //           <strong class="ms-1 text-dark">${myTF ? esc(myTF) : '<span class="text-muted fst-italic">ไม่ได้ตอบ</span>'}</strong>
+    //         </div>
+    //       `;
+    //       } else if (q.qKind === 'MATCHING') {
+    //         const md = q.matchData;
+    //         const stMap = parseStudentMatchAnswer(rawMyAns, q);
+    //         const rightByOrig = new Map(md.rightItems.map(r => [r.origLabel, r]));
+    //         detailHtml = `<div class="table-responsive mt-2">
+    //         <table class="table table-sm table-bordered bg-white mb-0 small">
+    //           <thead class="table-light">
+    //             <tr>
+    //               <th style="width:50%;">รายการฝั่งซ้าย</th>
+    //               <th style="width:50%;">คำตอบที่คุณจับคู่</th>
+    //             </tr>
+    //           </thead>
+    //           <tbody>
+    //             ${md.leftItems.map(l => {
+    //           const myLbl = stMap[l.key] || '';
+    //           const myItem = rightByOrig.get(myLbl);
+    //           return `<tr>
+    //                 <td><strong>${esc(l.key)}.</strong> ${formatMathText(l.text)}</td>
+    //                 <td>${myItem
+    //               ? `<strong class="text-dark">${esc(myLbl)}.</strong> ${formatMathText(myItem.text)}`
+    //               : '<span class="text-muted fst-italic">ไม่ได้จับคู่</span>'}</td>
+    //               </tr>`;
+    //         }).join('')}
+    //           </tbody>
+    //         </table>
+    //       </div>`;
+    //       } else if (q.qKind === 'ORDERING') {
+    //         const od = q.orderData;
+    //         const stOrder = parseStudentOrderAnswer(rawMyAns, q);
+    //         const itemMap = new Map(od.items.map(it => [it.origNum, it]));
+    //         detailHtml = `
+    //         <div class="small text-muted mb-2"><i class="bi bi-arrow-down-up me-1"></i>ทิศทาง: ${esc(od.direction)}</div>
+    //         <div class="bg-light border rounded-3 p-2 px-3">
+    //           <div class="small fw-bold text-dark mb-1">ลำดับที่คุณเรียง</div>
+    //           ${stOrder.length ? stOrder.map((num, pIdx) => {
+    //           const it = itemMap.get(num);
+    //           return `<div class="small text-dark mb-1"><strong>${pIdx + 1}.</strong> ${it ? formatMathText(it.text) : '-'}</div>`;
+    //         }).join('') : '<div class="small text-muted fst-italic">ไม่ได้ตอบ</div>'}
+    //         </div>
+    //       `;
+    //       } else {
+    //         const myAns = normalizeChoiceAnswer(rawMyAns);
+    //         const choices = [q.choice_a, q.choice_b, q.choice_c, q.choice_d, q.choice_e];
+    //         const choiceImgs = [q.choice_a_img, q.choice_b_img, q.choice_c_img, q.choice_d_img, q.choice_e_img];
+    //         const myImg = myAns ? choiceImgs[Number(myAns) - 1] : '';
+    //         detailHtml = `
+    //         <div class="bg-light border rounded-3 p-2 px-3 small">
+    //           <span class="text-muted">คำตอบที่คุณเลือก:</span>
+    //           <strong class="ms-1 text-dark">${myAns ? `${esc(myAns)}. ${formatMathText(choices[Number(myAns) - 1] || '')}` : '<span class="text-muted fst-italic">ไม่ได้ตอบ</span>'}</strong>
+    //           ${myImg ? `<div class="mt-2"><img src="${esc(myImg)}" class="img-fluid rounded-2 border bg-white" style="max-height:110px;"></div>` : ''}
+    //         </div>
+    //       `;
+    //       }
+
+    //       return `<div class="border rounded-3 p-3 mb-3 bg-white">
+    //       <div class="d-flex justify-content-between align-items-center flex-wrap gap-1 mb-2">
+    //         <div class="d-flex align-items-center gap-2">
+    //           <span class="fw-bold text-dark">ข้อที่ ${idx + 1}</span>
+    //           <span class="qtype-badge ${meta.cls}" style="padding:0.15rem 0.5rem;font-size:11.5px;">${esc(meta.label)}</span>
+    //         </div>
+    //         <span class="badge ${hasAns ? 'bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25' : 'bg-secondary bg-opacity-10 text-secondary border'}">
+    //           ${hasAns ? 'บันทึกคำตอบแล้ว' : 'ไม่ได้ตอบ'}
+    //         </span>
+    //       </div>
+    //       <div class="mb-2 text-dark">${formatMathText(q.stemText || q.question_text)}</div>
+    //       ${q.question_img ? `<div class="mb-2"><img src="${esc(q.question_img)}" class="img-fluid rounded-2 border" style="max-height:200px;"></div>` : ''}
+    //       ${detailHtml}
+    //     </div>`;
+    //     }).join('');
+
+    //     typesetMath([body]);
+    //   } catch (err) {
+    //     body.innerHTML = `<div class="alert alert-danger border-0 rounded-3 mb-0">ไม่สามารถโหลดรายละเอียดคำตอบได้: ${esc(err.message || err)}</div>`;
+    //   }
+    // }
 
     /* ==================== เครื่องคิดเลขวิทยาศาสตร์ CASIO fx-350MS (ใช้งานได้จริงทุกปุ่ม 100%) ==================== */
     const FX350 = {
@@ -5364,13 +5401,6 @@
       const panel = document.getElementById('floatingCalc');
       panel.classList.toggle('hidden');
       if (!panel.classList.contains('hidden')) {
-        // ตรวจสอบไม่ให้ตำแหน่งเครื่องคิดเลขหลุดขอบจอหลังย่อ/หมุนหน้าต่าง
-        if (panel.style.left && panel.style.top) {
-          const maxX = Math.max(4, window.innerWidth - panel.offsetWidth - 4);
-          const maxY = Math.max(4, window.innerHeight - panel.offsetHeight - 4);
-          panel.style.left = Math.min(maxX, Math.max(4, parseFloat(panel.style.left) || 4)) + 'px';
-          panel.style.top = Math.min(maxY, Math.max(4, parseFloat(panel.style.top) || 4)) + 'px';
-        }
         fx350Render();
       }
     }
