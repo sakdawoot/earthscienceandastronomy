@@ -5976,19 +5976,27 @@
 
     async function resResetAttempt(sid, stid) {
       if (!confirm('ล้างประวัติการสอบของรหัส ' + stid + ' เพื่อให้นักเรียนสอบใหม่ใช่หรือไม่?')) return;
+
+      // 1) ตรวจเซสชันและดึง JWT จริงของครูก่อนลบข้อมูล เพื่อกันกรณีเซสชันหมดอายุแล้วลบค้าง
+      const { data: { session }, error: sessErr } = await sb.auth.getSession();
+      if (sessErr || !session?.access_token) {
+        return alert('เซสชันครูหมดอายุหรือไม่ถูกต้อง กรุณาเข้าสู่ระบบใหม่ก่อนล้างสิทธิ์');
+      }
+
+      // 2) ลบประวัติการส่งข้อสอบใน submissions เพื่อให้นักเรียนเข้าสอบใหม่ได้
       const { error } = await sb.from('submissions').delete().eq('session_id', sid).eq('student_id', stid);
       if (error) return alert(error.message);
 
-      // บันทึกหมุดเวลาการล้างสิทธิ์ลงใน exam_security_events (โดยไม่ลบหลักฐานประวัติเดิม)
+      // 3) บันทึกหมุดเวลาการล้างสิทธิ์ลง exam_security_events โดยส่ง JWT จริงของครู
       try {
         const baseUrl = SUPABASE_CONFIG.URL.replace(/\/$/, '');
         const anonKey = SUPABASE_CONFIG.ANON_KEY;
-        await fetch(`${baseUrl}/functions/v1/log-exam-event`, {
+        const resp = await fetch(`${baseUrl}/functions/v1/log-exam-event`, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
-            'apikey': anonKey,
-            'Authorization': `Bearer ${anonKey}`
+            'apikey': anonKey,                                 // คงใช้ ANON_KEY สำหรับเกตเวย์ Supabase
+            'Authorization': `Bearer ${session.access_token}`  // ใช้ JWT จริงของครูแทน anonKey
           },
           body: JSON.stringify({
             session_id: sid,
@@ -6000,7 +6008,17 @@
             evidence: { reason_label: 'ครูผู้สอนกดล้างสิทธิ์เพื่อให้นักเรียนสอบใหม่' }
           })
         });
-      } catch (_) { }
+
+        // ตรวจ HTTP status เพื่อไม่ให้ 403/500 เงียบหายไป
+        if (!resp.ok) {
+          const errText = await resp.text().catch(() => '');
+          console.error('บันทึกหมุด ATTEMPT_RESET_BY_TEACHER ไม่สำเร็จ:', resp.status, errText);
+          alert(`ล้างสิทธิ์สอบแล้ว แต่บันทึกหมุดเวลาไม่สำเร็จ (HTTP ${resp.status}) กรุณาตรวจสอบสิทธิ์บัญชีครูในตาราง teachers`);
+        }
+      } catch (logErr) {
+        console.error('เชื่อมต่อ log-exam-event ไม่สำเร็จ:', logErr);
+        alert('ล้างสิทธิ์สอบแล้ว แต่เชื่อมต่อระบบบันทึกหมุดเวลาไม่สำเร็จ: ' + (logErr.message || logErr));
+      }
 
       await resLoadSession();
       await loadDashboardAlerts();
@@ -6027,6 +6045,12 @@
       );
       if (!ok) return;
 
+      // 1) ตรวจเซสชันและดึง JWT จริงของครูก่อนปิดปุ่มและก่อนลบข้อมูลทั้งห้อง
+      const { data: { session }, error: sessErr } = await sb.auth.getSession();
+      if (sessErr || !session?.access_token) {
+        return alert('เซสชันครูหมดอายุหรือไม่ถูกต้อง กรุณาเข้าสู่ระบบใหม่ก่อนล้างสิทธิ์ทั้งห้อง');
+      }
+
       const btn = document.getElementById('btnResResetRoom');
       const prevHtml = btn ? btn.innerHTML : '';
       if (btn) {
@@ -6044,20 +6068,21 @@
 
         if (error) throw error;
 
-        // บันทึกหมุดเวลาการล้างสิทธิ์รายบุคคลลง exam_security_events เพื่อไม่ให้นับประวัติผิดกฎเดิม
+        // 2) บันทึกหมุดเวลาการล้างสิทธิ์รายบุคคลลง exam_security_events ด้วย JWT จริงของครู
+        let failedLogs = 0;
         if (typeof SUPABASE_CONFIG !== 'undefined' && SUPABASE_CONFIG.URL && SUPABASE_CONFIG.ANON_KEY) {
           const baseUrl = SUPABASE_CONFIG.URL.replace(/\/$/, '');
           const anonKey = SUPABASE_CONFIG.ANON_KEY;
           const resetIso = new Date().toISOString();
 
-          await Promise.allSettled(
+          const logResults = await Promise.allSettled(
             targetIds.map(stid =>
               fetch(`${baseUrl}/functions/v1/log-exam-event`, {
                 method: 'POST',
                 headers: {
                   'Content-Type': 'application/json',
-                  'apikey': anonKey,
-                  'Authorization': `Bearer ${anonKey}`
+                  'apikey': anonKey,                                 // คงใช้ ANON_KEY สำหรับเกตเวย์ Supabase
+                  'Authorization': `Bearer ${session.access_token}`  // ใช้ JWT จริงของครูแทน anonKey
                 },
                 body: JSON.stringify({
                   session_id: sid,
@@ -6071,11 +6096,22 @@
               })
             )
           );
+
+          // นับจำนวนรายการที่เชื่อมต่อไม่สำเร็จหรือได้ HTTP Error (เช่น 403/500)
+          failedLogs = logResults.filter(res => res.status === 'rejected' || !res.value.ok).length;
+          if (failedLogs > 0) {
+            console.warn(`บันทึกหมุด ATTEMPT_RESET_BY_TEACHER ล้มเหลว ${failedLogs}/${targetIds.length} รายการ`, logResults);
+          }
         }
 
         await resLoadSession();
         await loadDashboardAlerts();
-        alert(`ล้างสิทธิ์นักเรียนห้อง ${roomF} จำนวน ${targets.length} คน เรียบร้อยแล้ว`);
+
+        if (failedLogs > 0) {
+          alert(`ล้างสิทธิ์ห้อง ${roomF} จำนวน ${targets.length} คนแล้ว แต่บันทึกหมุดเวลาไม่สำเร็จ ${failedLogs} รายการ กรุณาเปิด Console (F12) เพื่อตรวจสอบ`);
+        } else {
+          alert(`ล้างสิทธิ์นักเรียนห้อง ${roomF} จำนวน ${targets.length} คน เรียบร้อยแล้ว`);
+        }
       } catch (err) {
         alert('เกิดข้อผิดพลาดในการล้างสิทธิ์ทั้งห้อง: ' + (err.message || err));
         if (btn) {
