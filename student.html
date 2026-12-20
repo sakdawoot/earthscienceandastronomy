@@ -1474,17 +1474,16 @@
           <label class="form-label fw-semibold small" for="stLoginId">รหัสนักเรียน</label>
           <div class="input-group">
             <span class="input-group-text bg-light border-end-0 text-muted"><i class="bi bi-person-badge"></i></span>
-            <input type="text" id="stLoginId" class="form-control border-start-0 ps-1"
-              autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
-              placeholder="กรอกรหัสนักเรียน">
+            <input type="text" id="stLoginId" class="form-control border-start-0 ps-1" autocomplete="off"
+              autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="กรอกรหัสนักเรียน">
           </div>
         </div>
         <div class="mb-4">
           <label class="form-label fw-semibold small" for="stLoginPass">รหัสผ่าน</label>
           <div class="input-group">
             <span class="input-group-text bg-light border-end-0 text-muted"><i class="bi bi-lock"></i></span>
-            <input type="password" id="stLoginPass" class="form-control border-start-0 ps-1"
-              autocomplete="new-password" placeholder="กรอกรหัสผ่าน (หรือรหัสนักเรียนหากไม่ได้ตั้งไว้)">
+            <input type="password" id="stLoginPass" class="form-control border-start-0 ps-1" autocomplete="new-password"
+              placeholder="กรอกรหัสผ่าน (หรือรหัสนักเรียนหากไม่ได้ตั้งไว้)">
           </div>
         </div>
         <button type="submit" id="btnStLogin" class="btn btn-brand w-100 py-2 fs-6 rounded-3">
@@ -1755,8 +1754,8 @@
     </div>
 
     <!-- ==================== เครื่องคิดเลขวิทยาศาสตร์ CASIO fx-350MS ==================== -->
-    <div id="floatingCalc" class="fx350-panel hidden" onmousedown="markCalcInteraction()" ontouchstart="markCalcInteraction()"
-      ontouchstart="markCalcInteraction()">
+    <div id="floatingCalc" class="fx350-panel hidden" onmousedown="markCalcInteraction()"
+      ontouchstart="markCalcInteraction()" ontouchstart="markCalcInteraction()">
       <div class="fx350-topbar" id="fx350DragHandle" title="ลากเพื่อย้ายตำแหน่งเครื่องคิดเลข">
         <div class="fx350-brand-row">
           <div class="fx350-brand-line">
@@ -2484,6 +2483,47 @@
     let AUTH_SESSION_SEQ = 0;
     let IS_LOGGING_IN = false;
     let IS_LOGGING_OUT = false;
+    let STUDENT_AUTH_TOKEN = sessionStorage.getItem('ASTRO_STUDENT_AUTH_TOKEN') || '';
+
+    async function callStudentLoginApi(payload, timeoutMs = 12000) {
+      const baseUrl = (typeof SUPABASE_CONFIG !== 'undefined' && SUPABASE_CONFIG.URL)
+        ? SUPABASE_CONFIG.URL.replace(/\/$/, '')
+        : '';
+      const anonKey = (typeof SUPABASE_CONFIG !== 'undefined' && SUPABASE_CONFIG.ANON_KEY)
+        ? SUPABASE_CONFIG.ANON_KEY
+        : '';
+      if (!baseUrl || !anonKey) {
+        throw new Error('ไม่พบไฟล์ตั้งค่า config.js กรุณาตรวจสอบว่าวางไฟล์คู่กันในโฟลเดอร์เดียวกัน');
+      }
+
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        const resp = await fetch(`${baseUrl}/functions/v1/student-login`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'apikey': anonKey,
+            'Authorization': `Bearer ${anonKey}`
+          },
+          body: JSON.stringify(payload),
+          signal: controller.signal,
+          keepalive: payload.action === 'logout'
+        });
+
+        let data = {};
+        try { data = await resp.json(); } catch (_) { }
+        if (!resp.ok || !data.ok) {
+          const err = new Error(data.error || `เชื่อมต่อเซิร์ฟเวอร์ไม่สำเร็จ (HTTP ${resp.status})`);
+          err.status = resp.status;
+          err.code = data.code || '';
+          throw err;
+        }
+        return data;
+      } finally {
+        clearTimeout(timer);
+      }
+    }
 
     function getOrCreateStudentSessionToken() {
       if (!STUDENT_SESSION_TOKEN) {
@@ -2517,90 +2557,33 @@
       return `${device} · ${browser} · ${sw}x${sh}`;
     }
 
-    async function claimStudentActiveSession(studentId) {
-      STUDENT_SESSION_CLAIMED = false;
-      STUDENT_SESSION_SELECT_OK = false;
-      const client = resolveSupabaseClient();
-      if (!client || !studentId) return;
-      const stId = String(studentId);
-      const token = getOrCreateStudentSessionToken();
-      const nowIso = new Date().toISOString();
-
-      const { data: existing, error: chkErr } = await client
-        .from('student_active_sessions')
-        .select('student_id, session_token, device_info, created_at, last_seen_at')
-        .eq('student_id', stId)
-        .maybeSingle();
-
-      if (chkErr) {
-        console.warn('ตรวจสอบ student_active_sessions ไม่สำเร็จ:', chkErr.message);
-        return;
-      }
-      STUDENT_SESSION_SELECT_OK = true;
-
-      if (existing && existing.session_token && existing.session_token !== token) {
-        const lastMs = existing.last_seen_at ? new Date(existing.last_seen_at).getTime() : 0;
-        const ageSec = (lastMs && Number.isFinite(lastMs)) ? Math.floor((Date.now() - lastMs) / 1000) : 99999;
-        if (ageSec >= -300 && ageSec <= SESSION_LOCK_TTL_SEC) {
-          throw new Error(`รหัสนักเรียนนี้กำลังใช้งานอยู่บนเครื่องอื่น (${existing.device_info || 'อุปกรณ์อื่น'}) กรุณาออกจากระบบเครื่องเดิม หรือแจ้งครูกดปุ่ม "ปลดล็อกเครื่อง"`);
-        }
-      }
-
-      const { error: upErr } = await client
-        .from('student_active_sessions')
-        .upsert({
-          student_id: stId,
-          session_token: token,
-          device_info: getStudentDeviceInfo(),
-          created_at: (existing && existing.session_token === token && existing.created_at) ? existing.created_at : nowIso,
-          last_seen_at: nowIso
-        }, { onConflict: 'student_id' });
-
-      if (upErr) {
-        console.warn('บันทึกสถานะออนไลน์ไม่สำเร็จ:', upErr.message);
-        return;
+    async function claimStudentActiveSession(_studentId) {
+      // โหมด Edge Function: ตรวจและจับจองเครื่องฝั่งเซิร์ฟเวอร์ใน action login / restore แล้ว
+      if (!STUDENT_AUTH_TOKEN) {
+        throw new Error('เซสชันไม่สมบูรณ์ กรุณาเข้าสู่ระบบใหม่อีกครั้ง');
       }
       STUDENT_SESSION_CLAIMED = true;
+      STUDENT_SESSION_SELECT_OK = true;
     }
 
     async function sendStudentSessionHeartbeat() {
-      if (!CURRENT_STUDENT || IS_LOGGING_OUT || STUDENT_HEARTBEAT_INFLIGHT) return;
-      const client = resolveSupabaseClient();
-      if (!client) return;
-
+      if (!CURRENT_STUDENT || !STUDENT_AUTH_TOKEN || IS_LOGGING_OUT || STUDENT_HEARTBEAT_INFLIGHT) return;
       const mySeq = AUTH_SESSION_SEQ;
-      const stId = String(CURRENT_STUDENT.student_id);
-      const token = getOrCreateStudentSessionToken();
       STUDENT_HEARTBEAT_INFLIGHT = true;
 
       try {
-        const { data, error } = await client
-          .from('student_active_sessions')
-          .update({
-            last_seen_at: new Date().toISOString(),
-            device_info: getStudentDeviceInfo()
-          })
-          .eq('student_id', stId)
-          .eq('session_token', token)
-          .select('student_id');
-
-        if (error || IS_LOGGING_OUT || mySeq !== AUTH_SESSION_SEQ || !CURRENT_STUDENT) return;
-
-        if (STUDENT_SESSION_CLAIMED && STUDENT_SESSION_SELECT_OK && Array.isArray(data) && data.length === 0) {
-          const verify = await client
-            .from('student_active_sessions')
-            .select('session_token')
-            .eq('student_id', stId)
-            .maybeSingle();
-
-          if (IS_LOGGING_OUT || mySeq !== AUTH_SESSION_SEQ || !CURRENT_STUDENT) return;
-          if (!verify.error && (!verify.data || verify.data.session_token !== token)) {
-            stopStudentSessionHeartbeat();
-            alert('เซสชันของคุณถูกปลดล็อกหรือออกจากระบบโดยครูผู้สอน กรุณาเข้าสู่ระบบใหม่อีกครั้ง');
-            studentLogout(true);
-          }
+        await callStudentLoginApi({
+          action: 'heartbeat',
+          student_auth_token: STUDENT_AUTH_TOKEN,
+          device_info: getStudentDeviceInfo()
+        }, 8000);
+      } catch (err) {
+        if (IS_LOGGING_OUT || mySeq !== AUTH_SESSION_SEQ || !CURRENT_STUDENT) return;
+        if (err.status === 401 || err.code === 'SESSION_REVOKED' || err.code === 'UNAUTHORIZED') {
+          stopStudentSessionHeartbeat();
+          alert(err.message || 'เซสชันของคุณถูกปลดล็อกหรือออกจากระบบโดยครูผู้สอน กรุณาเข้าสู่ระบบใหม่อีกครั้ง');
+          studentLogout(true);
         }
-      } catch (_) {
       } finally {
         STUDENT_HEARTBEAT_INFLIGHT = false;
       }
@@ -2618,17 +2601,11 @@
       }
     }
 
-    function releaseStudentActiveSessionBg(studentId, token) {
-      if (!studentId) return;
-      const client = resolveSupabaseClient();
-      if (!client) return;
+    function releaseStudentActiveSessionBg(_studentId, _token, authTokenOverride = '') {
+      const tok = authTokenOverride || STUDENT_AUTH_TOKEN;
+      if (!tok) return;
       try {
-        let q = client.from('student_active_sessions').delete().eq('student_id', String(studentId));
-        if (token) q = q.eq('session_token', token);
-        Promise.race([
-          Promise.resolve(q),
-          new Promise(resolve => setTimeout(resolve, 2500))
-        ]).catch(() => { });
+        callStudentLoginApi({ action: 'logout', student_auth_token: tok }, 2500).catch(() => { });
       } catch (_) { }
     }
 
@@ -2679,19 +2656,32 @@
         } catch (_) { }
       }
 
-      const saved = sessionStorage.getItem('ASTRO_STUDENT_SESSION');
-      if (saved) {
+      const savedToken = sessionStorage.getItem('ASTRO_STUDENT_AUTH_TOKEN') || '';
+      if (savedToken) {
         const mySeq = AUTH_SESSION_SEQ;
         try {
-          const parsed = JSON.parse(saved);
-          await claimStudentActiveSession(parsed.student_id);
+          const res = await callStudentLoginApi({
+            action: 'restore',
+            student_auth_token: savedToken,
+            device_info: getStudentDeviceInfo()
+          });
           if (mySeq !== AUTH_SESSION_SEQ || IS_LOGGING_OUT) return;
-          CURRENT_STUDENT = parsed;
+          STUDENT_AUTH_TOKEN = savedToken;
+          STUDENT_SESSION_TOKEN = res.session_token || '';
+          STUDENT_SESSION_CLAIMED = true;
+          STUDENT_SESSION_SELECT_OK = true;
+          CURRENT_STUDENT = res.student;
+          try {
+            sessionStorage.setItem('ASTRO_STUDENT_SESSION', JSON.stringify(res.student));
+            sessionStorage.setItem('ASTRO_STUDENT_SESSION_TOKEN', STUDENT_SESSION_TOKEN);
+          } catch (_) { }
           showPortalView();
         } catch (err) {
+          STUDENT_AUTH_TOKEN = '';
+          STUDENT_SESSION_TOKEN = '';
+          sessionStorage.removeItem('ASTRO_STUDENT_AUTH_TOKEN');
           sessionStorage.removeItem('ASTRO_STUDENT_SESSION');
           sessionStorage.removeItem('ASTRO_STUDENT_SESSION_TOKEN');
-          STUDENT_SESSION_TOKEN = '';
           const msg = document.getElementById('stLoginMsg');
           if (msg && err && err.message && !(err instanceof SyntaxError)) msg.textContent = err.message;
         }
@@ -2754,52 +2744,33 @@
       msg.textContent = '';
 
       try {
-        const client = resolveSupabaseClient();
-        if (!client) {
-          throw new Error('ไม่พบไฟล์ตั้งค่า config.js กรุณาอัปโหลด student.html ไว้ในโฟลเดอร์เดียวกับ config.js');
-        }
-
         const stId = document.getElementById('stLoginId').value.trim();
         const pass = document.getElementById('stLoginPass').value.trim();
-
         if (!stId) {
           throw new Error('กรุณากรอกรหัสนักเรียน');
         }
 
-        const { data: rows, error } = await client
-          .from('students')
-          .select('*')
-          .eq('student_id', stId)
-          .limit(1);
+        const res = await callStudentLoginApi({
+          action: 'login',
+          student_id: stId,
+          password: pass,
+          client_session_token: getOrCreateStudentSessionToken(),
+          device_info: getStudentDeviceInfo()
+        });
 
         if (mySeq !== AUTH_SESSION_SEQ) return;
-        if (error) {
-          throw new Error('เชื่อมต่อฐานข้อมูลไม่ได้: ' + (error.message || 'กรุณาลองใหม่อีกครั้ง'));
-        }
+        STUDENT_AUTH_TOKEN = res.student_auth_token;
+        STUDENT_SESSION_TOKEN = res.session_token || '';
+        STUDENT_SESSION_CLAIMED = true;
+        STUDENT_SESSION_SELECT_OK = true;
+        CURRENT_STUDENT = res.student;
 
-        const data = Array.isArray(rows) ? rows[0] : rows;
-        if (!data) {
-          throw new Error('ไม่พบรหัสนักเรียน "' + stId + '" ในระบบ กรุณาตรวจสอบตัวเลขหรือติดต่อครูผู้สอน');
-        }
-        if (data.status === 'Suspended') {
-          throw new Error('รหัสนักเรียนนี้ถูกระงับสิทธิ์เข้าสอบชั่วคราว กรุณาติดต่อครูผู้สอน');
-        }
+        try {
+          sessionStorage.setItem('ASTRO_STUDENT_AUTH_TOKEN', STUDENT_AUTH_TOKEN);
+          sessionStorage.setItem('ASTRO_STUDENT_SESSION', JSON.stringify(res.student));
+          sessionStorage.setItem('ASTRO_STUDENT_SESSION_TOKEN', STUDENT_SESSION_TOKEN);
+        } catch (_) { }
 
-        const dbPass = String(data.password == null ? '' : data.password).trim();
-        const dbStudentId = String(data.student_id == null ? '' : data.student_id).trim();
-        const expectedPass = dbPass || dbStudentId;
-
-        if (pass && pass !== expectedPass && pass !== dbStudentId) {
-          throw new Error('รหัสผ่านไม่ถูกต้อง');
-        }
-        if (!pass && dbPass && dbPass !== dbStudentId) {
-          throw new Error('กรุณากรอกรหัสผ่านเข้าสอบ');
-        }
-
-        await claimStudentActiveSession(data.student_id);
-        if (mySeq !== AUTH_SESSION_SEQ) return;
-        CURRENT_STUDENT = data;
-        try { sessionStorage.setItem('ASTRO_STUDENT_SESSION', JSON.stringify(data)); } catch (_) { }
         showPortalView();
       } catch (err) {
         if (mySeq === AUTH_SESSION_SEQ) {
@@ -2820,6 +2791,20 @@
 
       const prevStudentId = CURRENT_STUDENT ? CURRENT_STUDENT.student_id : '';
       const prevToken = STUDENT_SESSION_TOKEN;
+      const prevAuthToken = STUDENT_AUTH_TOKEN;
+
+      // ...โค้ดหยุด timer และ modal เดิม...
+
+      STUDENT_AUTH_TOKEN = '';
+      STUDENT_SESSION_TOKEN = '';
+      try { sessionStorage.removeItem('ASTRO_STUDENT_AUTH_TOKEN'); } catch (_) { }
+      try { sessionStorage.removeItem('ASTRO_STUDENT_SESSION'); } catch (_) { }
+      try { sessionStorage.removeItem('ASTRO_STUDENT_SESSION_TOKEN'); } catch (_) { }
+
+      // เรียกปลดล็อกเครื่องฝั่งเซิร์ฟเวอร์แบบเบื้องหลัง (ถ้าท้ายฟังก์ชันเดิมมี releaseStudentActiveSessionBg ให้เปลี่ยนมาส่ง prevAuthToken เป็นอาร์กิวเมนต์ที่ 3)
+      if (!force && prevAuthToken) {
+        releaseStudentActiveSessionBg(prevStudentId, prevToken, prevAuthToken);
+      }
 
       stopStudentSessionHeartbeat();
       stopExamTimers();
@@ -2893,37 +2878,32 @@
 
     /* ==================== โหลดรายการสอบและประวัติของนักเรียน ==================== */
     async function loadStudentPortal() {
-      if (!CURRENT_STUDENT) return;
+      if (!CURRENT_STUDENT || !STUDENT_AUTH_TOKEN) return;
       const mySeq = AUTH_SESSION_SEQ;
       const alertEl = document.getElementById('portalAlert');
       alertEl.className = 'alert alert-info border-0 rounded-3 shadow-sm py-2 px-3 d-flex align-items-center';
       alertEl.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span> กำลังโหลดรายการสอบ...';
       alertEl.classList.remove('hidden');
-      const client = resolveSupabaseClient();
 
       try {
-        const [seRes, suRes] = await Promise.all([
-          client.from('exam_sessions').select('*').neq('status', 'Archived').order('created_at', { ascending: false }),
-          client.from('submissions').select('*').eq('student_id', CURRENT_STUDENT.student_id)
-        ]);
-        if (mySeq !== AUTH_SESSION_SEQ || !CURRENT_STUDENT) return;
-        if (seRes.error) throw seRes.error;
-        if (suRes.error) throw suRes.error;
-
-        PORTAL_SUBMISSIONS = suRes.data || [];
-        const stGrade = normGrade(CURRENT_STUDENT.grade_level);
-        const stRoom = normRoom(CURRENT_STUDENT.room);
-
-        PORTAL_SESSIONS = (seRes.data || []).filter(se => {
-          if (se.grade_level && normGrade(se.grade_level) !== stGrade) return false;
-          const rooms = String(se.target_rooms || 'ALL').split(',').map(normRoom).filter(Boolean);
-          return !rooms.length || rooms.includes('ALL') || rooms.includes(stRoom);
+        const res = await callStudentLoginApi({
+          action: 'portal',
+          student_auth_token: STUDENT_AUTH_TOKEN
         });
+        if (mySeq !== AUTH_SESSION_SEQ || !CURRENT_STUDENT) return;
+
+        PORTAL_SESSIONS = res.sessions || [];
+        PORTAL_SUBMISSIONS = res.submissions || [];
 
         alertEl.classList.add('hidden');
         renderPortalSessions();
         renderPortalHistory();
       } catch (err) {
+        if (err.status === 401 || err.code === 'SESSION_REVOKED' || err.code === 'UNAUTHORIZED') {
+          alert(err.message || 'เซสชันหมดอายุ กรุณาเข้าสู่ระบบใหม่');
+          studentLogout(true);
+          return;
+        }
         alertEl.className = 'alert alert-danger border-0 rounded-3 py-2 px-3';
         alertEl.textContent = 'โหลดข้อมูลไม่สำเร็จ: ' + err.message;
       }
@@ -2983,11 +2963,11 @@
           <div>
             <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
               <span class="badge bg-primary bg-opacity-10 text-primary">${esc(se.course_type || 'รายวิชาโลก ดาราศาสตร์ฯ')}</span>
-              ${se.access_code ? '<span class="badge bg-warning text-dark"><i class="bi bi-key-fill"></i> ใช้รหัสเข้าสอบ</span>' : '<span class="badge bg-success bg-opacity-10 text-success">เปิดสอบทั่วไป</span>'}
+              ${(se.requires_access_code ?? Boolean(se.access_code)) ? '<span class="badge bg-warning text-dark"><i class="bi bi-key-fill"></i> ใช้รหัสเข้าสอบ</span>' : '<span class="badge bg-success bg-opacity-10 text-success">เปิดสอบทั่วไป</span>'}
             </div>
             <h6 class="fw-bold text-dark mb-2">${esc(se.title)}</h6>
             <div class="d-flex flex-wrap gap-2 mb-3">
-              <span class="meta-chip"><i class="bi bi-list-ol"></i> ${(se.question_ids || []).length} ข้อ</span>
+              <span class="meta-chip"><i class="bi bi-list-ol"></i> ${se.question_count ?? (se.question_ids || []).length} ข้อ</span>
               <span class="meta-chip"><i class="bi bi-clock"></i> ${Number(se.time_limit_min) ? se.time_limit_min + ' นาที' : 'ไม่จำกัดเวลา'}</span>
               <span class="meta-chip"><i class="bi bi-arrow-repeat"></i> สอบได้ ${maxAtt} ครั้ง</span>
             </div>
@@ -3058,10 +3038,10 @@
       document.getElementById('ruleSessionTitle').textContent = se.title;
       document.getElementById('startRuleErr').textContent = '';
       document.getElementById('inputAccessCode').value = '';
-      document.getElementById('accessCodeInputWrap').classList.toggle('hidden', !se.access_code);
+      document.getElementById('accessCodeInputWrap').classList.toggle('hidden', !(se.requires_access_code ?? Boolean(se.access_code)));
 
       const chips = [
-        `<span class="meta-chip"><i class="bi bi-list-ol text-primary"></i> ${(se.question_ids || []).length} ข้อ</span>`,
+        `<span class="meta-chip"><i class="bi bi-list-ol text-primary"></i> ${se.question_count ?? (se.question_ids || []).length} ข้อ</span>`,
         `<span class="meta-chip"><i class="bi bi-clock text-primary"></i> ${Number(se.time_limit_min) ? se.time_limit_min + ' นาที' : 'ไม่จำกัดเวลา'}</span>`,
         `<span class="meta-chip"><i class="bi bi-shuffle text-primary"></i> ${se.shuffle_questions ? 'สุ่มข้อสอบ' : 'เรียงตามชุด'}${se.shuffle_choices ? ' · สุ่มตัวเลือก' : ''}</span>`,
         `<span class="meta-chip text-danger bg-danger bg-opacity-10"><i class="bi bi-shield-exclamation"></i> เฝ้าระวังสูงสุด ${MAX_CHEAT_STRIKES} ครั้ง</span>`
@@ -3605,10 +3585,10 @@
       }
 
       try {
-        const qIds = se.question_ids || [];
+        const requiresCode = Boolean(se.requires_access_code ?? se.access_code);
         const baseUrl = SUPABASE_CONFIG.URL.replace(/\/$/, '');
         const anonKey = SUPABASE_CONFIG.ANON_KEY;
-        const typedAccessCode = se.access_code ? document.getElementById('inputAccessCode').value.trim() : '';
+        const typedAccessCode = requiresCode ? document.getElementById('inputAccessCode').value.trim() : '';
 
         const qResp = await fetch(`${baseUrl}/functions/v1/get-exam-questions`, {
           method: 'POST',
@@ -3632,6 +3612,9 @@
 
         const qData = qPayload.questions || [];
         const qMap = new Map(qData.map(q => [q.question_id, q]));
+        const qIds = Array.isArray(qPayload.question_ids) && qPayload.question_ids.length
+          ? qPayload.question_ids
+          : (Array.isArray(se.question_ids) && se.question_ids.length ? se.question_ids : qData.map(q => q.question_id));
         let orderedQs = qIds.map(id => qMap.get(id)).filter(Boolean);
         if (!orderedQs.length) throw new Error('ไม่พบข้อมูลข้อสอบในชุดสอบนี้');
 
@@ -4381,14 +4364,14 @@
       const client = resolveSupabaseClient();
       if (!client) return;
       try {
-        const res = await client.from('submissions')
-          .update({ answers: EXAM_STATE.answers })
-          .eq('session_id', EXAM_STATE.session.session_id)
-          .eq('student_id', CURRENT_STUDENT.student_id)
-          .eq('status', 'InProgress')
-          .select();
+        await callStudentLoginApi({
+          action: 'save_answers',
+          student_auth_token: STUDENT_AUTH_TOKEN,
+          session_id: EXAM_STATE.session.session_id,
+          answers: EXAM_STATE.answers
+        }, 8000);
 
-        if (!res.error && ind) {
+        if (ind) {
           const t = new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
           ind.innerHTML = `<i class="bi bi-cloud-check-fill text-success"></i> บันทึกขึ้นคลาวด์แล้ว (${t})`;
         }
@@ -4396,42 +4379,9 @@
     }
 
     async function syncCheatLogsRealtime() {
-      if (!EXAM_STATE || !CURRENT_STUDENT) return;
-      const client = resolveSupabaseClient();
-      if (!client) return;
-      try {
-        let res = await client.from('submissions')
-          .update({
-            cheat_count: EXAM_STATE.cheatLogs.length,
-            cheat_logs: EXAM_STATE.cheatLogs,
-            answers: EXAM_STATE.answers
-          })
-          .eq('session_id', EXAM_STATE.session.session_id)
-          .eq('student_id', CURRENT_STUDENT.student_id)
-          .eq('status', 'InProgress')
-          .select();
-
-        if (res.error && String(res.error.message || '').includes('column')) {
-          await client.from('submissions')
-            .update({ answers: EXAM_STATE.answers })
-            .eq('session_id', EXAM_STATE.session.session_id)
-            .eq('student_id', CURRENT_STUDENT.student_id)
-            .eq('status', 'InProgress');
-          return;
-        }
-
-        if (!res.error && (!res.data || !res.data.length)) {
-          await client.from('submissions').insert({
-            session_id: EXAM_STATE.session.session_id,
-            student_id: CURRENT_STUDENT.student_id,
-            status: 'InProgress',
-            started_at: new Date(EXAM_STATE.startedAtMs).toISOString(),
-            answers: EXAM_STATE.answers,
-            cheat_count: EXAM_STATE.cheatLogs.length,
-            cheat_logs: EXAM_STATE.cheatLogs
-          });
-        }
-      } catch (_) { }
+      // ประวัติผิดกฎถูกบันทึกฝั่งเซิร์ฟเวอร์ผ่าน Edge Function log-exam-event แล้ว
+      // ฟังก์ชันนี้จึงซิงก์เฉพาะคำตอบล่าสุดเพื่อไม่ให้ชน Trigger ล็อก cheat_count
+      await syncProgressToCloud();
     }
 
     async function acknowledgeCheatWarning() {
@@ -5472,7 +5422,10 @@
       }
       const qData = revPayload.questions || [];
       const qMap = new Map((qData || []).map(q => [q.question_id, q]));
-      const qs = (se.question_ids || []).map(id => qMap.get(id)).filter(Boolean).map(q => prepareQuestionItem(q, null, false));
+      const revOrder = Array.isArray(revPayload.question_ids) && revPayload.question_ids.length
+        ? revPayload.question_ids
+        : (Array.isArray(se.question_ids) && se.question_ids.length ? se.question_ids : qData.map(q => q.question_id));
+      const qs = revOrder.map(id => qMap.get(id)).filter(Boolean).map(q => prepareQuestionItem(q, null, false));
       const ansObj = sub.answers || {};
 
       body.innerHTML = `<div class="alert alert-primary border-0 rounded-3 mb-3">
@@ -5579,152 +5532,6 @@
       }).join('');
       typesetMath([body]);
     }
-
-    // /* ==================== ดูรายละเอียดคำตอบที่นักเรียนส่ง (ไม่แสดงถูก-ผิด คะแนนรายข้อ และเฉลย) ==================== */
-    // async function openSubmittedAnswersView(subIdx) {
-    //   const sub = PORTAL_SUBMISSIONS[subIdx];
-    //   if (!sub) return;
-    //   const se = PORTAL_SESSIONS.find(s => s.session_id === sub.session_id) || {};
-    //   const client = resolveSupabaseClient();
-
-    //   document.getElementById('reviewModalTitle').textContent = `รายละเอียดคำตอบที่ส่ง: ${se.title || sub.session_id}`;
-    //   const body = document.getElementById('reviewModalBody');
-    //   body.innerHTML = '<div class="text-center py-4"><span class="spinner-border spinner-border-sm me-2"></span>กำลังโหลดคำตอบที่ส่ง...</div>';
-    //   bootstrap.Modal.getOrCreateInstance(document.getElementById('resultReviewModal')).show();
-
-    //   try {
-    //     let ansObj = sub.answers || {};
-    //     if (typeof ansObj === 'string') {
-    //       try { ansObj = JSON.parse(ansObj); } catch (_) { ansObj = {}; }
-    //     }
-
-    //     const qIds = (Array.isArray(se.question_ids) && se.question_ids.length)
-    //       ? se.question_ids
-    //       : Object.keys(ansObj);
-
-    //     if (!qIds.length) {
-    //       body.innerHTML = '<div class="text-center text-muted py-4">ไม่พบรายการข้อสอบในประวัติการส่งนี้</div>';
-    //       return;
-    //     }
-
-    //     // ดึงเฉพาะโจทย์และตัวเลือก โดยไม่ดึงคอลัมน์ correct_answer และ solution_text เพื่อป้องกันการดูเฉลย
-    //     const { data: qData, error: qErr } = await client
-    //       .from('questions')
-    //       .select('question_id, question_text, question_img, question_type, choice_a, choice_b, choice_c, choice_d, choice_e, choice_a_img, choice_b_img, choice_c_img, choice_d_img, choice_e_img, question_data')
-    //       .in('question_id', qIds);
-
-    //     if (qErr) throw qErr;
-
-    //     const qMap = new Map((qData || []).map(q => [q.question_id, q]));
-    //     const qs = qIds
-    //       .map(id => qMap.get(id))
-    //       .filter(Boolean)
-    //       .map(q => prepareQuestionItem({ ...q, correct_answer: '', solution_text: '' }, null, false));
-
-    //     const answeredCount = qs.filter(q => isQuestionAnswered(q, ansObj[q.question_id])).length;
-    //     const submittedTimeText = sub.submitted_at
-    //       ? new Date(sub.submitted_at).toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short' })
-    //       : '-';
-
-    //     body.innerHTML = `
-    //     <div class="alert alert-light border rounded-3 mb-3 small">
-    //       <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
-    //         <div><i class="bi bi-calendar-check text-primary me-1"></i>ส่งข้อสอบเมื่อ: <strong>${esc(submittedTimeText)}</strong></div>
-    //         <div>จำนวนข้อที่บันทึกคำตอบ: <strong>${answeredCount} / ${qs.length} ข้อ</strong></div>
-    //       </div>
-    //       <div class="text-muted mt-1">
-    //         <i class="bi bi-info-circle me-1"></i>หน้านี้แสดงเฉพาะคำตอบที่คุณเลือกส่งไว้เท่านั้น ไม่แสดงผลถูก-ผิด คะแนนรายข้อ หรือเฉลย
-    //       </div>
-    //     </div>
-    //   ` + qs.map((q, idx) => {
-    //       const rawMyAns = ansObj[q.question_id];
-    //       const hasAns = isQuestionAnswered(q, rawMyAns);
-    //       const meta = getQuestionTypeMeta(q.qKind, q);
-    //       let detailHtml = '';
-
-    //       if (q.qKind === 'TRUE_FALSE') {
-    //         const myTF = normalizeTFAnswerCanonical(rawMyAns);
-    //         detailHtml = `
-    //         <div class="bg-light border rounded-3 p-2 px-3 small">
-    //           <span class="text-muted">คำตอบที่คุณเลือก:</span>
-    //           <strong class="ms-1 text-dark">${myTF ? esc(myTF) : '<span class="text-muted fst-italic">ไม่ได้ตอบ</span>'}</strong>
-    //         </div>
-    //       `;
-    //       } else if (q.qKind === 'MATCHING') {
-    //         const md = q.matchData;
-    //         const stMap = parseStudentMatchAnswer(rawMyAns, q);
-    //         const rightByOrig = new Map(md.rightItems.map(r => [r.origLabel, r]));
-    //         detailHtml = `<div class="table-responsive mt-2">
-    //         <table class="table table-sm table-bordered bg-white mb-0 small">
-    //           <thead class="table-light">
-    //             <tr>
-    //               <th style="width:50%;">รายการฝั่งซ้าย</th>
-    //               <th style="width:50%;">คำตอบที่คุณจับคู่</th>
-    //             </tr>
-    //           </thead>
-    //           <tbody>
-    //             ${md.leftItems.map(l => {
-    //           const myLbl = stMap[l.key] || '';
-    //           const myItem = rightByOrig.get(myLbl);
-    //           return `<tr>
-    //                 <td><strong>${esc(l.key)}.</strong> ${formatMathText(l.text)}</td>
-    //                 <td>${myItem
-    //               ? `<strong class="text-dark">${esc(myLbl)}.</strong> ${formatMathText(myItem.text)}`
-    //               : '<span class="text-muted fst-italic">ไม่ได้จับคู่</span>'}</td>
-    //               </tr>`;
-    //         }).join('')}
-    //           </tbody>
-    //         </table>
-    //       </div>`;
-    //       } else if (q.qKind === 'ORDERING') {
-    //         const od = q.orderData;
-    //         const stOrder = parseStudentOrderAnswer(rawMyAns, q);
-    //         const itemMap = new Map(od.items.map(it => [it.origNum, it]));
-    //         detailHtml = `
-    //         <div class="small text-muted mb-2"><i class="bi bi-arrow-down-up me-1"></i>ทิศทาง: ${esc(od.direction)}</div>
-    //         <div class="bg-light border rounded-3 p-2 px-3">
-    //           <div class="small fw-bold text-dark mb-1">ลำดับที่คุณเรียง</div>
-    //           ${stOrder.length ? stOrder.map((num, pIdx) => {
-    //           const it = itemMap.get(num);
-    //           return `<div class="small text-dark mb-1"><strong>${pIdx + 1}.</strong> ${it ? formatMathText(it.text) : '-'}</div>`;
-    //         }).join('') : '<div class="small text-muted fst-italic">ไม่ได้ตอบ</div>'}
-    //         </div>
-    //       `;
-    //       } else {
-    //         const myAns = normalizeChoiceAnswer(rawMyAns);
-    //         const choices = [q.choice_a, q.choice_b, q.choice_c, q.choice_d, q.choice_e];
-    //         const choiceImgs = [q.choice_a_img, q.choice_b_img, q.choice_c_img, q.choice_d_img, q.choice_e_img];
-    //         const myImg = myAns ? choiceImgs[Number(myAns) - 1] : '';
-    //         detailHtml = `
-    //         <div class="bg-light border rounded-3 p-2 px-3 small">
-    //           <span class="text-muted">คำตอบที่คุณเลือก:</span>
-    //           <strong class="ms-1 text-dark">${myAns ? `${esc(myAns)}. ${formatMathText(choices[Number(myAns) - 1] || '')}` : '<span class="text-muted fst-italic">ไม่ได้ตอบ</span>'}</strong>
-    //           ${myImg ? `<div class="mt-2"><img src="${esc(myImg)}" class="img-fluid rounded-2 border bg-white" style="max-height:110px;"></div>` : ''}
-    //         </div>
-    //       `;
-    //       }
-
-    //       return `<div class="border rounded-3 p-3 mb-3 bg-white">
-    //       <div class="d-flex justify-content-between align-items-center flex-wrap gap-1 mb-2">
-    //         <div class="d-flex align-items-center gap-2">
-    //           <span class="fw-bold text-dark">ข้อที่ ${idx + 1}</span>
-    //           <span class="qtype-badge ${meta.cls}" style="padding:0.15rem 0.5rem;font-size:11.5px;">${esc(meta.label)}</span>
-    //         </div>
-    //         <span class="badge ${hasAns ? 'bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25' : 'bg-secondary bg-opacity-10 text-secondary border'}">
-    //           ${hasAns ? 'บันทึกคำตอบแล้ว' : 'ไม่ได้ตอบ'}
-    //         </span>
-    //       </div>
-    //       <div class="mb-2 text-dark">${formatMathText(q.stemText || q.question_text)}</div>
-    //       ${q.question_img ? `<div class="mb-2"><img src="${esc(q.question_img)}" class="img-fluid rounded-2 border" style="max-height:200px;"></div>` : ''}
-    //       ${detailHtml}
-    //     </div>`;
-    //     }).join('');
-
-    //     typesetMath([body]);
-    //   } catch (err) {
-    //     body.innerHTML = `<div class="alert alert-danger border-0 rounded-3 mb-0">ไม่สามารถโหลดรายละเอียดคำตอบได้: ${esc(err.message || err)}</div>`;
-    //   }
-    // }
 
     /* ==================== เครื่องคิดเลขวิทยาศาสตร์ CASIO fx-350MS (ใช้งานได้จริงทุกปุ่ม 100%) ==================== */
     const FX350 = {
