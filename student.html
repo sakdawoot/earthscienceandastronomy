@@ -2759,7 +2759,7 @@
         });
 
         if (mySeq !== AUTH_SESSION_SEQ) return;
-        STUDENT_AUTH_TOKEN = res.student_auth_token;
+        STUDENT_AUTH_TOKEN = res.student_auth_token || '';
         STUDENT_SESSION_TOKEN = res.session_token || '';
         STUDENT_SESSION_CLAIMED = true;
         STUDENT_SESSION_SELECT_OK = true;
