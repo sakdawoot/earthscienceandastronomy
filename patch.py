@@ -1,232 +1,103 @@
+import re
 from pathlib import Path
 
 SRC_FILE = Path("student.html")
 OUT_FILE = Path("student_patched.html")
 
-PATCHES = [
-    # 1) เพิ่มม่านบังโจทย์ทันทีเมื่อหลุดโฟกัส / มีแอปอื่นซ้อนทับ (#focusLossCurtain)
-    (
-        "add_focus_loss_curtain_html",
-        '''    <!-- ม่านบังหน้าจอเมื่อออกจากโหมดเต็มหน้าจอ -->
-    <div id="fullscreenCurtain" class="fullscreen-curtain hidden">
-      <div style="max-width:460px;">
-        <div class="text-warning mb-3" style="font-size:3rem;"><i class="bi bi-fullscreen"></i></div>
-        <h4 class="fw-bold mb-2">กรุณากลับเข้าสู่โหมดเต็มหน้าจอ (Fullscreen)</h4>
-        <p class="text-light opacity-75 small mb-4">
-          ระบบป้องกันการทุจริตตรวจพบว่าคุณออกจากโหมดเต็มหน้าจอ
-          การกระทำนี้ถูกบันทึกวัน-เวลาและส่งไปยังประวัติการสอบของครูผู้สอนแล้ว
-        </p>
-        <button class="btn btn-warning fw-bold px-4 py-2 rounded-3 text-dark" onclick="reEnterFullscreen()">
-          <i class="bi bi-arrows-fullscreen me-1"></i> กลับเข้าสู่โหมดเต็มหน้าจอเพื่อทำข้อสอบต่อ
-        </button>
-      </div>
-    </div>''',
-        '''    <!-- ม่านบังหน้าจอเมื่อออกจากโหมดเต็มหน้าจอ -->
-    <div id="fullscreenCurtain" class="fullscreen-curtain hidden">
-      <div style="max-width:460px;">
-        <div class="text-warning mb-3" style="font-size:3rem;"><i class="bi bi-fullscreen"></i></div>
-        <h4 class="fw-bold mb-2">กรุณากลับเข้าสู่โหมดเต็มหน้าจอ (Fullscreen)</h4>
-        <p class="text-light opacity-75 small mb-4">
-          ระบบป้องกันการทุจริตตรวจพบว่าคุณออกจากโหมดเต็มหน้าจอ
-          การกระทำนี้ถูกบันทึกวัน-เวลาและส่งไปยังประวัติการสอบของครูผู้สอนแล้ว
-        </p>
-        <button class="btn btn-warning fw-bold px-4 py-2 rounded-3 text-dark" onclick="reEnterFullscreen()">
-          <i class="bi bi-arrows-fullscreen me-1"></i> กลับเข้าสู่โหมดเต็มหน้าจอเพื่อทำข้อสอบต่อ
-        </button>
-      </div>
-    </div>
 
-    <!-- ม่านบังโจทย์ทันทีเมื่อหน้าต่างสอบเสียโฟกัสหรือมีแอปอื่นเปิดซ้อนทับ -->
-    <div id="focusLossCurtain" class="fullscreen-curtain hidden" style="z-index:2045;">
-      <div style="max-width:460px;">
-        <div class="text-danger mb-3" style="font-size:3rem;"><i class="bi bi-eye-slash-fill"></i></div>
-        <h4 class="fw-bold mb-2">ซ่อนข้อสอบชั่วคราว (หน้าต่างสอบหลุดโฟกัส)</h4>
-        <p class="text-light opacity-75 small mb-4">
-          ตรวจพบการเปิดแอปพลิเคชันอื่นซ้อนทับหรือคลิกออกจากหน้าต่างสอบ
-          ระบบซ่อนเนื้อหาข้อสอบทันทีและบันทึกพฤติกรรมนี้ส่งครูผู้สอนแล้ว
-        </p>
-        <button class="btn btn-warning fw-bold px-4 py-2 rounded-3 text-dark" onclick="acknowledgeFocusLossCurtain()">
-          <i class="bi bi-arrow-return-left me-1"></i> กลับมาทำข้อสอบต่อ
-        </button>
-      </div>
-    </div>''',
-    ),
+def make_line_flexible_pattern(snippet: str) -> re.Pattern:
+    '''สร้าง regex จากโค้ดตัวอย่าง โดยยืดหยุ่นเรื่องช่องว่างต้น/ท้ายบรรทัด และบรรทัดว่าง'''
+    lines = [line.strip() for line in snippet.strip("\n").splitlines()]
+    parts = []
+    for line in lines:
+        if line == "":
+            parts.append(r"[ \t]*")
+        else:
+            escaped = re.escape(line)
+            escaped = re.sub(r"(?:\\ )+", r"[ \\t]+", escaped)
+            parts.append(r"[ \t]*" + escaped + r"[ \t]*")
+    return re.compile("\n".join(parts))
 
-    # 2) ซ่อน #focusLossCurtain ตอนออกจากระบบ (studentLogout)
-    (
-        "hide_focus_curtain_logout",
-        '''      const curtain = document.getElementById('fullscreenCurtain');
-      if (curtain) curtain.classList.add('hidden');
-      const offlineBanner = document.getElementById('offlineBanner');
-      if (offlineBanner) offlineBanner.classList.add('hidden');
-      const calcEl = document.getElementById('floatingCalc');
-      if (calcEl) calcEl.classList.add('hidden');
 
-      document.body.classList.remove('exam-locked');''',
-        '''      const curtain = document.getElementById('fullscreenCurtain');
-      if (curtain) curtain.classList.add('hidden');
-      const focusCurtain = document.getElementById('focusLossCurtain');
-      if (focusCurtain) focusCurtain.classList.add('hidden');
-      const offlineBanner = document.getElementById('offlineBanner');
-      if (offlineBanner) offlineBanner.classList.add('hidden');
-      const calcEl = document.getElementById('floatingCalc');
-      if (calcEl) calcEl.classList.add('hidden');
+def replace_exact_once(content: str, name: str, old: str, new: str) -> str:
+    cnt = content.count(old)
+    if cnt == 1:
+        print(f"[OK] {name} (exact)")
+        return content.replace(old, new, 1)
 
-      document.body.classList.remove('exam-locked');''',
-    ),
+    pat = make_line_flexible_pattern(old)
+    matches = list(pat.finditer(content))
+    if len(matches) == 1:
+        m = matches[0]
+        print(f"[OK] {name} (flexible whitespace)")
+        return content[:m.start()] + new + content[m.end():]
 
-    # 3) ซ่อน #focusLossCurtain ตอนกลับหน้า Portal (showPortalView)
-    (
-        "hide_focus_curtain_portal",
-        '''      const curtain = document.getElementById('fullscreenCurtain');
-      if (curtain) curtain.classList.add('hidden');
-      const offlineBanner = document.getElementById('offlineBanner');
-      if (offlineBanner) offlineBanner.classList.add('hidden');
-      const calcEl = document.getElementById('floatingCalc');
-      if (calcEl) calcEl.classList.add('hidden');
+    # ค้นหาบรรทัดใกล้เคียงเพื่อช่วยวินิจฉัยถ้าไม่ตรง
+    first_anchor = next((l.strip() for l in old.splitlines() if len(l.strip()) > 12), "")
+    hints = []
+    if first_anchor:
+        key_token = first_anchor[:30]
+        for idx, line in enumerate(content.splitlines(), 1):
+            if key_token in line:
+                hints.append(f"  บรรทัด {idx}: {line.strip()[:100]}")
+    hint_text = ("\nบรรทัดที่ใกล้เคียงในไฟล์ของคุณ:\n" + "\n".join(hints[:6])) if hints else ""
+    raise RuntimeError(
+        f"แพตช์ '{name}' พบข้อความเดิม exact={cnt}, flexible={len(matches)} ตำแหน่ง (ต้องพบ 1 ตำแหน่งพอดี){hint_text}"
+    )
 
-      document.getElementById('studentLoginView').classList.add('hidden');''',
-        '''      const curtain = document.getElementById('fullscreenCurtain');
-      if (curtain) curtain.classList.add('hidden');
-      const focusCurtain = document.getElementById('focusLossCurtain');
-      if (focusCurtain) focusCurtain.classList.add('hidden');
-      const offlineBanner = document.getElementById('offlineBanner');
-      if (offlineBanner) offlineBanner.classList.add('hidden');
-      const calcEl = document.getElementById('floatingCalc');
-      if (calcEl) calcEl.classList.add('hidden');
 
-      document.getElementById('studentLoginView').classList.add('hidden');''',
-    ),
+def insert_after_curtain_hide_all(content: str) -> str:
+    '''เพิ่มการซ่อน #focusLossCurtain ต่อจาก fullscreenCurtain ในทุกฟังก์ชันที่มีอยู่จริง'''
+    if "const focusCurtain = document.getElementById('focusLossCurtain');" in content:
+        print("[SKIP] hide_focus_curtain_all (มีโค้ดซ่อน focusLossCurtain อยู่แล้ว)")
+        return content
 
-    # 4) เร่งความถี่การตรวจสอบเป็นทุก 400ms แยกจากลูปนับเวลาถอยหลัง
-    (
-        "fast_strict_proctor_interval",
-        '''      // เริ่มจับเวลาถอยหลังและตรวจสอบทุจริตทุก 1 วินาที (ตั้งชุดเดียวไม่ซ้ำซ้อน)
-      if (TIMER_INTERVAL) clearInterval(TIMER_INTERVAL);
-      updateTimerDisplay();
-      TIMER_INTERVAL = setInterval(() => {
-        updateTimerDisplay();
-        if (typeof runStrictProctorTick === 'function') {
-          runStrictProctorTick();
-        }
-      }, 1000);''',
-        '''      // เริ่มจับเวลาถอยหลังทุก 1 วินาที และตรวจสอบพฤติกรรมแบบเข้มทุก 400ms (ตั้งชุดเดียวไม่ซ้ำซ้อน)
-      if (TIMER_INTERVAL) clearInterval(TIMER_INTERVAL);
-      updateTimerDisplay();
-      TIMER_INTERVAL = setInterval(() => {
-        updateTimerDisplay();
-      }, 1000);
+    pat = re.compile(
+        r"^(?P<indent>[ \t]*)const[ \t]+curtain[ \t]*=[ \t]*document\.getElementById\(['\"]fullscreenCurtain['\"]\);[ \t]*\n"
+        r"(?P<indent2>[ \t]*)if[ \t]*\(curtain\)[ \t]*curtain\.classList\.add\(['\"]hidden['\"]\);[ \t]*$",
+        re.MULTILINE,
+    )
+    matches = list(pat.finditer(content))
+    if not matches:
+        hits = [
+            f"  บรรทัด {i}: {line.strip()[:100]}"
+            for i, line in enumerate(content.splitlines(), 1)
+            if "fullscreenCurtain" in line
+        ]
+        hint = "\n".join(hits[:15]) if hits else "  (ไม่พบคำว่า fullscreenCurtain ในไฟล์)"
+        raise RuntimeError(
+            "ไม่พบบล็อกซ่อน fullscreenCurtain (const curtain = ... / if (curtain) ...)\n"
+            f"บรรทัดที่พบ fullscreenCurtain ในไฟล์ของคุณ:\n{hint}"
+        )
 
-      if (STRICT_PROCTOR_INTERVAL) clearInterval(STRICT_PROCTOR_INTERVAL);
-      STRICT_PROCTOR_INTERVAL = setInterval(() => {
-        if (typeof runStrictProctorTick === 'function') {
-          runStrictProctorTick();
-        }
-      }, 400);''',
-    ),
+    def repl(m: re.Match) -> str:
+        ind = m.group("indent")
+        block = m.group(0)
+        return (
+            f"{block}\n"
+            f"{ind}const focusCurtain = document.getElementById('focusLossCurtain');\n"
+            f"{ind}if (focusCurtain) focusCurtain.classList.add('hidden');"
+        )
 
-    # 5) ล้าง STRICT_PROCTOR_INTERVAL และซ่อน #focusLossCurtain ใน stopExamTimers()
-    (
-        "cleanup_strict_proctor_interval",
-        '''      if (RESIZE_DEBOUNCE_TIMER) { clearTimeout(RESIZE_DEBOUNCE_TIMER); RESIZE_DEBOUNCE_TIMER = null; }
-      closeMultiTabGuard();
-      stopExamDomGuard();
+    new_content, count = pat.subn(repl, content)
+    print(f"[OK] hide_focus_curtain_all (อัปเดต {count} จุด)")
+    return new_content
 
-      const curtain = document.getElementById('fullscreenCurtain');
-      if (curtain) curtain.classList.add('hidden');''',
-        '''      if (RESIZE_DEBOUNCE_TIMER) { clearTimeout(RESIZE_DEBOUNCE_TIMER); RESIZE_DEBOUNCE_TIMER = null; }
-      if (STRICT_PROCTOR_INTERVAL) { clearInterval(STRICT_PROCTOR_INTERVAL); STRICT_PROCTOR_INTERVAL = null; }
-      closeMultiTabGuard();
-      stopExamDomGuard();
 
-      const curtain = document.getElementById('fullscreenCurtain');
-      if (curtain) curtain.classList.add('hidden');
-      const focusCurtain = document.getElementById('focusLossCurtain');
-      if (focusCurtain) focusCurtain.classList.add('hidden');''',
-    ),
+def replace_stop_exam_timers_interval(content: str) -> str:
+    '''ล้าง STRICT_PROCTOR_INTERVAL ใน stopExamTimers()'''
+    old = "      if (RESIZE_DEBOUNCE_TIMER) { clearTimeout(RESIZE_DEBOUNCE_TIMER); RESIZE_DEBOUNCE_TIMER = null; }"
+    new = (
+        "      if (RESIZE_DEBOUNCE_TIMER) { clearTimeout(RESIZE_DEBOUNCE_TIMER); RESIZE_DEBOUNCE_TIMER = null; }\n"
+        "      if (STRICT_PROCTOR_INTERVAL) { clearInterval(STRICT_PROCTOR_INTERVAL); STRICT_PROCTOR_INTERVAL = null; }"
+    )
+    return replace_exact_once(content, "cleanup_strict_proctor_interval", old, new)
 
-    # 6) ลดช่องว่างตรวจจับ Docked DevTools / Side Panel บน Desktop
-    (
-        "tighten_devtools_gap",
-        '''    function isDockedDevToolsOpen() {
-      if (!isExamActive() || isMobileOrTouchDevice()) return false;
-      const widthGap = (window.outerWidth || window.innerWidth) - window.innerWidth;
-      const heightGap = (window.outerHeight || window.innerHeight) - window.innerHeight;
-      return widthGap > 160 || heightGap > 210;
-    }''',
-        '''    function isDockedDevToolsOpen() {
-      if (!isExamActive() || isMobileOrTouchDevice()) return false;
-      const widthGap = (window.outerWidth || window.innerWidth) - window.innerWidth;
-      const heightGap = (window.outerHeight || window.innerHeight) - window.innerHeight;
-      return widthGap > 120 || heightGap > 190;
-    }''',
-    ),
 
-    # 7) แก้ reEnterFullscreen(): ซ่อนม่านเฉพาะเมื่อเข้าสู่ Fullscreen สำเร็จจริง
-    (
-        "fix_reenter_fullscreen",
-        '''    async function reEnterFullscreen() {
-      document.getElementById('fullscreenCurtain').classList.add('hidden');
-      await requestBrowserFullscreen();
-    }''',
-        '''    async function reEnterFullscreen() {
-      await requestBrowserFullscreen();
-      const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
-      const curtain = document.getElementById('fullscreenCurtain');
-      if (isFs) {
-        if (EXAM_STATE) {
-          EXAM_STATE.didEnterFullscreen = true;
-          updateViewportBaseline();
-        }
-        if (curtain) curtain.classList.add('hidden');
-        if (typeof document.hasFocus === 'function' && document.hasFocus()) {
-          hideFocusLossCurtain();
-        }
-      } else {
-        if (curtain) curtain.classList.remove('hidden');
-      }
-    }''',
-    ),
-
-    # 8) อัปเดต acknowledgeCheatWarning() ให้จัดการทั้งม่าน Fullscreen และม่านหลุดโฟกัส
-    (
-        "fix_acknowledge_cheat_warning",
-        '''    async function acknowledgeCheatWarning() {
-      LAST_ACK_GRACE_MS = Date.now();
-      const modal = bootstrap.Modal.getInstance(document.getElementById('cheatWarningModal'));
-      if (modal) modal.hide();
-      if (EXAM_STATE && EXAM_STATE.fullscreenSupported && !(document.fullscreenElement || document.webkitFullscreenElement)) {
-        await requestBrowserFullscreen();
-        if (document.fullscreenElement || document.webkitFullscreenElement) {
-          EXAM_STATE.didEnterFullscreen = true;
-          updateViewportBaseline();
-        }
-      }
-    }''',
-        '''    async function acknowledgeCheatWarning() {
-      LAST_ACK_GRACE_MS = Date.now();
-      const modal = bootstrap.Modal.getInstance(document.getElementById('cheatWarningModal'));
-      if (modal) modal.hide();
-      if (typeof document.hasFocus === 'function' && document.hasFocus() && !document.hidden) {
-        hideFocusLossCurtain();
-      }
-      if (EXAM_STATE && EXAM_STATE.fullscreenSupported && !(document.fullscreenElement || document.webkitFullscreenElement)) {
-        await requestBrowserFullscreen();
-        const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
-        const curtain = document.getElementById('fullscreenCurtain');
-        if (isFs) {
-          EXAM_STATE.didEnterFullscreen = true;
-          updateViewportBaseline();
-          if (curtain) curtain.classList.add('hidden');
-        } else if (curtain) {
-          curtain.classList.remove('hidden');
-        }
-      }
-    }''',
-    ),
-
-    # 9) ปรับ runStrictProctorTick() และ checkStrictViewportAnomaly() ให้เข้มและไม่ข้ามการตรวจจอ
-    (
+def insert_strict_proctor_var_and_functions(content: str) -> str:
+    '''เพิ่มตัวแปร STRICT_PROCTOR_INTERVAL และแทนที่ runStrictProctorTick / checkStrictViewportAnomaly'''
+    return replace_exact_once(
+        content,
         "strict_viewport_and_focus_tick",
         '''    function runStrictProctorTick() {
       if (!isExamActive() || EXAM_STATE.isSubmitting) return;
@@ -456,9 +327,155 @@ PATCHES = [
         );
       }
     }''',
-    ),
+    )
 
-    # 10) ลดดีเลย์ visibilitychange / blur + ซ่อนโจทย์ทันทีที่หลุดโฟกัส + คืนหน้าจอตอน focus กลับ
+
+PATCHES = [
+    (
+        "add_focus_loss_curtain_html",
+        '''    <!-- ม่านบังหน้าจอเมื่อออกจากโหมดเต็มหน้าจอ -->
+    <div id="fullscreenCurtain" class="fullscreen-curtain hidden">
+      <div style="max-width:460px;">
+        <div class="text-warning mb-3" style="font-size:3rem;"><i class="bi bi-fullscreen"></i></div>
+        <h4 class="fw-bold mb-2">กรุณากลับเข้าสู่โหมดเต็มหน้าจอ (Fullscreen)</h4>
+        <p class="text-light opacity-75 small mb-4">
+          ระบบป้องกันการทุจริตตรวจพบว่าคุณออกจากโหมดเต็มหน้าจอ
+          การกระทำนี้ถูกบันทึกวัน-เวลาและส่งไปยังประวัติการสอบของครูผู้สอนแล้ว
+        </p>
+        <button class="btn btn-warning fw-bold px-4 py-2 rounded-3 text-dark" onclick="reEnterFullscreen()">
+          <i class="bi bi-arrows-fullscreen me-1"></i> กลับเข้าสู่โหมดเต็มหน้าจอเพื่อทำข้อสอบต่อ
+        </button>
+      </div>
+    </div>''',
+        '''    <!-- ม่านบังหน้าจอเมื่อออกจากโหมดเต็มหน้าจอ -->
+    <div id="fullscreenCurtain" class="fullscreen-curtain hidden">
+      <div style="max-width:460px;">
+        <div class="text-warning mb-3" style="font-size:3rem;"><i class="bi bi-fullscreen"></i></div>
+        <h4 class="fw-bold mb-2">กรุณากลับเข้าสู่โหมดเต็มหน้าจอ (Fullscreen)</h4>
+        <p class="text-light opacity-75 small mb-4">
+          ระบบป้องกันการทุจริตตรวจพบว่าคุณออกจากโหมดเต็มหน้าจอ
+          การกระทำนี้ถูกบันทึกวัน-เวลาและส่งไปยังประวัติการสอบของครูผู้สอนแล้ว
+        </p>
+        <button class="btn btn-warning fw-bold px-4 py-2 rounded-3 text-dark" onclick="reEnterFullscreen()">
+          <i class="bi bi-arrows-fullscreen me-1"></i> กลับเข้าสู่โหมดเต็มหน้าจอเพื่อทำข้อสอบต่อ
+        </button>
+      </div>
+    </div>
+
+    <!-- ม่านบังโจทย์ทันทีเมื่อหน้าต่างสอบเสียโฟกัสหรือมีแอปอื่นเปิดซ้อนทับ -->
+    <div id="focusLossCurtain" class="fullscreen-curtain hidden" style="z-index:2045;">
+      <div style="max-width:460px;">
+        <div class="text-danger mb-3" style="font-size:3rem;"><i class="bi bi-eye-slash-fill"></i></div>
+        <h4 class="fw-bold mb-2">ซ่อนข้อสอบชั่วคราว (หน้าต่างสอบหลุดโฟกัส)</h4>
+        <p class="text-light opacity-75 small mb-4">
+          ตรวจพบการเปิดแอปพลิเคชันอื่นซ้อนทับหรือคลิกออกจากหน้าต่างสอบ
+          ระบบซ่อนเนื้อหาข้อสอบทันทีและบันทึกพฤติกรรมนี้ส่งครูผู้สอนแล้ว
+        </p>
+        <button class="btn btn-warning fw-bold px-4 py-2 rounded-3 text-dark" onclick="acknowledgeFocusLossCurtain()">
+          <i class="bi bi-arrow-return-left me-1"></i> กลับมาทำข้อสอบต่อ
+        </button>
+      </div>
+    </div>''',
+    ),
+    (
+        "fast_strict_proctor_interval",
+        '''      // เริ่มจับเวลาถอยหลังและตรวจสอบทุจริตทุก 1 วินาที (ตั้งชุดเดียวไม่ซ้ำซ้อน)
+      if (TIMER_INTERVAL) clearInterval(TIMER_INTERVAL);
+      updateTimerDisplay();
+      TIMER_INTERVAL = setInterval(() => {
+        updateTimerDisplay();
+        if (typeof runStrictProctorTick === 'function') {
+          runStrictProctorTick();
+        }
+      }, 1000);''',
+        '''      // เริ่มจับเวลาถอยหลังทุก 1 วินาที และตรวจสอบพฤติกรรมแบบเข้มทุก 400ms (ตั้งชุดเดียวไม่ซ้ำซ้อน)
+      if (TIMER_INTERVAL) clearInterval(TIMER_INTERVAL);
+      updateTimerDisplay();
+      TIMER_INTERVAL = setInterval(() => {
+        updateTimerDisplay();
+      }, 1000);
+
+      if (STRICT_PROCTOR_INTERVAL) clearInterval(STRICT_PROCTOR_INTERVAL);
+      STRICT_PROCTOR_INTERVAL = setInterval(() => {
+        if (typeof runStrictProctorTick === 'function') {
+          runStrictProctorTick();
+        }
+      }, 400);''',
+    ),
+    (
+        "tighten_devtools_gap",
+        '''    function isDockedDevToolsOpen() {
+      if (!isExamActive() || isMobileOrTouchDevice()) return false;
+      const widthGap = (window.outerWidth || window.innerWidth) - window.innerWidth;
+      const heightGap = (window.outerHeight || window.innerHeight) - window.innerHeight;
+      return widthGap > 160 || heightGap > 210;
+    }''',
+        '''    function isDockedDevToolsOpen() {
+      if (!isExamActive() || isMobileOrTouchDevice()) return false;
+      const widthGap = (window.outerWidth || window.innerWidth) - window.innerWidth;
+      const heightGap = (window.outerHeight || window.innerHeight) - window.innerHeight;
+      return widthGap > 120 || heightGap > 190;
+    }''',
+    ),
+    (
+        "fix_reenter_fullscreen",
+        '''    async function reEnterFullscreen() {
+      document.getElementById('fullscreenCurtain').classList.add('hidden');
+      await requestBrowserFullscreen();
+    }''',
+        '''    async function reEnterFullscreen() {
+      await requestBrowserFullscreen();
+      const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+      const curtain = document.getElementById('fullscreenCurtain');
+      if (isFs) {
+        if (EXAM_STATE) {
+          EXAM_STATE.didEnterFullscreen = true;
+          updateViewportBaseline();
+        }
+        if (curtain) curtain.classList.add('hidden');
+        if (typeof document.hasFocus === 'function' && document.hasFocus()) {
+          hideFocusLossCurtain();
+        }
+      } else {
+        if (curtain) curtain.classList.remove('hidden');
+      }
+    }''',
+    ),
+    (
+        "fix_acknowledge_cheat_warning",
+        '''    async function acknowledgeCheatWarning() {
+      LAST_ACK_GRACE_MS = Date.now();
+      const modal = bootstrap.Modal.getInstance(document.getElementById('cheatWarningModal'));
+      if (modal) modal.hide();
+      if (EXAM_STATE && EXAM_STATE.fullscreenSupported && !(document.fullscreenElement || document.webkitFullscreenElement)) {
+        await requestBrowserFullscreen();
+        if (document.fullscreenElement || document.webkitFullscreenElement) {
+          EXAM_STATE.didEnterFullscreen = true;
+          updateViewportBaseline();
+        }
+      }
+    }''',
+        '''    async function acknowledgeCheatWarning() {
+      LAST_ACK_GRACE_MS = Date.now();
+      const modal = bootstrap.Modal.getInstance(document.getElementById('cheatWarningModal'));
+      if (modal) modal.hide();
+      if (typeof document.hasFocus === 'function' && document.hasFocus() && !document.hidden) {
+        hideFocusLossCurtain();
+      }
+      if (EXAM_STATE && EXAM_STATE.fullscreenSupported && !(document.fullscreenElement || document.webkitFullscreenElement)) {
+        await requestBrowserFullscreen();
+        const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+        const curtain = document.getElementById('fullscreenCurtain');
+        if (isFs) {
+          EXAM_STATE.didEnterFullscreen = true;
+          updateViewportBaseline();
+          if (curtain) curtain.classList.add('hidden');
+        } else if (curtain) {
+          curtain.classList.remove('hidden');
+        }
+      }
+    }''',
+    ),
     (
         "tighten_focus_and_visibility_listeners",
         '''      // 1. ตรวจจับการสลับแท็บ พับหน้าจอ หรือสลับแอป (รวมถึงแจ้ง heartbeat ทันทีเมื่อกลับมา)
@@ -537,8 +554,6 @@ PATCHES = [
         }
       });''',
     ),
-
-    # 11) ลดเกณฑ์ข้าม resize แนวตั้งบน iPad/มือถือ และลด debounce เป็น 150ms
     (
         "tighten_resize_listener",
         '''        // บน iPad/มือถือ ข้ามเฉพาะกรณีความกว้างเท่าเดิมและความสูงเปลี่ยนเล็กน้อยจากแถบ URL ขณะเลื่อนจอ
@@ -581,12 +596,15 @@ def main():
     newline = "\r\n" if "\r\n" in raw else "\n"
     content = raw.replace("\r\n", "\n")
 
+    if 'id="focusLossCurtain"' in content:
+        raise RuntimeError("ไฟล์ student.html มี #focusLossCurtain อยู่แล้ว (อาจเคยแพตช์ไปแล้ว)")
+
     for name, old, new in PATCHES:
-        cnt = content.count(old)
-        if cnt != 1:
-            raise RuntimeError(f"แพตช์ '{name}' พบข้อความเดิม {cnt} ตำแหน่ง (ต้องพบ 1 ตำแหน่งพอดี) — ยกเลิกการแก้ไข")
-        content = content.replace(old, new, 1)
-        print(f"[OK] {name}")
+        content = replace_exact_once(content, name, old, new)
+
+    content = insert_strict_proctor_var_and_functions(content)
+    content = replace_stop_exam_timers_interval(content)
+    content = insert_after_curtain_hide_all(content)
 
     OUT_FILE.write_text(content.replace("\n", newline), encoding="utf-8")
     print(f"\nสร้างไฟล์สำเร็จ: {OUT_FILE} ({content.count(chr(10)) + 1} บรรทัด)")
