@@ -1765,7 +1765,7 @@
 
     <!-- ==================== เครื่องคิดเลขวิทยาศาสตร์ CASIO fx-350MS ==================== -->
     <div id="floatingCalc" class="fx350-panel hidden" onmousedown="markCalcInteraction()"
-      ontouchstart="markCalcInteraction()" ontouchstart="markCalcInteraction()">
+      ontouchstart="markCalcInteraction()">
       <div class="fx350-topbar" id="fx350DragHandle" title="ลากเพื่อย้ายตำแหน่งเครื่องคิดเลข">
         <div class="fx350-brand-row">
           <div class="fx350-brand-line">
@@ -2816,6 +2816,8 @@
         releaseStudentActiveSessionBg(prevStudentId, prevToken, prevAuthToken);
       }
 
+      EXAM_INTENTIONAL_EXIT = true;
+      stopExamPresenceHeartbeat(false);
       stopStudentSessionHeartbeat();
       stopExamTimers();
       hideAllAppModals();
@@ -2887,7 +2889,12 @@
     }
 
     // ===== 1. ป้องกัน Pull-to-Refresh และจับเวลาที่ออกจากหน้าสอบ (iPad/มือถือ) =====
-    const EXAM_PTR_STATE = { startY: 0, active: false };
+    const EXAM_PTR_STATE = {
+      startX: 0,
+      startY: 0,
+      startedAtTop: false,
+      active: false
+    };
     const RESUME_LOCK_STATE = {
       active: false,
       sessionId: '',
@@ -2911,7 +2918,7 @@
       while (node && node !== document.body && node !== document.documentElement) {
         const style = window.getComputedStyle(node);
         const overflowY = style.overflowY;
-        if ((overflowY === 'auto' || overflowY === 'scroll') && node.scrollHeight > node.clientHeight && node.scrollTop > 0) {
+        if ((overflowY === 'auto' || overflowY === 'scroll') && node.scrollHeight > node.clientHeight + 2 && node.scrollTop > 0) {
           return true;
         }
         node = node.parentElement;
@@ -2924,24 +2931,46 @@
         EXAM_PTR_STATE.active = false;
         return;
       }
-      EXAM_PTR_STATE.startY = e.touches[0].clientY;
+      const targetEl = e.target && e.target.nodeType === 1 ? e.target : e.target?.parentElement;
+      if (targetEl && targetEl.closest('input, textarea, select, #floatingCalc, .fx350-panel')) {
+        EXAM_PTR_STATE.active = false;
+        return;
+      }
+      const t = e.touches[0];
+      EXAM_PTR_STATE.startX = t.clientX;
+      EXAM_PTR_STATE.startY = t.clientY;
+      EXAM_PTR_STATE.startedAtTop = !canElementScrollUp(targetEl);
       EXAM_PTR_STATE.active = true;
     }, { passive: true });
 
     document.addEventListener('touchmove', (e) => {
-      if (!EXAM_PTR_STATE.active || !isPullToRefreshGuardActive() || e.touches.length !== 1) return;
+      if (!isPullToRefreshGuardActive() || e.touches.length !== 1) return;
       const targetEl = e.target && e.target.nodeType === 1 ? e.target : e.target?.parentElement;
-      if (targetEl && targetEl.closest('input, textarea, select')) return;
+      if (targetEl && targetEl.closest('input, textarea, select, #floatingCalc, .fx350-panel')) return;
 
-      const dy = e.touches[0].clientY - EXAM_PTR_STATE.startY;
-      // บล็อกเฉพาะตอนลากนิ้วลงขณะที่อยู่บนสุดของหน้าจอ (ยังเลื่อนอ่านโจทย์ขึ้น/ลงได้ปกติ)
-      if (dy > 4 && !canElementScrollUp(targetEl)) {
-        e.preventDefault();
+      const t = e.touches[0];
+      const dx = Math.abs(t.clientX - EXAM_PTR_STATE.startX);
+      const dy = t.clientY - EXAM_PTR_STATE.startY;
+
+      if (Math.abs(dy) > 8 || dx > 8) {
+        LAST_SCROLL_OR_TOUCH_MS = Date.now();
+      }
+
+      if (!EXAM_PTR_STATE.active || !EXAM_PTR_STATE.startedAtTop) return;
+
+      if (dy <= 0) {
+        EXAM_PTR_STATE.startedAtTop = false;
+        return;
+      }
+
+      if (dy > 18 && dy > dx * 1.5 && !canElementScrollUp(targetEl)) {
+        if (e.cancelable) e.preventDefault();
       }
     }, { passive: false });
 
     document.addEventListener('touchend', () => {
       EXAM_PTR_STATE.active = false;
+      EXAM_PTR_STATE.startedAtTop = false;
     }, { passive: true });
 
     function getExamExitStorageKey(sessionId, studentId) {
@@ -3019,29 +3048,48 @@
       }
     }
 
+    let EXAM_PENDING_BLUR_TIMER = null;
+
     function attachPendingResumeListeners() {
       if (window._pendingResumeListenersBound) return;
       window._pendingResumeListenersBound = true;
 
       document.addEventListener('visibilitychange', () => {
-        if (RESUME_LOCK_STATE.active && document.hidden) {
-          logPendingResumeViolation(
-            'TAB_SWITCH_WHILE_PENDING_RESUME',
-            'สลับแท็บหรือออกจากแอป Safari ระหว่างค้างรอทำข้อสอบต่อ'
-          );
+        if (document.hidden) {
+          if (EXAM_PENDING_BLUR_TIMER) {
+            clearTimeout(EXAM_PENDING_BLUR_TIMER);
+            EXAM_PENDING_BLUR_TIMER = null;
+          }
+          if (RESUME_LOCK_STATE.active) {
+            logPendingResumeViolation(
+              'TAB_SWITCH_WHILE_PENDING_RESUME',
+              'สลับแท็บหรือออกจากแอป Safari ระหว่างค้างรอทำข้อสอบต่อ'
+            );
+          }
+        }
+      });
+
+      window.addEventListener('focus', () => {
+        if (EXAM_PENDING_BLUR_TIMER) {
+          clearTimeout(EXAM_PENDING_BLUR_TIMER);
+          EXAM_PENDING_BLUR_TIMER = null;
         }
       });
 
       window.addEventListener('blur', () => {
         if (!RESUME_LOCK_STATE.active) return;
-        setTimeout(() => {
-          if (RESUME_LOCK_STATE.active && !document.hasFocus()) {
-            logPendingResumeViolation(
-              'BLUR_WHILE_PENDING_RESUME',
-              'เปิดแอปซ้อน/สลับหน้าต่าง (Split View หรือแอปอื่น) ระหว่างค้างรอทำข้อสอบต่อ'
-            );
-          }
-        }, 400);
+        if (EXAM_PENDING_BLUR_TIMER) clearTimeout(EXAM_PENDING_BLUR_TIMER);
+
+        EXAM_PENDING_BLUR_TIMER = setTimeout(() => {
+          EXAM_PENDING_BLUR_TIMER = null;
+          if (!RESUME_LOCK_STATE.active || document.hidden || document.hasFocus()) return;
+          if (LAST_SCROLL_OR_TOUCH_MS > 0 && (Date.now() - LAST_SCROLL_OR_TOUCH_MS) < 1500) return;
+
+          logPendingResumeViolation(
+            'BLUR_WHILE_PENDING_RESUME',
+            'เปิดแอปซ้อน/สลับหน้าต่าง (Split View หรือแอปอื่น) ระหว่างค้างรอทำข้อสอบต่อ'
+          );
+        }, 1800);
       });
 
       ['copy', 'cut', 'contextmenu'].forEach((evt) => {
@@ -3185,6 +3233,18 @@
         alertEl.classList.add('hidden');
         renderPortalSessions();
         renderPortalHistory();
+
+        const pendingSub = (PORTAL_SUBMISSIONS || []).find((s) => s && s.status === 'InProgress');
+        if (pendingSub) {
+          const pendingSe = (PORTAL_SESSIONS || []).find((se) => se.session_id === pendingSub.session_id);
+          if (pendingSe) {
+            activateResumeLockOverlay(pendingSe, pendingSub, () => {
+              openStartRules(pendingSe.session_id);
+            });
+          }
+        } else {
+          releaseResumeLockOverlay();
+        }
       } catch (err) {
         if (err.status === 401 || err.code === 'SESSION_REVOKED' || err.code === 'UNAUTHORIZED') {
           alert(err.message || 'เซสชันหมดอายุ กรุณาเข้าสู่ระบบใหม่');
@@ -3193,19 +3253,6 @@
         }
         alertEl.className = 'alert alert-danger border-0 rounded-3 py-2 px-3';
         alertEl.textContent = 'โหลดข้อมูลไม่สำเร็จ: ' + err.message;
-      }
-      // วางท้ายฟังก์ชัน loadStudentPortal() หลังเรนเดอร์รายการสอบเสร็จแล้ว
-      const pendingSub = (mySubs || []).find((s) => s && s.status === 'InProgress');
-      if (pendingSub) {
-        const pendingSe = (sessionsList || []).find((se) => se.session_id === pendingSub.session_id);
-        if (pendingSe) {
-          activateResumeLockOverlay(pendingSe, pendingSub, () => {
-            // เปลี่ยนชื่อฟังก์ชันนี้ให้ตรงกับคำสั่ง onclick ของปุ่ม "ทำข้อสอบต่อจากเดิม" ในไฟล์ของคุณ
-            openStartRules(pendingSe.session_id);
-          });
-        }
-      } else {
-        releaseResumeLockOverlay();
       }
     }
 
@@ -4066,6 +4113,7 @@
       renderDynamicWatermark();
       setPaletteFilter('ALL');
       renderCurrentQuestion();
+      startExamPresenceHeartbeat(EXAM_STATE.session.session_id, CURRENT_STUDENT.student_id);
       saveExamProgressLocal();
 
       // หากประวัติการเตือนเดิมครบกำหนดแล้ว ให้บังคับส่งทันที
@@ -4156,6 +4204,8 @@
       if (CLOUD_SYNC_INTERVAL) { clearInterval(CLOUD_SYNC_INTERVAL); CLOUD_SYNC_INTERVAL = null; }
       if (CLOUD_SYNC_DEBOUNCE) { clearTimeout(CLOUD_SYNC_DEBOUNCE); CLOUD_SYNC_DEBOUNCE = null; }
       if (RESIZE_DEBOUNCE_TIMER) { clearTimeout(RESIZE_DEBOUNCE_TIMER); RESIZE_DEBOUNCE_TIMER = null; }
+      if (EXAM_WINDOW_BLUR_TIMER) { clearTimeout(EXAM_WINDOW_BLUR_TIMER); EXAM_WINDOW_BLUR_TIMER = null; }
+      EXAM_BLUR_LOST_SINCE_MS = 0;
       closeMultiTabGuard();
       stopExamDomGuard();
 
@@ -4688,31 +4738,56 @@
       EXAM_STATE.lastIsLandscape = window.innerWidth > window.innerHeight;
     }
 
+    let EXAM_BLUR_LOST_SINCE_MS = 0;
+    let EXAM_WINDOW_BLUR_TIMER = null;
+
+    function isExamRecentlyScrolling(windowMs = 1500) {
+      return LAST_SCROLL_OR_TOUCH_MS > 0 && (Date.now() - LAST_SCROLL_OR_TOUCH_MS) < windowMs;
+    }
+
+    function isExamFormControlFocused() {
+      const el = document.activeElement;
+      return Boolean(el && el.matches && el.matches('input, textarea, select, [contenteditable="true"]'));
+    }
+
     function runStrictProctorTick() {
       if (!isExamActive() || EXAM_STATE.isSubmitting) return;
       const now = Date.now();
       if (EXAM_STATE.examLaunchedAtMs && now - EXAM_STATE.examLaunchedAtMs < 1500) return;
-      if (LAST_ACK_GRACE_MS && now - LAST_ACK_GRACE_MS < 2200) return;
-      if (now - LAST_ORIENTATION_CHANGE_MS < 1400) return;
+      if (LAST_ACK_GRACE_MS && now - LAST_ACK_GRACE_MS < 2200) {
+        EXAM_BLUR_LOST_SINCE_MS = 0;
+        return;
+      }
+      if (now - LAST_ORIENTATION_CHANGE_MS < 1400) {
+        EXAM_BLUR_LOST_SINCE_MS = 0;
+        return;
+      }
 
-      // ตรวจจับหน้าต่างเสียโฟกัส (รวมถึง iPad Slide Over / Pop-up และแอปซ้อนทับบน MacBook)
-      if (!document.hidden && typeof document.hasFocus === 'function' && !document.hasFocus()) {
-        if (now - LAST_CALC_INTERACTION_MS > 800) {
-          recordCheatViolation(
-            isMobileOrTouchDevice() ? 'APP_OVERLAY_FOCUS_LOST' : 'WINDOW_FOCUS_LOST',
-            isMobileOrTouchDevice()
-              ? 'ตรวจพบการเปิดหน้าต่างลอย (Slide Over / Pop-up) หรือแตะใช้งานแอปอื่นซ้อนทับ'
-              : 'หน้าต่างสอบสูญเสียการโฟกัส (มีการเปิดแอปอื่นซ้อนทับหรือคลิกนอกหน้าต่าง)',
-            { isPolling: true }
-          );
-          return;
+      const hasFocusNow = typeof document.hasFocus === 'function' ? document.hasFocus() : true;
+      if (!document.hidden && !hasFocusNow) {
+        if (isExamRecentlyScrolling(1500) || isExamFormControlFocused() || (now - LAST_CALC_INTERACTION_MS <= 1200)) {
+          EXAM_BLUR_LOST_SINCE_MS = 0;
+        } else {
+          if (!EXAM_BLUR_LOST_SINCE_MS) EXAM_BLUR_LOST_SINCE_MS = now;
+          if (now - EXAM_BLUR_LOST_SINCE_MS >= 1800) {
+            EXAM_BLUR_LOST_SINCE_MS = 0;
+            recordCheatViolation(
+              isMobileOrTouchDevice() ? 'APP_OVERLAY_FOCUS_LOST' : 'WINDOW_FOCUS_LOST',
+              isMobileOrTouchDevice()
+                ? 'ตรวจพบการเปิดหน้าต่างลอย (Slide Over / Pop-up) หรือแตะใช้งานแอปอื่นซ้อนทับ'
+                : 'หน้าต่างสอบสูญเสียการโฟกัส (มีการเปิดแอปอื่นซ้อนทับหรือคลิกนอกหน้าต่าง)',
+              { isPolling: true }
+            );
+            return;
+          }
         }
+      } else {
+        EXAM_BLUR_LOST_SINCE_MS = 0;
       }
 
       checkStrictViewportAnomaly(true);
       checkDockedDevToolsOrSidebar(true);
 
-      // ตรวจจับการต่อจอที่สองบนคอมพิวเตอร์
       if (!isMobileOrTouchDevice() && window.screen && window.screen.isExtended === true && !EXAM_STATE.reportedMultiScreen) {
         EXAM_STATE.reportedMultiScreen = true;
         recordCheatViolation('MULTI_MONITOR', 'ตรวจพบการเชื่อมต่อหน้าจอแสดงผลมากกว่า 1 จอระหว่างสอบ', { isPolling: true });
@@ -4737,8 +4812,8 @@
         }
         const baseW = Math.max(EXAM_STATE.initialWidth || 0, EXAM_STATE.maxKnownWidth || 0);
         const baseH = Math.max(EXAM_STATE.initialHeight || 0, EXAM_STATE.maxKnownHeight || 0);
-        const shrunkW = baseW > 0 && (baseW - iw) >= 40;
-        const shrunkH = baseH > 0 && (baseH - ih) >= 60;
+        const shrunkW = baseW > 0 && (baseW - iw) >= 100;
+        const shrunkH = baseH > 0 && (baseH - ih) >= 140;
         if (shrunkW || shrunkH) {
           recordCheatViolation(
             'WINDOW_RESIZED',
@@ -4749,20 +4824,25 @@
         return;
       }
 
-      // iPad / Tablet / Mobile: ยอมให้หมุนจอและเลื่อนอ่านโจทย์ (แถบ Safari หด/ขยายไม่เกิน ~140px)
       const isLand = iw > ih;
       const expectedFullW = (sw && sh) ? (isLand ? Math.max(sw, sh) : Math.min(sw, sh)) : (EXAM_STATE.initialWidth || iw);
       const expectedFullH = (sw && sh) ? (isLand ? Math.min(sw, sh) : Math.max(sw, sh)) : (EXAM_STATE.initialHeight || ih);
       const widthLostPx = expectedFullW - iw;
-      const heightLostPx = (EXAM_STATE.initialHeight || expectedFullH) - ih;
+      const widthRatio = expectedFullW > 0 ? (iw / expectedFullW) : 1;
+      const heightLostPx = expectedFullH - ih;
+      const minVertSplitLoss = Math.max(260, Math.round(expectedFullH * 0.30));
 
-      if (widthLostPx >= 45) {
+      if (widthRatio < 0.85 && widthLostPx >= 120) {
         recordCheatViolation(
           'SPLIT_SCREEN',
           `ตรวจพบการแบ่งหน้าจอหรือย่อความกว้างหน้าต่าง (${iw}/${expectedFullW}px)`,
           { isPolling }
         );
-      } else if (heightLostPx >= 200 && (now - LAST_SCROLL_OR_TOUCH_MS > 600 || heightLostPx >= 260)) {
+      } else if (
+        !isExamFormControlFocused()
+        && !isExamRecentlyScrolling(1500)
+        && heightLostPx >= minVertSplitLoss
+      ) {
         recordCheatViolation(
           'SPLIT_SCREEN_VERTICAL',
           `ตรวจพบการแบ่งหน้าจอแนวตั้งหรือเปิดแอปซ้อนทับหน้าจอ (ความสูงเหลือ ${ih}px)`,
@@ -4816,21 +4896,32 @@
         }
       });
 
-      // 2. ตรวจจับการหลุดโฟกัสหน้าต่างสอบ (ทั้ง MacBook และ iPad)
+      // 2. ตรวจจับการหลุดโฟกัสหน้าต่างสอบ (ทั้ง MacBook และ iPad) แบบหน่วง 1.8 วินาที
+      window.addEventListener('focus', () => {
+        if (EXAM_WINDOW_BLUR_TIMER) {
+          clearTimeout(EXAM_WINDOW_BLUR_TIMER);
+          EXAM_WINDOW_BLUR_TIMER = null;
+        }
+        EXAM_BLUR_LOST_SINCE_MS = 0;
+      });
+
       window.addEventListener('blur', () => {
         if (!isExamActive() || EXAM_STATE.isSubmitting) return;
         const blurAt = Date.now();
         if (blurAt - LAST_ORIENTATION_CHANGE_MS < 1400) return;
 
-        setTimeout(() => {
+        if (EXAM_WINDOW_BLUR_TIMER) clearTimeout(EXAM_WINDOW_BLUR_TIMER);
+        EXAM_WINDOW_BLUR_TIMER = setTimeout(() => {
+          EXAM_WINDOW_BLUR_TIMER = null;
           if (!isExamActive() || EXAM_STATE.isSubmitting || document.hidden || document.hasFocus()) return;
           if (Date.now() - LAST_ORIENTATION_CHANGE_MS < 1400) return;
-          if (Date.now() - LAST_CALC_INTERACTION_MS < 600) return;
+          if (Date.now() - LAST_CALC_INTERACTION_MS < 1200) return;
+          if (isExamRecentlyScrolling(1500) || isExamFormControlFocused()) return;
           recordCheatViolation(
             'WINDOW_BLUR',
             'คลิกออกจากหน้าต่างสอบ สลับโปรแกรม หรือเปิดแอปพลิเคชันอื่นซ้อนทับ'
           );
-        }, 200);
+        }, 1800);
       });
 
       // 3. ตรวจจับการออกจากโหมดเต็มหน้าจอ (Fullscreen Exit — เฉพาะคอมพิวเตอร์)
@@ -4876,8 +4967,13 @@
           }
         }
 
-        // บน iPad/มือถือ ข้ามเฉพาะกรณีความกว้างเท่าเดิมและความสูงเปลี่ยนเล็กน้อยจากแถบ URL ขณะเลื่อนจอ
-        if (isMobileOrTouchDevice() && Math.abs(curW - (EXAM_STATE.lastWidth || curW)) < 15 && Math.abs(curH - (EXAM_STATE.initialHeight || curH)) < 150) {
+        // บน iPad/มือถือ ข้ามกรณีความกว้างแทบไม่เปลี่ยนและความสูงขยับจากแถบ Safari ขณะเลื่อนจอ
+        if (
+          isMobileOrTouchDevice()
+          && Math.abs(curW - (EXAM_STATE.lastWidth || curW)) < 30
+          && (Math.abs(curH - (EXAM_STATE.lastHeight || curH)) < 220 || isExamRecentlyScrolling(1500))
+        ) {
+          EXAM_STATE.lastWidth = curW;
           EXAM_STATE.lastHeight = curH;
           return;
         }
@@ -4889,7 +4985,7 @@
         RESIZE_DEBOUNCE_TIMER = setTimeout(() => {
           checkStrictViewportAnomaly(false);
           checkDockedDevToolsOrSidebar(false);
-        }, 250);
+        }, 400);
       });
 
       // 5. ตรวจจับการเลื่อนเมาส์ออกนอกหน้าต่างจนเสียโฟกัส (MacBook/Desktop)
@@ -4917,7 +5013,7 @@
           e.preventDefault();
           if (evtName === 'copy' || evtName === 'cut' || evtName === 'paste') {
             recordCheatViolation('COPY_PASTE', 'พยายามคัดลอก ตัด หรือวางข้อความระหว่างทำข้อสอบ');
-          } else if (evtName === 'contextmenu') {
+          } else if (evtName === 'contextmenu' && !isMobileOrTouchDevice()) {
             recordCheatViolation('CONTEXT_MENU', 'พยายามเปิดเมนูคลิกขวา (Context Menu) ระหว่างทำข้อสอบ');
           }
         });
@@ -5635,6 +5731,8 @@
           throw new Error(result.error || `เซิร์ฟเวอร์ปฏิเสธการส่งข้อสอบ (HTTP ${resp.status})`);
         }
 
+        EXAM_INTENTIONAL_EXIT = true;
+        stopExamPresenceHeartbeat(true);
         stopExamTimers();
         hideAllAppModals();
         try { localStorage.removeItem(st.localKey); } catch (_) { }
