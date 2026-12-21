@@ -1691,7 +1691,7 @@
           <span id="proctorStrikeText">0 / 5 ครั้ง</span>
         </div>
 
-        <button class="btn btn-sm btn-outline-light rounded-3" type="button" onclick="toggleCalculator()"
+        <button class="btn btn-sm btn-outline-light rounded-3" type="button" onclick="toggleCalculator()" onpointerdown="markCalcInteraction()" onmousedown="markCalcInteraction()" ontouchstart="markCalcInteraction()"
           title="เครื่องคิดเลขวิทยาศาสตร์ CASIO fx-350MS">
           <i class="bi bi-calculator"></i> <span class="d-none d-md-inline">เครื่องคิดเลข</span>
         </button>
@@ -1799,8 +1799,7 @@
 
     <!-- #region HTML: 4. CASIO fx-350MS Calculator -->
     <!-- ==================== เครื่องคิดเลขวิทยาศาสตร์ CASIO fx-350MS ==================== -->
-    <div id="floatingCalc" class="fx350-panel hidden" onmousedown="markCalcInteraction()"
-      ontouchstart="markCalcInteraction()">
+    <div id="floatingCalc" class="fx350-panel hidden" onpointerdown="markCalcInteraction()" onmousedown="markCalcInteraction()" ontouchstart="markCalcInteraction()">
       <div class="fx350-topbar" id="fx350DragHandle" title="ลากเพื่อย้ายตำแหน่งเครื่องคิดเลข">
         <div class="fx350-brand-row">
           <div class="fx350-brand-line">
@@ -1812,7 +1811,7 @@
         <div class="fx350-win-btns">
           <button type="button" class="fx350-win-btn" tabindex="-1" onclick="fx350ToggleMinimize()"
             title="ย่อ/ขยาย">−</button>
-          <button type="button" class="fx350-win-btn close-btn" tabindex="-1" onclick="toggleCalculator()"
+          <button type="button" class="fx350-win-btn close-btn" tabindex="-1" onclick="toggleCalculator()" onpointerdown="markCalcInteraction()" onmousedown="markCalcInteraction()" ontouchstart="markCalcInteraction()"
             title="ปิดเครื่องคิดเลข">×</button>
         </div>
       </div>
@@ -2359,8 +2358,35 @@
     let LAST_VIOLATION_BY_CODE = {};
     let RESIZE_DEBOUNCE_TIMER = null;
 
+    let IS_DRAGGING_CALC = false;
+    let LAST_SCREEN_ANGLE = (window.screen && window.screen.orientation && typeof window.screen.orientation.angle === 'number')
+      ? window.screen.orientation.angle
+      : (typeof window.orientation === 'number' ? window.orientation : null);
+
+    function getCurrentScreenAngle() {
+      if (window.screen && window.screen.orientation && typeof window.screen.orientation.angle === 'number') {
+        return window.screen.orientation.angle;
+      }
+      if (typeof window.orientation === 'number') return window.orientation;
+      return null;
+    }
+
     function markCalcInteraction() {
       LAST_CALC_INTERACTION_MS = Date.now();
+    }
+
+    function isCalcGraceActive() {
+      if (IS_DRAGGING_CALC) return true;
+      if (Date.now() - LAST_CALC_INTERACTION_MS < 2000) return true;
+      const calcEl = document.getElementById('floatingCalc');
+      if (calcEl && !calcEl.classList.contains('hidden')) {
+        if (isCalculatorTarget(document.activeElement)) return true;
+      }
+      return false;
+    }
+
+    function isRotationGraceActive() {
+      return (Date.now() - LAST_ORIENTATION_CHANGE_MS) < 2500;
     }
 
     function isMobileOrTouchDevice() {
@@ -4528,13 +4554,13 @@
     // ปรับเกณฑ์ความเข้มได้ตรงนี้ (หน่วย px / ms)
     const PROCTOR_STRICT_CONFIG = {
       DESKTOP_FS_SHRINK_W: 16,      // Desktop Fullscreen: ความกว้างหดได้ไม่เกิน 16px
-      DESKTOP_FS_SHRINK_H: 40,      // Desktop Fullscreen: ความสูงหดได้ไม่เกิน 40px (เผื่อ macOS Menu bar)
+      DESKTOP_FS_SHRINK_H: 65,      // Desktop Fullscreen: ความสูงหดได้ไม่เกิน 40px (เผื่อ macOS Menu bar)
       DESKTOP_WIN_SHRINK_W: 16,     // Desktop นอก Fullscreen: เทียบพื้นที่จอใช้งานได้จริง (availWidth)
       DESKTOP_WIN_SHRINK_H: 28,     // Desktop นอก Fullscreen: เทียบพื้นที่จอใช้งานได้จริง (availHeight)
-      MOBILE_WIDTH_LOST_PX: 28,     // iPad/มือถือ: แบ่งจอแนวนอน
+      MOBILE_WIDTH_LOST_PX: 45,     // iPad/มือถือ: แบ่งจอแนวนอน
       MOBILE_HEIGHT_LOST_PX: 160,   // iPad/มือถือ: แบ่งจอแนวตั้ง/Overlay (เผื่อแถบ URL Safari)
       MOBILE_HEIGHT_FORCE_PX: 210,  // iPad/มือถือ: แม้เพิ่งเลื่อนจอก็ยังจับหากความสูงหายถึงค่านี้
-      CALC_BLUR_GRACE_MS: 250       // ลดช่องผ่อนผันเครื่องคิดเลขลง (เครื่องคิดเลขเป็น DOM ภายใน)
+      CALC_BLUR_GRACE_MS: 2000       // ลดช่องผ่อนผันเครื่องคิดเลขลง (เครื่องคิดเลขเป็น DOM ภายใน)
     };
 
     function showFocusLossCurtain() {
@@ -4559,11 +4585,11 @@
       const now = Date.now();
       if (EXAM_STATE.examLaunchedAtMs && now - EXAM_STATE.examLaunchedAtMs < 1500) return;
       if (LAST_ACK_GRACE_MS && now - LAST_ACK_GRACE_MS < 2000) return;
-      if (now - LAST_ORIENTATION_CHANGE_MS < 1400) return;
+      if (isRotationGraceActive()) return;
 
       // ตรวจจับหน้าต่างเสียโฟกัส (รวมถึง iPad Slide Over / Pop-up และแอปซ้อนทับบน Desktop/MacBook)
       if (!document.hidden && typeof document.hasFocus === 'function' && !document.hasFocus()) {
-        if (now - LAST_CALC_INTERACTION_MS > PROCTOR_STRICT_CONFIG.CALC_BLUR_GRACE_MS) {
+        if (!isCalcGraceActive()) {
           showFocusLossCurtain();
           recordCheatViolation(
             isMobileOrTouchDevice() ? 'APP_OVERLAY_FOCUS_LOST' : 'WINDOW_FOCUS_LOST',
@@ -4591,7 +4617,7 @@
     function checkStrictViewportAnomaly(isPolling = false) {
       if (!isExamActive() || EXAM_STATE.isSubmitting) return;
       const now = Date.now();
-      if (now - LAST_ORIENTATION_CHANGE_MS < 1400) return;
+      if (isRotationGraceActive()) return;
       if (LAST_ACK_GRACE_MS && now - LAST_ACK_GRACE_MS < 2000) return;
 
       const iw = window.innerWidth || 0;
@@ -4658,15 +4684,6 @@
           `ตรวจพบการแบ่งหน้าจอหรือย่อความกว้างหน้าต่าง (${iw}/${expectedFullW}px)`,
           { isPolling }
         );
-      } else if (
-        heightLostPx >= PROCTOR_STRICT_CONFIG.MOBILE_HEIGHT_LOST_PX &&
-        (now - LAST_SCROLL_OR_TOUCH_MS > 500 || heightLostPx >= PROCTOR_STRICT_CONFIG.MOBILE_HEIGHT_FORCE_PX)
-      ) {
-        recordCheatViolation(
-          'SPLIT_SCREEN_VERTICAL',
-          `ตรวจพบการแบ่งหน้าจอแนวตั้งหรือเปิดแอปซ้อนทับหน้าจอ (ความสูงเหลือ ${ih}px)`,
-          { isPolling }
-        );
       }
     }
 
@@ -4681,11 +4698,13 @@
       // อนุญาตการหมุนหน้าจอ (แนวตั้ง <-> แนวนอน) และปรับฐานขนาดจอใหม่อัตโนมัติ
       const onOrientationChanged = () => {
         LAST_ORIENTATION_CHANGE_MS = Date.now();
+        LAST_SCREEN_ANGLE = getCurrentScreenAngle();
         if (RESIZE_DEBOUNCE_TIMER) {
           clearTimeout(RESIZE_DEBOUNCE_TIMER);
           RESIZE_DEBOUNCE_TIMER = null;
         }
-        setTimeout(() => {
+        if (typeof hideFocusLossCurtain === 'function') hideFocusLossCurtain();
+        const resetOrientationBaseline = () => {
           if (!EXAM_STATE) return;
           EXAM_STATE.initialWidth = window.innerWidth;
           EXAM_STATE.initialHeight = window.innerHeight;
@@ -4694,7 +4713,11 @@
           EXAM_STATE.lastWidth = window.innerWidth;
           EXAM_STATE.lastHeight = window.innerHeight;
           EXAM_STATE.lastIsLandscape = window.innerWidth > window.innerHeight;
-        }, 450);
+          LAST_SCREEN_ANGLE = getCurrentScreenAngle();
+        };
+        resetOrientationBaseline();
+        setTimeout(resetOrientationBaseline, 500);
+        setTimeout(resetOrientationBaseline, 1200);
       };
       window.addEventListener('orientationchange', onOrientationChanged);
       if (window.screen && window.screen.orientation && window.screen.orientation.addEventListener) {
@@ -4724,15 +4747,15 @@
       window.addEventListener('blur', () => {
         if (!isExamActive() || EXAM_STATE.isSubmitting) return;
         const blurAt = Date.now();
-        if (blurAt - LAST_ORIENTATION_CHANGE_MS < 1400) return;
-        if (blurAt - LAST_CALC_INTERACTION_MS >= PROCTOR_STRICT_CONFIG.CALC_BLUR_GRACE_MS) {
+        if (isRotationGraceActive() || isCalcGraceActive()) return;
+        if (!isCalcGraceActive()) {
           showFocusLossCurtain();
         }
 
         setTimeout(() => {
           if (!isExamActive() || EXAM_STATE.isSubmitting || document.hidden || document.hasFocus()) return;
-          if (Date.now() - LAST_ORIENTATION_CHANGE_MS < 1400) return;
-          if (Date.now() - LAST_CALC_INTERACTION_MS < PROCTOR_STRICT_CONFIG.CALC_BLUR_GRACE_MS) return;
+          if (isRotationGraceActive()) return;
+          if (isCalcGraceActive()) return;
           showFocusLossCurtain();
           recordCheatViolation(
             'WINDOW_BLUR',
@@ -4773,12 +4796,15 @@
         const now = Date.now();
 
         const curIsLandscape = curW > curH;
-        if (isMobileOrTouchDevice() && typeof EXAM_STATE.lastIsLandscape === 'boolean' && curIsLandscape !== EXAM_STATE.lastIsLandscape) {
+        const curAngle = getCurrentScreenAngle();
+        const angleChanged = curAngle !== null && LAST_SCREEN_ANGLE !== null && curAngle !== LAST_SCREEN_ANGLE;
+        if (isMobileOrTouchDevice() && (angleChanged || (typeof EXAM_STATE.lastIsLandscape === 'boolean' && curIsLandscape !== EXAM_STATE.lastIsLandscape))) {
           const sw = window.screen ? (window.screen.availWidth || window.screen.width || 0) : 0;
           const sh = window.screen ? (window.screen.availHeight || window.screen.height || 0) : 0;
           const expectedW = (sw && sh) ? (curIsLandscape ? Math.max(sw, sh) : Math.min(sw, sh)) : curW;
-          if (Math.abs(curW - expectedW) < 60) {
+          if (angleChanged || Math.abs(curW - expectedW) < 120) {
             LAST_ORIENTATION_CHANGE_MS = now;
+            LAST_SCREEN_ANGLE = curAngle;
             EXAM_STATE.lastIsLandscape = curIsLandscape;
             EXAM_STATE.initialWidth = curW;
             EXAM_STATE.initialHeight = curH;
@@ -4786,14 +4812,21 @@
             EXAM_STATE.maxKnownHeight = curH;
             EXAM_STATE.lastWidth = curW;
             EXAM_STATE.lastHeight = curH;
+            if (typeof hideFocusLossCurtain === 'function') hideFocusLossCurtain();
             return;
           }
         }
 
-        // บน iPad/มือถือ ข้ามเฉพาะกรณีความกว้างเท่าเดิมและความสูงเปลี่ยนเล็กน้อยจากแถบ URL ขณะเลื่อนจอ
-        if (isMobileOrTouchDevice() && Math.abs(curW - (EXAM_STATE.lastWidth || curW)) < 15 && Math.abs(curH - (EXAM_STATE.initialHeight || curH)) < 120) {
-          EXAM_STATE.lastHeight = curH;
-          return;
+        // บน iPad/มือถือ ข้ามการเปลี่ยนความสูงทั้งหมดตราบใดที่ความกว้างยังเต็มจอ (กันแถบ URL เลื่อนจอและคีย์บอร์ด)
+        if (isMobileOrTouchDevice()) {
+          const sw2 = window.screen ? (window.screen.availWidth || window.screen.width || 0) : 0;
+          const sh2 = window.screen ? (window.screen.availHeight || window.screen.height || 0) : 0;
+          const expectedFullW2 = (sw2 && sh2) ? (curIsLandscape ? Math.max(sw2, sh2) : Math.min(sw2, sh2)) : (EXAM_STATE.initialWidth || curW);
+          if ((expectedFullW2 - curW) < 45) {
+            EXAM_STATE.lastWidth = curW;
+            EXAM_STATE.lastHeight = curH;
+            return;
+          }
         }
 
         EXAM_STATE.lastWidth = curW;
@@ -4810,7 +4843,7 @@
       document.documentElement.addEventListener('mouseleave', () => {
         if (!isExamActive() || isMobileOrTouchDevice() || EXAM_STATE.isSubmitting) return;
         setTimeout(() => {
-          if (!isExamActive() || EXAM_STATE.isSubmitting) return;
+          if (!isExamActive() || EXAM_STATE.isSubmitting || isCalcGraceActive() || isRotationGraceActive()) return;
           if (!document.hasFocus() || document.hidden) {
             recordCheatViolation('POINTER_LEFT_WINDOW', 'เลื่อนเมาส์ออกนอกพื้นที่หน้าต่างข้อสอบไปใช้งานส่วนอื่น');
           }
@@ -5814,6 +5847,7 @@
         markCalcInteraction();
         const rect = panel.getBoundingClientRect();
         dragging = true;
+        IS_DRAGGING_CALC = true;
         startX = cx;
         startY = cy;
         origLeft = rect.left;
@@ -5836,6 +5870,7 @@
       const onEnd = () => {
         if (dragging) {
           dragging = false;
+          IS_DRAGGING_CALC = false;
           markCalcInteraction();
         }
       };
@@ -5857,6 +5892,7 @@
         onMove(e.touches[0].clientX, e.touches[0].clientY);
       }, { passive: true });
       window.addEventListener('touchend', onEnd);
+      window.addEventListener('touchcancel', onEnd);
     }
 
     function toggleCalculator() {
