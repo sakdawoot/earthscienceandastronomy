@@ -1475,8 +1475,9 @@
     /* #endregion */
   </style>
 
-<style id="noCurtainStyleV5">
-  /* เอาม่านดำบังโจทย์ออกทั้งหมด (ทั้งม่าน Fullscreen และม่านกันหลุดโฟกัสจากเวอร์ชันเก่า) */
+
+<style id="noCurtainStyleV6">
+  /* เอาม่านดำบังโจทย์ออกทั้งหมด */
   #fullscreenCurtain,
   #focusLossCurtain,
   .fullscreen-curtain {
@@ -1485,9 +1486,46 @@
     opacity: 0 !important;
     pointer-events: none !important;
   }
-  /* เมื่อกล่องแจ้งเตือนทุจริตเปิดอยู่ ให้ฉากหลังโปร่งบางมากเพื่อไม่ให้มืดทึบบังโจทย์ */
-  body.v5-cheat-modal-open .modal-backdrop {
+  /* เมื่อกล่องแจ้งเตือนทุจริตเปิดอยู่ ให้ฉากหลังโปร่งบางมากเพื่อมองเห็นโจทย์ชัดเจน */
+  body.v6-cheat-modal-open .modal-backdrop {
     opacity: 0.14 !important;
+  }
+  /* แถบแจ้งเตือนสำรองด้านบน กรณี Bootstrap modal กำลัง transition */
+  #v6FallbackToast {
+    position: fixed;
+    top: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 2085;
+    background: #dc2626;
+    color: #fff;
+    padding: 8px 16px;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 700;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+    display: none;
+    max-width: 92vw;
+    text-align: center;
+  }
+  /* กล่องตรวจสอบสด (เปิดเฉพาะเมื่อเติม ?proctor_debug=1 ท้าย URL) */
+  #v6DebugHud {
+    position: fixed;
+    bottom: 10px;
+    left: 10px;
+    z-index: 2090;
+    background: rgba(15, 23, 42, 0.90);
+    color: #e2e8f0;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px;
+    line-height: 1.45;
+    padding: 8px 10px;
+    border-radius: 8px;
+    max-width: 92vw;
+    display: none;
+    white-space: pre-wrap;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+    pointer-events: none;
   }
 </style>
 </head>
@@ -7237,80 +7275,61 @@
 
 
 
-<script id="proctorV5">
-(function () {
-  if (window.__PROCTOR_V5_ACTIVE__) return;
-  window.__PROCTOR_V5_ACTIVE__ = true;
 
-  // ==================== ตั้งค่าหลัก (ปรับลิมิตทั้งหมดได้ที่จุดเดียว) ====================
+<script id="proctorV6">
+(function () {
+  if (window.__PROCTOR_V6_ACTIVE__) return;
+  window.__PROCTOR_V6_ACTIVE__ = true;
+
+  // ==================== ตั้งค่าหลัก (ปรับลิมิตได้ที่นี่จุดเดียว) ====================
   const CFG = {
-    // 1) เกณฑ์แยกขนาดอุปกรณ์
     TABLET_MIN_SIDE_PX: 600,
 
-    // 2) ลิมิตสูงสุดที่ยอมให้ย่อหน้าจอได้ (เทียบกับขนาดหน้าจอเต็มตอนเริ่มสอบ)
-    // หากย่อเกินค่านี้จะถูกตรวจจับเป็น SPLIT_SCREEN / SPLIT_SCREEN_VERTICAL / WINDOW_RESIZED
-    // iPad / แท็บเล็ต
-    TABLET_MAX_W_SHRINK_PCT: 0.12,   // ย่อความกว้างได้ไม่เกิน 12% (ขั้นต่ำ 90px)
-    TABLET_MAX_W_SHRINK_MIN_PX: 90,
-    TABLET_MAX_H_SHRINK_PCT: 0.22,   // ย่อความสูงได้ไม่เกิน 22% (ขั้นต่ำ 165px)
-    TABLET_MAX_H_SHRINK_MIN_PX: 165,
+    // เปิดเทียบพื้นที่หน้าจอจริง (จับกรณีเปิด Split / ย่อหน้าต่างรอไว้ก่อนกดเริ่มสอบ)
+    // หมายเหตุ: คอมพิวเตอร์และ iPad ต้องใช้ Browser Zoom 100%
+    STRICT_USE_SCREEN_AVAIL: true,
 
-    // มือถือ (iPhone / Android)
-    PHONE_MAX_W_SHRINK_PCT: 0.12,    // ย่อความกว้างได้ไม่เกิน 12% (ขั้นต่ำ 45px)
-    PHONE_MAX_W_SHRINK_MIN_PX: 45,
-    PHONE_MAX_H_SHRINK_PCT: 0.24,    // ย่อความสูงได้ไม่เกิน 24% (ขั้นต่ำ 165px กันแถบ URL เด้ง)
-    PHONE_MAX_H_SHRINK_MIN_PX: 165,
+    // ลิมิตการย่อหน้าจอสูงสุด (เทียบกับขนาดเต็มสูงสุดที่เคยเปิดได้)
+    DESKTOP_MAX_W_SHRINK_PX: 24,
+    DESKTOP_MAX_H_SHRINK_PX: 40,
+    DESKTOP_SCREEN_W_LIMIT_PX: 40,
+    DESKTOP_SCREEN_H_LIMIT_PX: 165, // เผื่อ Tab bar + URL bar + Bookmarks bar บน Mac/Windows
 
-    // คอมพิวเตอร์ / MacBook / Windows
-    DESKTOP_MAX_W_SHRINK_PCT: 0.15,  // ย่อความกว้างได้ไม่เกิน 15% (ขั้นต่ำ 160px)
-    DESKTOP_MAX_W_SHRINK_MIN_PX: 160,
-    DESKTOP_MAX_H_SHRINK_PCT: 0.22,  // ย่อความสูงได้ไม่เกิน 22% (ขั้นต่ำ 160px)
-    DESKTOP_MAX_H_SHRINK_MIN_PX: 160,
+    TABLET_MAX_W_SHRINK_PX: 24,
+    TABLET_MAX_H_SHRINK_PX: 105,    // เผื่อแถบ Safari หด/ขยายตอนเลื่อนอ่านโจทย์
+    TABLET_SCREEN_W_LIMIT_PX: 36,
+    TABLET_SCREEN_H_LIMIT_PX: 230,  // เผื่อแถบสถานะ + Tab + Favorites bar บน iPad
 
-    // 3) ลิมิตเทียบกับพื้นที่จอจริงของอุปกรณ์ (screen.availWidth / availHeight)
-    // ใช้จับกรณีนักเรียนแบ่งจอ Split Screen หรือ Pop-up View เปิดรอไว้ตั้งแต่ก่อนกดเริ่มสอบ
-    TABLET_SCREEN_W_LIMIT_PCT: 0.18,
-    TABLET_SCREEN_W_LIMIT_MIN_PX: 140,
-    TABLET_SCREEN_H_LIMIT_PCT: 0.36,
-    TABLET_SCREEN_H_LIMIT_MIN_PX: 280,
+    PHONE_MAX_W_SHRINK_PX: 20,
+    PHONE_MAX_H_SHRINK_PX: 140,     // เผื่อแถบ URL ด้านบน+ล่างบน iPhone/Android/LINE
+    PHONE_SCREEN_W_PORT_LIMIT_PX: 28,
+    PHONE_SCREEN_W_LAND_LIMIT_PX: 155, // เผื่อ Dynamic Island / Notch แนวนอน
+    PHONE_SCREEN_H_PORT_LIMIT_PX: 260,
+    PHONE_SCREEN_H_LAND_LIMIT_PX: 170,
 
-    PHONE_SCREEN_W_PORT_PCT: 0.15,
-    PHONE_SCREEN_W_PORT_MIN_PX: 55,
-    PHONE_SCREEN_W_LAND_PCT: 0.24,   // เผื่อ Dynamic Island / Notch แนวนอน
-    PHONE_SCREEN_W_LAND_MIN_PX: 165,
-    PHONE_SCREEN_H_PORT_PCT: 0.38,   // เผื่อแถบบน-ล่าง Safari / LINE in-app
-    PHONE_SCREEN_H_PORT_MIN_PX: 285,
-    PHONE_SCREEN_H_LAND_PCT: 0.45,
-    PHONE_SCREEN_H_LAND_MIN_PX: 180,
+    // เกณฑ์จับ Docked DevTools บนคอมพิวเตอร์ (ตรงกับเกณฑ์เข้มเดิมของ student.html)
+    DEVTOOLS_WIDTH_GAP_PX: 160,
+    DEVTOOLS_HEIGHT_GAP_PX: 210,
 
-    DESKTOP_SCREEN_W_LIMIT_PCT: 0.20,
-    DESKTOP_SCREEN_W_LIMIT_MIN_PX: 220,
-    DESKTOP_SCREEN_H_LIMIT_PCT: 0.28,
-    DESKTOP_SCREEN_H_LIMIT_MIN_PX: 220,
+    // จังหวะเวลากันแจ้งเตือนผิดพลาด (แยก Grace ของ Focus ออกจาก Resize แล้ว!)
+    LAUNCH_GRACE_MS: 2500,          // ช่วงหน้าสอบเริ่มเปิดนิ่ง
+    FS_RESIZE_GRACE_MS: 900,        // พักเฉพาะเช็กขนาดจอหลังเปลี่ยน Fullscreen (ไม่พัก blur!)
+    ACK_RESIZE_GRACE_MS: 1200,      // พักเฉพาะเช็กขนาดจอหลังกดรับทราบ (ให้เวลาขยายจอกลับ)
+    ROTATION_GRACE_MS: 1800,        // พักหลังหมุนหน้าจอมือถือ/iPad
+    KEYBOARD_CLOSE_GRACE_MS: 800,
+    SELECT_GRACE_MS: 6000,
+    RESIZE_DEBOUNCE_MS: 180,
 
-    // 4) เกณฑ์จับ Docked DevTools บนคอมพิวเตอร์ (เผื่อแถบ Tabs / Bookmarks / Sidebar ปกติ)
-    DEVTOOLS_WIDTH_GAP_PX: 260,
-    DEVTOOLS_HEIGHT_GAP_PX: 280,
-
-    // 5) จังหวะเวลากันแจ้งเตือนผิดพลาด (ms)
-    LAUNCH_GRACE_MS: 3500,         // รอหลังหน้าข้อสอบเปิดนิ่ง 3.5 วินาที (กัน Modal/Keyboard/MathJax)
-    FS_TRANSITION_GRACE_MS: 1600,  // รอหลังเปลี่ยนโหมด Fullscreen
-    ROTATION_GRACE_MS: 2000,       // รอหลังหมุนหน้าจอมือถือ/iPad
-    ACK_GRACE_MS: 1500,            // รอหลังกดรับทราบคำเตือน (ให้เวลาขยายจอกลับ)
-    KEYBOARD_CLOSE_GRACE_MS: 900,  // รอหลังปิดคีย์บอร์ดพิมพ์คำตอบ
-    SELECT_GRACE_MS: 8000,         // ผ่อนผันขณะเปิดเมนูเลือก <select> บน iOS/Android
-    RESIZE_DEBOUNCE_MS: 350,       // หน่วงยืนยันขนาดหน้าต่างหลังย่อ (กันแอนิเมชันสั้นๆ)
-
-    // 6) เกณฑ์จับการเปิดแอพอื่นซ้อนทับ / สลับแท็บ / สลับแอพ
-    BLUR_CONFIRM_MS: 220,          // เสียโฟกัสนาน >= 220ms ถึงนับ
-    FOCUS_POLL_INTERVAL_MS: 250,   // รอบตรวจเช็ก document.hasFocus() และขนาดหน้าจอ
-    FOCUS_LOST_CONSEC_TICKS: 2,    // ต้องหลุดโฟกัสติดกัน >= 2 รอบ (~500ms) กรณี polling
-    SHRINK_CONSEC_TICKS: 2,        // ต้องย่อเกินลิมิตติดกัน >= 2 รอบ (~500ms) กรณี polling
-    TAB_HIDDEN_CONFIRM_MS: 250     // พับหน้าจอ/สลับแท็บนาน >= 250ms ถึงนับ
+    // เกณฑ์จับแอพซ้อนทับ / สลับแท็บ / หลุดโฟกัส (เร็วขึ้นกว่า V5)
+    BLUR_CONFIRM_MS: 100,
+    POINTER_LEAVE_CONFIRM_MS: 120,
+    TAB_HIDDEN_CONFIRM_MS: 150,
+    FOCUS_POLL_INTERVAL_MS: 150,
+    FOCUS_LOST_CONSEC_TICKS: 2,     // ~300ms
+    SHRINK_CONSEC_TICKS: 2          // ~300ms
   };
 
-  // รหัสที่ให้ V5 เป็นผู้ตัดสินเพียงจุดเดียว (กัน listener เก่าใน student.html / patch.py ยิงซ้อนหรือใช้เกณฑ์แคบเกินไป)
-  const MANAGED_BY_V5_CODES = new Set([
+  const MANAGED_BY_V6_CODES = new Set([
     'APP_OVERLAY_FOCUS_LOST',
     'WINDOW_FOCUS_LOST',
     'WINDOW_BLUR',
@@ -7321,31 +7340,36 @@
     'DOCKED_DEVTOOLS'
   ]);
 
-  let V5_SESSION_KEY = '';
-  let V5_SESSION_STARTED_AT = 0;
-  let V5_HAD_FOCUS_ONCE = false;
+  let V6_SESSION_KEY = '';
+  let V6_SESSION_STARTED_AT = 0;
+  let V6_HAD_FOCUS_ONCE = false;
 
-  let V5_MAX_W = 0;
-  let V5_MAX_H = 0;
-  let V5_LAST_IS_LAND = null;
+  let V6_MAX_W = 0;
+  let V6_MAX_H = 0;
+  let V6_LAST_IS_LAND = null;
 
-  let V5_BLUR_STARTED_AT = 0;
-  let V5_HIDDEN_STARTED_AT = 0;
-  let V5_UNFOCUS_STREAK = 0;
-  let V5_SHRINK_STREAK = 0;
+  let V6_BLUR_STARTED_AT = 0;
+  let V6_HIDDEN_STARTED_AT = 0;
+  let V6_UNFOCUS_STREAK = 0;
+  let V6_SHRINK_STREAK = 0;
 
-  let V5_FS_GRACE_UNTIL = 0;
-  let V5_ROT_GRACE_UNTIL = 0;
-  let V5_ACK_GRACE_UNTIL = 0;
-  let V5_KB_CLOSE_GRACE_UNTIL = 0;
-  let V5_LAST_SELECT_MS = 0;
+  let V6_FS_RESIZE_GRACE_UNTIL = 0;
+  let V6_ACK_RESIZE_GRACE_UNTIL = 0;
+  let V6_ROT_GRACE_UNTIL = 0;
+  let V6_KB_CLOSE_GRACE_UNTIL = 0;
+  let V6_LAST_SELECT_MS = 0;
 
-  let V5_BLUR_TIMER = null;
-  let V5_HIDDEN_TIMER = null;
-  let V5_RESIZE_TIMER = null;
+  let V6_BLUR_TIMER = null;
+  let V6_HIDDEN_TIMER = null;
+  let V6_RESIZE_TIMER = null;
+  let V6_LEAVE_TIMER = null;
+  let V6_TOAST_TIMER = null;
 
-  // ==================== Helper Functions ====================
-  function v5IsExamActive() {
+  let V6_DEBUG_ENABLED = /[?&]proctor_debug=1(?:&|$)/.test(location.search || '');
+  let V6_LAST_EVENT_TEXT = '-';
+
+  // ==================== Helpers ====================
+  function v6IsExamActive() {
     try {
       return typeof isExamActive === 'function' && Boolean(isExamActive()) && typeof EXAM_STATE !== 'undefined' && EXAM_STATE;
     } catch (_) {
@@ -7353,11 +7377,11 @@
     }
   }
 
-  function v5IsSubmitting() {
+  function v6IsSubmitting() {
     return Boolean(typeof EXAM_STATE !== 'undefined' && EXAM_STATE && EXAM_STATE.isSubmitting);
   }
 
-  function v5IsMobileOrTouch() {
+  function v6IsMobileOrTouch() {
     const ua = navigator.userAgent || '';
     const isIpadDesktopUA = (navigator.platform === 'MacIntel' && (navigator.maxTouchPoints || 0) > 1)
       || (/Macintosh/i.test(ua) && (navigator.maxTouchPoints || 0) > 1);
@@ -7370,7 +7394,14 @@
     return isIpadDesktopUA || isMobileUA || isTouchOnly;
   }
 
-  function v5GetScreenOriented() {
+  function v6GetDeviceMode() {
+    if (!v6IsMobileOrTouch()) return 'desktop';
+    const s = window.screen || {};
+    const minSide = Math.min(Number(s.availWidth || s.width || 0), Number(s.availHeight || s.height || 0));
+    return minSide >= CFG.TABLET_MIN_SIDE_PX ? 'tablet' : 'phone';
+  }
+
+  function v6GetScreenOriented() {
     const s = window.screen || {};
     const sw = Number(s.availWidth || s.width || 0);
     const sh = Number(s.availHeight || s.height || 0);
@@ -7382,15 +7413,7 @@
     return { sw, sh, iw, ih, isLand, osW, osH };
   }
 
-  function v5GetDeviceMode() {
-    if (!v5IsMobileOrTouch()) return 'desktop';
-    const s = window.screen || {};
-    const minSide = Math.min(Number(s.availWidth || s.width || 0), Number(s.availHeight || s.height || 0));
-    if (minSide >= CFG.TABLET_MIN_SIDE_PX) return 'tablet';
-    return 'phone';
-  }
-
-  function v5HasFocus() {
+  function v6HasFocus() {
     try {
       return typeof document.hasFocus === 'function' ? document.hasFocus() : true;
     } catch (_) {
@@ -7398,11 +7421,11 @@
     }
   }
 
-  function v5IsPinchZoomed() {
+  function v6IsPinchZoomed() {
     return Boolean(window.visualViewport && Number(window.visualViewport.scale || 1) > 1.05);
   }
 
-  function v5IsTextInputFocused() {
+  function v6IsTextInputFocused() {
     const el = document.activeElement;
     if (!el) return false;
     const tag = (el.tagName || '').toUpperCase();
@@ -7415,15 +7438,24 @@
     return false;
   }
 
-  function v5IsNativeSelectOpen() {
+  function v6IsNativeSelectOpen() {
     if (document.hidden) return false;
     const el = document.activeElement;
     const isSel = Boolean(el && el.tagName === 'SELECT');
-    const recentSel = V5_LAST_SELECT_MS > 0 && (Date.now() - V5_LAST_SELECT_MS < CFG.SELECT_GRACE_MS);
+    const recentSel = V6_LAST_SELECT_MS > 0 && (Date.now() - V6_LAST_SELECT_MS < CFG.SELECT_GRACE_MS);
     return isSel && recentSel;
   }
 
-  function v5RemoveAnyCurtain() {
+  function v6LogEvent(msg) {
+    const t = new Date().toLocaleTimeString('th-TH');
+    V6_LAST_EVENT_TEXT = t + ' ' + msg;
+    if (V6_DEBUG_ENABLED) {
+      try { console.info('[Proctor V6]', V6_LAST_EVENT_TEXT); } catch (_) {}
+      v6RenderDebugHud();
+    }
+  }
+
+  function v6RemoveAnyCurtain() {
     const flc = document.getElementById('focusLossCurtain');
     if (flc) {
       try { flc.remove(); } catch (_) { flc.classList.add('hidden'); }
@@ -7435,25 +7467,41 @@
     }
   }
 
-  function v5SyncModalBackdrop() {
+  function v6SyncModalBackdrop() {
     const warnModalEl = document.getElementById('cheatWarningModal');
     if (!warnModalEl || !warnModalEl.classList.contains('show')) {
-      document.body.classList.remove('v5-cheat-modal-open');
+      document.body.classList.remove('v6-cheat-modal-open');
     }
   }
 
-  function v5ClearTimers() {
-    if (V5_BLUR_TIMER) { clearTimeout(V5_BLUR_TIMER); V5_BLUR_TIMER = null; }
-    if (V5_HIDDEN_TIMER) { clearTimeout(V5_HIDDEN_TIMER); V5_HIDDEN_TIMER = null; }
-    if (V5_RESIZE_TIMER) { clearTimeout(V5_RESIZE_TIMER); V5_RESIZE_TIMER = null; }
+  function v6ShowFallbackToast(code, label) {
+    let el = document.getElementById('v6FallbackToast');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'v6FallbackToast';
+      document.body.appendChild(el);
+    }
+    el.textContent = 'แจ้งเตือนทุจริต [' + code + ']: ' + label;
+    el.style.display = 'block';
+    if (V6_TOAST_TIMER) clearTimeout(V6_TOAST_TIMER);
+    V6_TOAST_TIMER = setTimeout(function () {
+      el.style.display = 'none';
+    }, 3500);
   }
 
-  function v5ResetBaseline(iw, ih) {
+  function v6ClearTimers() {
+    if (V6_BLUR_TIMER) { clearTimeout(V6_BLUR_TIMER); V6_BLUR_TIMER = null; }
+    if (V6_HIDDEN_TIMER) { clearTimeout(V6_HIDDEN_TIMER); V6_HIDDEN_TIMER = null; }
+    if (V6_RESIZE_TIMER) { clearTimeout(V6_RESIZE_TIMER); V6_RESIZE_TIMER = null; }
+    if (V6_LEAVE_TIMER) { clearTimeout(V6_LEAVE_TIMER); V6_LEAVE_TIMER = null; }
+  }
+
+  function v6ResetBaseline(iw, ih) {
     const w = iw || window.innerWidth || 0;
     const h = ih || window.innerHeight || 0;
-    V5_MAX_W = w;
-    V5_MAX_H = h;
-    V5_LAST_IS_LAND = w > h;
+    V6_MAX_W = w;
+    V6_MAX_H = h;
+    V6_LAST_IS_LAND = w > h;
     if (typeof EXAM_STATE !== 'undefined' && EXAM_STATE) {
       EXAM_STATE.initialWidth = w;
       EXAM_STATE.initialHeight = h;
@@ -7465,171 +7513,176 @@
     }
   }
 
-  function v5ExpandBaseline(iw, ih) {
-    if (iw > V5_MAX_W) V5_MAX_W = iw;
-    if (ih > V5_MAX_H) V5_MAX_H = ih;
+  function v6ExpandBaseline(iw, ih) {
+    if (iw > V6_MAX_W) V6_MAX_W = iw;
+    if (ih > V6_MAX_H) V6_MAX_H = ih;
     if (typeof EXAM_STATE !== 'undefined' && EXAM_STATE) {
       if (iw > (EXAM_STATE.maxKnownWidth || 0)) EXAM_STATE.maxKnownWidth = iw;
       if (ih > (EXAM_STATE.maxKnownHeight || 0)) EXAM_STATE.maxKnownHeight = ih;
     }
   }
 
-  function v5EnsureSession() {
-    v5RemoveAnyCurtain();
-    v5SyncModalBackdrop();
-    if (!v5IsExamActive()) {
-      V5_SESSION_KEY = '';
-      V5_SESSION_STARTED_AT = 0;
-      V5_HAD_FOCUS_ONCE = false;
-      V5_MAX_W = 0;
-      V5_MAX_H = 0;
-      V5_LAST_IS_LAND = null;
-      V5_BLUR_STARTED_AT = 0;
-      V5_HIDDEN_STARTED_AT = 0;
-      V5_UNFOCUS_STREAK = 0;
-      V5_SHRINK_STREAK = 0;
-      v5ClearTimers();
-      document.body.classList.remove('v5-cheat-modal-open');
+  function v6EnsureSession() {
+    v6RemoveAnyCurtain();
+    v6SyncModalBackdrop();
+    if (!v6IsExamActive()) {
+      V6_SESSION_KEY = '';
+      V6_SESSION_STARTED_AT = 0;
+      V6_HAD_FOCUS_ONCE = false;
+      V6_MAX_W = 0;
+      V6_MAX_H = 0;
+      V6_LAST_IS_LAND = null;
+      V6_BLUR_STARTED_AT = 0;
+      V6_HIDDEN_STARTED_AT = 0;
+      V6_UNFOCUS_STREAK = 0;
+      V6_SHRINK_STREAK = 0;
+      v6ClearTimers();
+      document.body.classList.remove('v6-cheat-modal-open');
       return false;
     }
     const sid = (EXAM_STATE.session && EXAM_STATE.session.session_id) ? EXAM_STATE.session.session_id : 'active';
     const launchAt = EXAM_STATE.examLaunchedAtMs || 0;
     const key = sid + '|' + launchAt;
-    if (key !== V5_SESSION_KEY) {
-      V5_SESSION_KEY = key;
-      V5_SESSION_STARTED_AT = Date.now();
-      V5_HAD_FOCUS_ONCE = v5HasFocus();
-      v5ResetBaseline(window.innerWidth, window.innerHeight);
-      V5_BLUR_STARTED_AT = 0;
-      V5_HIDDEN_STARTED_AT = 0;
-      V5_UNFOCUS_STREAK = 0;
-      V5_SHRINK_STREAK = 0;
-      v5ClearTimers();
+    if (key !== V6_SESSION_KEY) {
+      V6_SESSION_KEY = key;
+      V6_SESSION_STARTED_AT = Date.now();
+      V6_HAD_FOCUS_ONCE = v6HasFocus();
+      v6ResetBaseline(window.innerWidth, window.innerHeight);
+      V6_BLUR_STARTED_AT = 0;
+      V6_HIDDEN_STARTED_AT = 0;
+      V6_UNFOCUS_STREAK = 0;
+      V6_SHRINK_STREAK = 0;
+      v6ClearTimers();
+      v6LogEvent('session started ' + window.innerWidth + 'x' + window.innerHeight);
     }
     return true;
   }
 
-  function v5GetGraceReason(now, opts) {
-    const o = opts || {};
+  // แยก Grace ของการตรวจโฟกัส กับ Grace ของการตรวจขนาดจอออกจากกันชัดเจน
+  function v6GetFocusGrace(now) {
     const launchBase = Math.max(
-      V5_SESSION_STARTED_AT || 0,
+      V6_SESSION_STARTED_AT || 0,
       (typeof EXAM_STATE !== 'undefined' && EXAM_STATE && EXAM_STATE.examLaunchedAtMs) ? EXAM_STATE.examLaunchedAtMs : 0
     );
     if (launchBase > 0 && now - launchBase < CFG.LAUNCH_GRACE_MS) return 'launch';
-    if (!o.skipFs && now < V5_FS_GRACE_UNTIL) return 'fs';
-    if (now < V5_ROT_GRACE_UNTIL) return 'rot';
-    if (now < V5_ACK_GRACE_UNTIL) return 'ack';
+    if (now < V6_ROT_GRACE_UNTIL) return 'rot';
     return '';
   }
 
-  function v5EmitViolation(code, reasonLabel, isPolling) {
-    if (!v5IsExamActive() || v5IsSubmitting()) return;
-    v5RemoveAnyCurtain();
-    if (typeof window.recordCheatViolation === 'function') {
-      window.recordCheatViolation(code, reasonLabel, { isPolling: Boolean(isPolling), __fromV5: true });
-    }
+  function v6GetResizeGrace(now) {
+    const fg = v6GetFocusGrace(now);
+    if (fg) return fg;
+    if (now < V6_FS_RESIZE_GRACE_UNTIL) return 'fs';
+    if (now < V6_ACK_RESIZE_GRACE_UNTIL) return 'ack';
+    return '';
   }
 
-  // ==================== คำนวณการย่อหน้าจอเกินลิมิตสูงสุด ====================
-  function v5ComputeShrinkViolation() {
-    const info = v5GetScreenOriented();
+  function v6GetLimits(mode, isLand) {
+    if (mode === 'tablet') {
+      return {
+        wMax: CFG.TABLET_MAX_W_SHRINK_PX,
+        hMax: CFG.TABLET_MAX_H_SHRINK_PX,
+        wScr: CFG.TABLET_SCREEN_W_LIMIT_PX,
+        hScr: CFG.TABLET_SCREEN_H_LIMIT_PX
+      };
+    }
+    if (mode === 'phone') {
+      return {
+        wMax: CFG.PHONE_MAX_W_SHRINK_PX,
+        hMax: CFG.PHONE_MAX_H_SHRINK_PX,
+        wScr: isLand ? CFG.PHONE_SCREEN_W_LAND_LIMIT_PX : CFG.PHONE_SCREEN_W_PORT_LIMIT_PX,
+        hScr: isLand ? CFG.PHONE_SCREEN_H_LAND_LIMIT_PX : CFG.PHONE_SCREEN_H_PORT_LIMIT_PX
+      };
+    }
+    return {
+      wMax: CFG.DESKTOP_MAX_W_SHRINK_PX,
+      hMax: CFG.DESKTOP_MAX_H_SHRINK_PX,
+      wScr: CFG.DESKTOP_SCREEN_W_LIMIT_PX,
+      hScr: CFG.DESKTOP_SCREEN_H_LIMIT_PX
+    };
+  }
+
+  function v6ComputeShrinkViolation() {
+    const info = v6GetScreenOriented();
     const { iw, ih, isLand, osW, osH } = info;
     if (!iw || !ih) return { violated: false, code: '', reason: '' };
 
-    // ตรวจจับการหมุนหน้าจอ (แนวตั้ง <-> แนวนอน) อัตโนมัติแล้วรีเซ็ตฐานขนาด
-    if (v5IsMobileOrTouch() && V5_LAST_IS_LAND !== null && isLand !== V5_LAST_IS_LAND) {
+    if (v6IsMobileOrTouch() && V6_LAST_IS_LAND !== null && isLand !== V6_LAST_IS_LAND) {
       if (osW === 0 || Math.abs(iw - osW) <= Math.max(120, Math.round(osW * 0.24))) {
-        V5_ROT_GRACE_UNTIL = Date.now() + CFG.ROTATION_GRACE_MS;
-        v5ResetBaseline(iw, ih);
+        V6_ROT_GRACE_UNTIL = Date.now() + CFG.ROTATION_GRACE_MS;
+        v6ResetBaseline(iw, ih);
         return { violated: false, code: '', reason: '' };
       }
     }
 
-    // ข้ามถ้าผู้ใช้กำลัง Pinch-Zoom ขยายอ่านรูป/สูตร
-    if (v5IsPinchZoomed()) {
+    if (v6IsPinchZoomed()) {
       return { violated: false, code: '', reason: '' };
     }
 
-    // หากความสูง/กว้างเพิ่มขึ้น (เช่น แถบ Safari หด หรือผู้ใช้ขยายจอกลับ) ให้บันทึกเป็นขนาดเต็มใหม่
-    v5ExpandBaseline(iw, ih);
+    v6ExpandBaseline(iw, ih);
 
-    const mode = v5GetDeviceMode();
-    const maxW = V5_MAX_W || iw;
-    const maxH = V5_MAX_H || ih;
+    const mode = v6GetDeviceMode();
+    const lim = v6GetLimits(mode, isLand);
+    const maxW = V6_MAX_W || iw;
+    const maxH = V6_MAX_H || ih;
     const wLostMax = Math.max(0, maxW - iw);
     const hLostMax = Math.max(0, maxH - ih);
-    const wLostScr = osW > 0 ? Math.max(0, osW - iw) : 0;
-    const hLostScr = osH > 0 ? Math.max(0, osH - ih) : 0;
+    const wLostScr = (CFG.STRICT_USE_SCREEN_AVAIL && osW > 0) ? Math.max(0, osW - iw) : 0;
+    const hLostScr = (CFG.STRICT_USE_SCREEN_AVAIL && osH > 0) ? Math.max(0, osH - ih) : 0;
 
-    // ผ่อนผันการลดความสูงชั่วคราวเมื่อคีย์บอร์ดพิมพ์คำตอบเปิดอยู่ (ยังคงจับความกว้างที่หายไปจาก Split View!)
-    const skipHeightCheck = v5IsMobileOrTouch() && (v5IsTextInputFocused() || Date.now() < V5_KB_CLOSE_GRACE_UNTIL);
+    const skipHeightCheck = v6IsMobileOrTouch() && (v6IsTextInputFocused() || Date.now() < V6_KB_CLOSE_GRACE_UNTIL);
 
-    let limWMax, limHMax, limWScr, limHScr;
-    if (mode === 'tablet') {
-      limWMax = Math.max(CFG.TABLET_MAX_W_SHRINK_MIN_PX, Math.round(maxW * CFG.TABLET_MAX_W_SHRINK_PCT));
-      limHMax = Math.max(CFG.TABLET_MAX_H_SHRINK_MIN_PX, Math.round(maxH * CFG.TABLET_MAX_H_SHRINK_PCT));
-      limWScr = Math.max(CFG.TABLET_SCREEN_W_LIMIT_MIN_PX, Math.round(osW * CFG.TABLET_SCREEN_W_LIMIT_PCT));
-      limHScr = Math.max(CFG.TABLET_SCREEN_H_LIMIT_MIN_PX, Math.round(osH * CFG.TABLET_SCREEN_H_LIMIT_PCT));
-    } else if (mode === 'phone') {
-      limWMax = Math.max(CFG.PHONE_MAX_W_SHRINK_MIN_PX, Math.round(maxW * CFG.PHONE_MAX_W_SHRINK_PCT));
-      limHMax = Math.max(CFG.PHONE_MAX_H_SHRINK_MIN_PX, Math.round(maxH * CFG.PHONE_MAX_H_SHRINK_PCT));
-      if (isLand) {
-        limWScr = Math.max(CFG.PHONE_SCREEN_W_LAND_MIN_PX, Math.round(osW * CFG.PHONE_SCREEN_W_LAND_PCT));
-        limHScr = Math.max(CFG.PHONE_SCREEN_H_LAND_MIN_PX, Math.round(osH * CFG.PHONE_SCREEN_H_LAND_PCT));
-      } else {
-        limWScr = Math.max(CFG.PHONE_SCREEN_W_PORT_MIN_PX, Math.round(osW * CFG.PHONE_SCREEN_W_PORT_PCT));
-        limHScr = Math.max(CFG.PHONE_SCREEN_H_PORT_MIN_PX, Math.round(osH * CFG.PHONE_SCREEN_H_PORT_PCT));
-      }
-    } else {
-      limWMax = Math.max(CFG.DESKTOP_MAX_W_SHRINK_MIN_PX, Math.round(maxW * CFG.DESKTOP_MAX_W_SHRINK_PCT));
-      limHMax = Math.max(CFG.DESKTOP_MAX_H_SHRINK_MIN_PX, Math.round(maxH * CFG.DESKTOP_MAX_H_SHRINK_PCT));
-      limWScr = Math.max(CFG.DESKTOP_SCREEN_W_LIMIT_MIN_PX, Math.round(osW * CFG.DESKTOP_SCREEN_W_LIMIT_PCT));
-      limHScr = Math.max(CFG.DESKTOP_SCREEN_H_LIMIT_MIN_PX, Math.round(osH * CFG.DESKTOP_SCREEN_H_LIMIT_PCT));
-    }
-
-    const wViol = (wLostMax > limWMax) || (osW > 0 && wLostScr > limWScr);
-    const hViol = !skipHeightCheck && ((hLostMax > limHMax) || (osH > 0 && hLostScr > limHScr));
+    const wViol = (wLostMax > lim.wMax) || (CFG.STRICT_USE_SCREEN_AVAIL && osW > 0 && wLostScr > lim.wScr);
+    const hViol = !skipHeightCheck && ((hLostMax > lim.hMax) || (CFG.STRICT_USE_SCREEN_AVAIL && osH > 0 && hLostScr > lim.hScr));
 
     if (!wViol && !hViol) {
       return { violated: false, code: '', reason: '' };
     }
 
     if (mode === 'desktop') {
-      const refW = wLostMax > limWMax ? maxW : osW;
-      const refH = hLostMax > limHMax ? maxH : osH;
+      const refW = wLostMax > lim.wMax ? maxW : osW;
+      const refH = hLostMax > lim.hMax ? maxH : osH;
       return {
         violated: true,
         code: 'WINDOW_RESIZED',
-        reason: `ย่อขนาดหน้าต่างเกินลิมิตที่อนุญาต (${iw}x${ih}px จากขนาดเต็ม ${refW || iw}x${refH || ih}px)`
+        reason: `ย่อขนาดหน้าต่างเกินลิมิตเข้มงวด (${iw}x${ih}px จาก ${refW || iw}x${refH || ih}px)`
       };
     }
 
     if (wViol) {
-      const refW = wLostMax > limWMax ? maxW : osW;
-      const limW = wLostMax > limWMax ? limWMax : limWScr;
+      const refW = wLostMax > lim.wMax ? maxW : osW;
+      const cap = wLostMax > lim.wMax ? lim.wMax : lim.wScr;
       return {
         violated: true,
         code: 'SPLIT_SCREEN',
-        reason: `แบ่งหน้าจอหรือย่อความกว้างเกินลิมิต (${iw}/${refW}px · หายไป ${refW - iw}px เกิน ${limW}px)`
+        reason: `แบ่งหน้าจอหรือย่อความกว้างเกินลิมิต (${iw}/${refW}px · หาย ${refW - iw}px เกิน ${cap}px)`
       };
     }
 
-    const refH = hLostMax > limHMax ? maxH : osH;
-    const limH = hLostMax > limHMax ? limHMax : limHScr;
+    const refH = hLostMax > lim.hMax ? maxH : osH;
+    const cap = hLostMax > lim.hMax ? lim.hMax : lim.hScr;
     return {
       violated: true,
       code: 'SPLIT_SCREEN_VERTICAL',
-      reason: `แบ่งหน้าจอแนวตั้งหรือย่อความสูงเกินลิมิต (เหลือสูง ${ih}/${refH}px · หายไป ${refH - ih}px เกิน ${limH}px)`
+      reason: `แบ่งหน้าจอแนวตั้งหรือย่อความสูงเกินลิมิต (เหลือสูง ${ih}/${refH}px · หาย ${refH - ih}px เกิน ${cap}px)`
     };
   }
 
-  // ==================== ตรวจ Docked DevTools แบบปลอดภัย (เฉพาะคอมพิวเตอร์) ====================
-  function v5IsDockedDevToolsOpen() {
-    if (!v5IsExamActive() || v5IsMobileOrTouch() || v5IsPinchZoomed()) return false;
+  function v6IsDockedDevToolsOpen() {
+    if (!v6IsExamActive() || v6IsMobileOrTouch() || v6IsPinchZoomed()) return false;
     if (!window.outerWidth || !window.outerHeight) return false;
     const wGap = window.outerWidth - window.innerWidth;
     const hGap = window.outerHeight - window.innerHeight;
     return wGap > CFG.DEVTOOLS_WIDTH_GAP_PX || hGap > CFG.DEVTOOLS_HEIGHT_GAP_PX;
+  }
+
+  function v6EmitViolation(code, reasonLabel, isPolling) {
+    if (!v6IsExamActive() || v6IsSubmitting()) return;
+    v6RemoveAnyCurtain();
+    v6LogEvent('EMIT ' + code + (isPolling ? ' (poll)' : ' (evt)'));
+    if (typeof window.recordCheatViolation === 'function') {
+      window.recordCheatViolation(code, reasonLabel, { isPolling: Boolean(isPolling), __fromV6: true });
+    }
   }
 
   // ==================== ครอบ recordCheatViolation เดิม ====================
@@ -7637,105 +7690,173 @@
     ? window.recordCheatViolation
     : null;
 
-  if (origRecordCheatViolation && !origRecordCheatViolation.__v5Wrapped) {
+  if (origRecordCheatViolation && !origRecordCheatViolation.__v6Wrapped) {
     const wrappedRecord = async function (reasonCode, reasonLabel, opts) {
       const o = opts || {};
 
-      // รหัสการหลุดโฟกัส/ย่อจอ/DevTools ให้ผ่านเฉพาะการตรวจสอบจาก V5 เท่านั้น
-      if (MANAGED_BY_V5_CODES.has(reasonCode) && !o.__fromV5) {
+      if (MANAGED_BY_V6_CODES.has(reasonCode) && !o.__fromV6) {
         return;
       }
 
-      // ป้องกัน TAB_SWITCH จาก listener เก่าระหว่างช่วงเปิดหน้าสอบนิ่ง
-      if (reasonCode === 'TAB_SWITCH' && !o.__fromV5) {
-        if (!v5EnsureSession() || v5GetGraceReason(Date.now()) || !document.hidden) {
+      if (reasonCode === 'TAB_SWITCH' && !o.__fromV6) {
+        if (!v6EnsureSession() || v6GetFocusGrace(Date.now()) || !document.hidden) {
           return;
         }
       }
 
-      // ป้องกัน EXIT_FULLSCREEN ยิงผิดเฉพาะช่วงเพิ่งเปิดหน้าข้อสอบ 3.5 วิแรก
-      if (reasonCode === 'EXIT_FULLSCREEN' && !o.__fromV5) {
-        if (!v5EnsureSession() || v5GetGraceReason(Date.now(), { skipFs: true }) === 'launch') {
+      if (reasonCode === 'EXIT_FULLSCREEN' && !o.__fromV6) {
+        if (!v6EnsureSession() || v6GetFocusGrace(Date.now()) === 'launch') {
           return;
         }
       }
 
-      v5RemoveAnyCurtain();
+      const beforeCount = (typeof EXAM_STATE !== 'undefined' && EXAM_STATE && Array.isArray(EXAM_STATE.cheatLogs))
+        ? EXAM_STATE.cheatLogs.length : 0;
+
+      v6RemoveAnyCurtain();
       const res = await origRecordCheatViolation.call(this, reasonCode, reasonLabel, o);
-      v5RemoveAnyCurtain();
+      v6RemoveAnyCurtain();
 
-      try {
-        const metaEl = document.getElementById('cheatModalMetaText');
-        if (metaEl && metaEl.textContent && !metaEl.textContent.includes('รหัส:')) {
-          metaEl.textContent = metaEl.textContent + ' · รหัส: ' + reasonCode + ' (V5)';
+      const afterCount = (typeof EXAM_STATE !== 'undefined' && EXAM_STATE && Array.isArray(EXAM_STATE.cheatLogs))
+        ? EXAM_STATE.cheatLogs.length : 0;
+
+      if (afterCount > beforeCount) {
+        v6LogEvent('RECORDED #' + afterCount + ' ' + reasonCode);
+        try {
+          const metaEl = document.getElementById('cheatModalMetaText');
+          if (metaEl && metaEl.textContent && !metaEl.textContent.includes('รหัส:')) {
+            metaEl.textContent = metaEl.textContent + ' · รหัส: ' + reasonCode + ' (V6)';
+          }
+        } catch (_) {}
+
+        // ยืนยันให้กล่องเตือนแสดงจริง (กันกรณี Bootstrap modal เพิ่งปิดและเมินคำสั่ง .show())
+        const maxStrikes = typeof MAX_CHEAT_STRIKES !== 'undefined' ? MAX_CHEAT_STRIKES : 5;
+        const warnModalEl = document.getElementById('cheatWarningModal');
+        if (warnModalEl && afterCount < maxStrikes && !warnModalEl.classList.contains('show')) {
+          setTimeout(function () {
+            if (!v6IsExamActive() || v6IsSubmitting()) return;
+            if ((EXAM_STATE.cheatLogs || []).length >= maxStrikes) return;
+            try {
+              bootstrap.Modal.getOrCreateInstance(warnModalEl).show();
+            } catch (_) {}
+            setTimeout(function () {
+              if (v6IsExamActive() && !warnModalEl.classList.contains('show')) {
+                v6ShowFallbackToast(reasonCode, reasonLabel);
+              }
+            }, 220);
+          }, 360);
         }
-      } catch (_) {}
+      } else {
+        v6LogEvent('BLOCKED by cooldown: ' + reasonCode);
+      }
 
       return res;
     };
-    wrappedRecord.__v5Wrapped = true;
+    wrappedRecord.__v6Wrapped = true;
     window.recordCheatViolation = wrappedRecord;
   }
 
+  // ==================== Debug HUD (?proctor_debug=1 หรือ toggleProctorDebug()) ====================
+  function v6RenderDebugHud() {
+    if (!V6_DEBUG_ENABLED) return;
+    let hud = document.getElementById('v6DebugHud');
+    if (!hud) {
+      hud = document.createElement('div');
+      hud.id = 'v6DebugHud';
+      document.body.appendChild(hud);
+    }
+    hud.style.display = 'block';
+    const info = v6GetScreenOriented();
+    const mode = v6GetDeviceMode();
+    const lim = v6GetLimits(mode, info.isLand);
+    const now = Date.now();
+    const maxW = V6_MAX_W || info.iw;
+    const maxH = V6_MAX_H || info.ih;
+    const wLostMax = Math.max(0, maxW - info.iw);
+    const hLostMax = Math.max(0, maxH - info.ih);
+    const wLostScr = info.osW > 0 ? Math.max(0, info.osW - info.iw) : 0;
+    const hLostScr = info.osH > 0 ? Math.max(0, info.osH - info.ih) : 0;
+    const strikes = (typeof EXAM_STATE !== 'undefined' && EXAM_STATE && Array.isArray(EXAM_STATE.cheatLogs))
+      ? EXAM_STATE.cheatLogs.length : 0;
+    const activeTag = document.activeElement ? document.activeElement.tagName : '-';
+
+    hud.textContent =
+      `[PROCTOR V6 DEBUG] active=${v6IsExamActive()} mode=${mode} strikes=${strikes}\n` +
+      `inner=${info.iw}x${info.ih} max=${maxW}x${maxH} avail=${info.osW}x${info.osH}\n` +
+      `lostMax=${wLostMax}/${lim.wMax}w ${hLostMax}/${lim.hMax}h | lostScr=${wLostScr}/${lim.wScr}w ${hLostScr}/${lim.hScr}h\n` +
+      `hasFocus=${v6HasFocus()} hidden=${document.hidden} vis=${document.visibilityState} el=${activeTag}\n` +
+      `grace(focus/resize)=${v6GetFocusGrace(now) || '-'}/${v6GetResizeGrace(now) || '-'}\n` +
+      `last: ${V6_LAST_EVENT_TEXT}`;
+  }
+
+  window.toggleProctorDebug = function () {
+    V6_DEBUG_ENABLED = !V6_DEBUG_ENABLED;
+    const hud = document.getElementById('v6DebugHud');
+    if (!V6_DEBUG_ENABLED && hud) hud.style.display = 'none';
+    if (V6_DEBUG_ENABLED) v6RenderDebugHud();
+    return V6_DEBUG_ENABLED;
+  };
+
   // ==================== ตัวตรวจหลักรอบ Polling ====================
-  function v5RunTick(isPolling) {
-    if (!v5EnsureSession() || v5IsSubmitting()) return;
+  function v6RunTick(isPolling) {
+    if (V6_DEBUG_ENABLED) v6RenderDebugHud();
+    if (!v6EnsureSession() || v6IsSubmitting()) return;
 
     const now = Date.now();
-    const hasFocus = v5HasFocus();
-    const info = v5GetScreenOriented();
+    const hasFocus = v6HasFocus();
+    const info = v6GetScreenOriented();
 
     if (hasFocus && !document.hidden) {
-      V5_HAD_FOCUS_ONCE = true;
-      V5_UNFOCUS_STREAK = 0;
+      V6_HAD_FOCUS_ONCE = true;
+      V6_UNFOCUS_STREAK = 0;
     }
 
-    // ช่วงเปิดหน้าข้อสอบนิ่ง 3.5 วินาที ให้ปรับฐานขนาดเต็มตามหน้าจอจริงก่อนเริ่มบังคับ
-    if (v5GetGraceReason(now)) {
-      V5_UNFOCUS_STREAK = 0;
-      V5_SHRINK_STREAK = 0;
-      if (hasFocus && !document.hidden && !v5IsPinchZoomed()) {
-        if (v5IsMobileOrTouch() && V5_LAST_IS_LAND !== null && info.isLand !== V5_LAST_IS_LAND) {
-          v5ResetBaseline(info.iw, info.ih);
-        } else {
-          v5ExpandBaseline(info.iw, info.ih);
-        }
+    const focusGrace = v6GetFocusGrace(now);
+    const resizeGrace = v6GetResizeGrace(now);
+
+    if (resizeGrace && hasFocus && !document.hidden && !v6IsPinchZoomed()) {
+      if (v6IsMobileOrTouch() && V6_LAST_IS_LAND !== null && info.isLand !== V6_LAST_IS_LAND) {
+        v6ResetBaseline(info.iw, info.ih);
+      } else if (focusGrace === 'launch') {
+        v6ExpandBaseline(info.iw, info.ih);
       }
-      return;
     }
 
-    if (document.hidden) {
-      return; // จัดการผ่าน visibilitychange แล้ว
-    }
+    if (document.hidden) return;
 
-    // 1) ตรวจการเปิดหน้าจอแอพอื่นซ้อนทับ / แตะออกนอกหน้าข้อสอบ
-    if (V5_HAD_FOCUS_ONCE && !hasFocus && !v5IsNativeSelectOpen()) {
-      V5_UNFOCUS_STREAK += 1;
-      if (!isPolling || V5_UNFOCUS_STREAK >= CFG.FOCUS_LOST_CONSEC_TICKS) {
-        const msg = v5IsMobileOrTouch()
+    // 1) ตรวจการเปิดแอพซ้อนทับ / เสียโฟกัส (ไม่ถูกหยุดโดย Fullscreen grace!)
+    if (!focusGrace && V6_HAD_FOCUS_ONCE && !hasFocus && !v6IsNativeSelectOpen()) {
+      V6_UNFOCUS_STREAK += 1;
+      if (!isPolling || V6_UNFOCUS_STREAK >= CFG.FOCUS_LOST_CONSEC_TICKS) {
+        const msg = v6IsMobileOrTouch()
           ? 'ตรวจพบการเปิดแอพซ้อนทับหรือแตะออกนอกหน้าจอข้อสอบ'
           : 'ตรวจพบการเปิดหน้าต่างโปรแกรมอื่นซ้อนทับหรือคลิกนอกหน้าข้อสอบ';
-        const code = v5IsMobileOrTouch() ? 'APP_OVERLAY_FOCUS_LOST' : 'WINDOW_FOCUS_LOST';
-        v5EmitViolation(code, msg, isPolling);
+        const code = v6IsMobileOrTouch() ? 'APP_OVERLAY_FOCUS_LOST' : 'WINDOW_FOCUS_LOST';
+        v6EmitViolation(code, msg, isPolling);
       }
       return;
     }
 
-    // 2) ตรวจการย่อหน้าจอ / แบ่งจอเกินลิมิตสูงสุด
-    const shrink = v5ComputeShrinkViolation();
+    if (resizeGrace) {
+      V6_SHRINK_STREAK = 0;
+      return;
+    }
+
+    // 2) ตรวจการย่อหน้าจอ / แบ่งหน้าจอเกินลิมิตเข้มงวด
+    const shrink = v6ComputeShrinkViolation();
     if (shrink.violated) {
-      V5_SHRINK_STREAK += 1;
-      if (!isPolling || V5_SHRINK_STREAK >= CFG.SHRINK_CONSEC_TICKS) {
-        v5EmitViolation(shrink.code, shrink.reason, isPolling);
+      V6_SHRINK_STREAK += 1;
+      if (!isPolling || V6_SHRINK_STREAK >= CFG.SHRINK_CONSEC_TICKS) {
+        v6EmitViolation(shrink.code, shrink.reason, isPolling);
       }
       return;
     } else {
-      V5_SHRINK_STREAK = 0;
+      V6_SHRINK_STREAK = 0;
     }
 
-    // 3) ตรวจการเปิด Docked DevTools บนคอมพิวเตอร์
-    if (v5IsDockedDevToolsOpen()) {
-      v5EmitViolation(
+    // 3) ตรวจ Docked DevTools
+    if (v6IsDockedDevToolsOpen()) {
+      v6EmitViolation(
         'DOCKED_DEVTOOLS',
         'ตรวจพบการเปิดเครื่องมือผู้พัฒนา (Docked DevTools) หรือแถบข้างขนาดใหญ่ผิดปกติ',
         isPolling
@@ -7743,9 +7864,9 @@
       return;
     }
 
-    // 4) คงการตรวจจับการต่อหลายหน้าจอบนคอมพิวเตอร์เดิม
+    // 4) ตรวจต่อหลายจอ
     if (
-      !v5IsMobileOrTouch() &&
+      !v6IsMobileOrTouch() &&
       window.screen &&
       window.screen.isExtended === true &&
       typeof EXAM_STATE !== 'undefined' &&
@@ -7753,119 +7874,107 @@
       !EXAM_STATE.reportedMultiScreen
     ) {
       EXAM_STATE.reportedMultiScreen = true;
-      v5EmitViolation('MULTI_MONITOR', 'ตรวจพบการเชื่อมต่อหน้าจอแสดงผลมากกว่า 1 จอระหว่างสอบ', true);
+      v6EmitViolation('MULTI_MONITOR', 'ตรวจพบการเชื่อมต่อหน้าจอแสดงผลมากกว่า 1 จอระหว่างสอบ', true);
     }
   }
 
-  // ==================== Override ฟังก์ชันเดิมของระบบ ====================
-  window.computeViewportAnomaly = function () { return v5ComputeShrinkViolation(); };
+  // ==================== Override ฟังก์ชันเดิม ====================
+  window.computeViewportAnomaly = function () { return v6ComputeShrinkViolation(); };
   window.checkStrictViewportAnomaly = function (isPolling) {
-    if (!v5EnsureSession() || v5IsSubmitting() || v5GetGraceReason(Date.now()) || document.hidden) return;
-    const shrink = v5ComputeShrinkViolation();
-    if (shrink.violated) {
-      v5EmitViolation(shrink.code, shrink.reason, Boolean(isPolling));
-    }
+    if (!v6EnsureSession() || v6IsSubmitting() || v6GetResizeGrace(Date.now()) || document.hidden) return;
+    const shrink = v6ComputeShrinkViolation();
+    if (shrink.violated) v6EmitViolation(shrink.code, shrink.reason, Boolean(isPolling));
   };
-  window.isDockedDevToolsOpen = v5IsDockedDevToolsOpen;
+  window.isDockedDevToolsOpen = v6IsDockedDevToolsOpen;
   window.checkDockedDevToolsOrSidebar = function (isPolling) {
-    if (!v5EnsureSession() || v5IsSubmitting() || v5GetGraceReason(Date.now()) || document.hidden) return false;
-    if (v5IsDockedDevToolsOpen()) {
-      v5EmitViolation(
-        'DOCKED_DEVTOOLS',
-        'ตรวจพบการเปิดเครื่องมือผู้พัฒนา (Docked DevTools) หรือแถบข้างขนาดใหญ่ผิดปกติ',
-        Boolean(isPolling)
-      );
+    if (!v6EnsureSession() || v6IsSubmitting() || v6GetResizeGrace(Date.now()) || document.hidden) return false;
+    if (v6IsDockedDevToolsOpen()) {
+      v6EmitViolation('DOCKED_DEVTOOLS', 'ตรวจพบการเปิดเครื่องมือผู้พัฒนา (Docked DevTools) หรือแถบข้างขนาดใหญ่ผิดปกติ', Boolean(isPolling));
       return true;
     }
     return false;
   };
-  window.updateViewportBaseline = function () {
-    v5ResetBaseline(window.innerWidth, window.innerHeight);
-  };
-  window.runStrictProctorTick = function () { return v5RunTick(true); };
-  window.showFocusLossCurtain = function () { v5RemoveAnyCurtain(); };
-  window.hideFocusLossCurtain = function () { v5RemoveAnyCurtain(); };
-  window.acknowledgeFocusLossCurtain = function () { v5RemoveAnyCurtain(); };
+  window.updateViewportBaseline = function () { v6ResetBaseline(window.innerWidth, window.innerHeight); };
+  window.runStrictProctorTick = function () { return v6RunTick(true); };
+  window.showFocusLossCurtain = function () { v6RemoveAnyCurtain(); };
+  window.hideFocusLossCurtain = function () { v6RemoveAnyCurtain(); };
+  window.acknowledgeFocusLossCurtain = function () { v6RemoveAnyCurtain(); };
 
   const prevAckCheat = typeof window.acknowledgeCheatWarning === 'function' ? window.acknowledgeCheatWarning : null;
   window.acknowledgeCheatWarning = function () {
-    V5_ACK_GRACE_UNTIL = Date.now() + CFG.ACK_GRACE_MS;
-    V5_BLUR_STARTED_AT = 0;
-    V5_UNFOCUS_STREAK = 0;
-    V5_SHRINK_STREAK = 0;
-    v5ClearTimers();
-    v5RemoveAnyCurtain();
+    // ผ่อนผันเฉพาะเช็กขนาดจอเพื่อให้ขยายจอกลับ ไม่ปิดการจับ blur/tab-switch
+    V6_ACK_RESIZE_GRACE_UNTIL = Date.now() + CFG.ACK_RESIZE_GRACE_MS;
+    V6_SHRINK_STREAK = 0;
+    V6_UNFOCUS_STREAK = 0;
+    V6_BLUR_STARTED_AT = 0;
+    if (V6_RESIZE_TIMER) { clearTimeout(V6_RESIZE_TIMER); V6_RESIZE_TIMER = null; }
+    v6RemoveAnyCurtain();
     if (prevAckCheat) return prevAckCheat.apply(this, arguments);
   };
 
-  // ==================== ลดความมืดของฉากหลังเฉพาะกล่องแจ้งเตือนทุจริต ====================
-  function v5BindModalEvents() {
+  function v6BindModalEvents() {
     const warnModalEl = document.getElementById('cheatWarningModal');
-    if (!warnModalEl || warnModalEl.__v5Bound) return;
-    warnModalEl.__v5Bound = true;
+    if (!warnModalEl || warnModalEl.__v6Bound) return;
+    warnModalEl.__v6Bound = true;
     warnModalEl.addEventListener('show.bs.modal', function () {
-      document.body.classList.add('v5-cheat-modal-open');
+      document.body.classList.add('v6-cheat-modal-open');
     });
     warnModalEl.addEventListener('hidden.bs.modal', function () {
-      document.body.classList.remove('v5-cheat-modal-open');
+      document.body.classList.remove('v6-cheat-modal-open');
     });
   }
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', v5BindModalEvents);
+    document.addEventListener('DOMContentLoaded', v6BindModalEvents);
   } else {
-    v5BindModalEvents();
+    v6BindModalEvents();
   }
 
   // ==================== Event Listeners ====================
   ['pointerdown', 'touchstart', 'click', 'keydown'].forEach(function (evtName) {
     document.addEventListener(evtName, function (e) {
-      if (v5IsExamActive() && v5HasFocus() && !document.hidden) {
-        V5_HAD_FOCUS_ONCE = true;
+      if (v6IsExamActive() && v6HasFocus() && !document.hidden) {
+        V6_HAD_FOCUS_ONCE = true;
       }
       if ((evtName === 'pointerdown' || evtName === 'touchstart') && e.target && typeof e.target.closest === 'function' && e.target.closest('select')) {
-        V5_LAST_SELECT_MS = Date.now();
+        V6_LAST_SELECT_MS = Date.now();
       }
     }, { capture: true, passive: true });
   });
 
   document.addEventListener('focusin', function (e) {
-    if (v5IsExamActive() && v5HasFocus() && !document.hidden) {
-      V5_HAD_FOCUS_ONCE = true;
-    }
-    if (e.target && e.target.tagName === 'SELECT') {
-      V5_LAST_SELECT_MS = Date.now();
-    }
+    if (v6IsExamActive() && v6HasFocus() && !document.hidden) V6_HAD_FOCUS_ONCE = true;
+    if (e.target && e.target.tagName === 'SELECT') V6_LAST_SELECT_MS = Date.now();
   }, true);
 
   document.addEventListener('focusout', function (e) {
-    if (!v5IsMobileOrTouch() || !e.target) return;
+    if (!v6IsMobileOrTouch() || !e.target) return;
     const tag = (e.target.tagName || '').toUpperCase();
     if (tag === 'INPUT' || tag === 'TEXTAREA' || e.target.isContentEditable) {
-      V5_KB_CLOSE_GRACE_UNTIL = Date.now() + CFG.KEYBOARD_CLOSE_GRACE_MS;
+      V6_KB_CLOSE_GRACE_UNTIL = Date.now() + CFG.KEYBOARD_CLOSE_GRACE_MS;
     }
   }, true);
 
-  // ผ่อนผันช่วงเปลี่ยนโหมด Fullscreen (กันขนาดจอขยับแวบเดียว)
+  // Fullscreen change พักเฉพาะการเช็กขนาดจอ ห้ามหยุดจับ blur!
   const onFsChange = function () {
-    V5_FS_GRACE_UNTIL = Date.now() + CFG.FS_TRANSITION_GRACE_MS;
-    V5_BLUR_STARTED_AT = 0;
-    V5_UNFOCUS_STREAK = 0;
-    V5_SHRINK_STREAK = 0;
-    if (V5_RESIZE_TIMER) { clearTimeout(V5_RESIZE_TIMER); V5_RESIZE_TIMER = null; }
-    v5RemoveAnyCurtain();
+    V6_FS_RESIZE_GRACE_UNTIL = Date.now() + CFG.FS_RESIZE_GRACE_MS;
+    V6_SHRINK_STREAK = 0;
+    if (V6_RESIZE_TIMER) { clearTimeout(V6_RESIZE_TIMER); V6_RESIZE_TIMER = null; }
+    v6RemoveAnyCurtain();
+    v6LogEvent('fullscreenchange');
   };
   document.addEventListener('fullscreenchange', onFsChange, true);
   document.addEventListener('webkitfullscreenchange', onFsChange, true);
 
-  // ผ่อนผันการหมุนหน้าจอและรีเซ็ตฐานขนาด
+  // หมุนหน้าจอ
   const onRotate = function () {
-    V5_ROT_GRACE_UNTIL = Date.now() + CFG.ROTATION_GRACE_MS;
-    V5_BLUR_STARTED_AT = 0;
-    V5_UNFOCUS_STREAK = 0;
-    V5_SHRINK_STREAK = 0;
-    v5ClearTimers();
+    V6_ROT_GRACE_UNTIL = Date.now() + CFG.ROTATION_GRACE_MS;
+    V6_BLUR_STARTED_AT = 0;
+    V6_UNFOCUS_STREAK = 0;
+    V6_SHRINK_STREAK = 0;
+    v6ClearTimers();
+    v6LogEvent('orientationchange');
     setTimeout(function () {
-      if (v5IsExamActive()) v5ResetBaseline(window.innerWidth, window.innerHeight);
+      if (v6IsExamActive()) v6ResetBaseline(window.innerWidth, window.innerHeight);
     }, 500);
   };
   window.addEventListener('orientationchange', onRotate, true);
@@ -7873,100 +7982,135 @@
     window.screen.orientation.addEventListener('change', onRotate, true);
   }
 
-  // จับการย่อหน้าจอ / แบ่งหน้าจอทันทีหลังดีบาวน์ 350ms
-  window.addEventListener('resize', function () {
-    if (!v5EnsureSession() || v5IsSubmitting()) return;
+  // จับการย่อหน้าจอทั้งจาก window.resize และ visualViewport.resize
+  const onAnyResize = function (src) {
+    if (!v6EnsureSession() || v6IsSubmitting()) return;
     const now = Date.now();
-    if (v5GetGraceReason(now)) {
-      const info = v5GetScreenOriented();
-      if (v5IsMobileOrTouch() && V5_LAST_IS_LAND !== null && info.isLand !== V5_LAST_IS_LAND) {
-        v5ResetBaseline(info.iw, info.ih);
-      } else if (!v5IsPinchZoomed()) {
-        v5ExpandBaseline(info.iw, info.ih);
+    if (v6GetResizeGrace(now)) {
+      const info = v6GetScreenOriented();
+      if (v6IsMobileOrTouch() && V6_LAST_IS_LAND !== null && info.isLand !== V6_LAST_IS_LAND) {
+        v6ResetBaseline(info.iw, info.ih);
+      } else if (v6GetFocusGrace(now) === 'launch' && !v6IsPinchZoomed()) {
+        v6ExpandBaseline(info.iw, info.ih);
       }
       return;
     }
-    if (V5_RESIZE_TIMER) clearTimeout(V5_RESIZE_TIMER);
-    V5_RESIZE_TIMER = setTimeout(function () {
-      V5_RESIZE_TIMER = null;
-      if (!v5IsExamActive() || v5IsSubmitting() || v5GetGraceReason(Date.now()) || document.hidden) return;
-      const shrink = v5ComputeShrinkViolation();
+    if (V6_RESIZE_TIMER) clearTimeout(V6_RESIZE_TIMER);
+    V6_RESIZE_TIMER = setTimeout(function () {
+      V6_RESIZE_TIMER = null;
+      if (!v6IsExamActive() || v6IsSubmitting() || v6GetResizeGrace(Date.now()) || document.hidden) return;
+      const shrink = v6ComputeShrinkViolation();
       if (shrink.violated) {
-        v5EmitViolation(shrink.code, shrink.reason, false);
+        v6LogEvent(src + ' -> ' + shrink.code);
+        v6EmitViolation(shrink.code, shrink.reason, false);
       }
     }, CFG.RESIZE_DEBOUNCE_MS);
-  }, true);
+  };
+  window.addEventListener('resize', function () { onAnyResize('resize'); }, true);
+  if (window.visualViewport && window.visualViewport.addEventListener) {
+    window.visualViewport.addEventListener('resize', function () { onAnyResize('vv.resize'); });
+  }
 
-  // จับ blur (เปิดแอพซ้อนทับ, Control Center, Notification Center, Slide Over, Pop-up View, คลิกนอกหน้าต่าง)
+  // จับ blur ทันที (100ms) และไม่ถูกบล็อกโดย Fullscreen grace
   window.addEventListener('blur', function () {
-    if (!v5EnsureSession() || v5IsSubmitting() || document.hidden) return;
+    if (!v6EnsureSession() || v6IsSubmitting()) return;
+    v6LogEvent('event: blur (hasFocus=' + v6HasFocus() + ', hidden=' + document.hidden + ')');
+    if (document.hidden) return;
     const now = Date.now();
-    if (!V5_HAD_FOCUS_ONCE || v5GetGraceReason(now) || v5IsNativeSelectOpen()) return;
+    if (!V6_HAD_FOCUS_ONCE || v6GetFocusGrace(now) || v6IsNativeSelectOpen()) return;
 
-    V5_BLUR_STARTED_AT = now;
-    if (V5_BLUR_TIMER) clearTimeout(V5_BLUR_TIMER);
-    V5_BLUR_TIMER = setTimeout(function () {
-      V5_BLUR_TIMER = null;
-      if (!v5IsExamActive() || v5IsSubmitting() || document.hidden || v5HasFocus()) return;
-      if (v5GetGraceReason(Date.now()) || v5IsNativeSelectOpen()) return;
-      const msg = v5IsMobileOrTouch()
+    V6_BLUR_STARTED_AT = now;
+    if (V6_BLUR_TIMER) clearTimeout(V6_BLUR_TIMER);
+    V6_BLUR_TIMER = setTimeout(function () {
+      V6_BLUR_TIMER = null;
+      if (!v6IsExamActive() || v6IsSubmitting() || document.hidden || v6HasFocus()) return;
+      if (v6GetFocusGrace(Date.now()) || v6IsNativeSelectOpen()) return;
+      const msg = v6IsMobileOrTouch()
         ? 'ตรวจพบการเปิดแอพซ้อนทับหรือแถบระบบทับหน้าข้อสอบ'
         : 'ตรวจพบการเปิดหน้าต่างอื่นซ้อนทับหรือสลับโฟกัสออกจากข้อสอบ';
-      const code = v5IsMobileOrTouch() ? 'APP_OVERLAY_FOCUS_LOST' : 'WINDOW_BLUR';
-      v5EmitViolation(code, msg, false);
+      const code = v6IsMobileOrTouch() ? 'APP_OVERLAY_FOCUS_LOST' : 'WINDOW_BLUR';
+      v6EmitViolation(code, msg, false);
     }, CFG.BLUR_CONFIRM_MS);
   }, true);
 
-  // จับกรณีแตะแอพซ้อนทับแวบเดียว (>= 220ms) แล้วรีบแตะกลับเข้าข้อสอบ
+  // จับกรณีแตะแอพซ้อนทับแวบเดียว (>= 100ms) แล้วรีบกลับ
   window.addEventListener('focus', function () {
-    if (!v5EnsureSession() || v5IsSubmitting()) return;
-    const blurAt = V5_BLUR_STARTED_AT;
-    V5_BLUR_STARTED_AT = 0;
-    V5_UNFOCUS_STREAK = 0;
-    V5_HAD_FOCUS_ONCE = true;
-    if (V5_BLUR_TIMER) { clearTimeout(V5_BLUR_TIMER); V5_BLUR_TIMER = null; }
+    if (!v6EnsureSession() || v6IsSubmitting()) return;
+    const blurAt = V6_BLUR_STARTED_AT;
+    V6_BLUR_STARTED_AT = 0;
+    V6_UNFOCUS_STREAK = 0;
+    V6_HAD_FOCUS_ONCE = true;
+    if (V6_BLUR_TIMER) { clearTimeout(V6_BLUR_TIMER); V6_BLUR_TIMER = null; }
+    v6LogEvent('event: focus');
 
-    if (v5GetGraceReason(Date.now()) || v5IsNativeSelectOpen()) return;
+    if (v6GetFocusGrace(Date.now()) || v6IsNativeSelectOpen()) return;
     if (blurAt > 0 && !document.hidden) {
       const dur = Date.now() - blurAt;
       if (dur >= CFG.BLUR_CONFIRM_MS) {
         const msg = 'ตรวจพบการเปิดแอพซ้อนทับหรือสลับออกจากข้อสอบ (' + (Math.round(dur / 100) / 10) + ' วินาที)';
-        const code = v5IsMobileOrTouch() ? 'APP_OVERLAY_FOCUS_LOST' : 'WINDOW_BLUR';
-        v5EmitViolation(code, msg, false);
+        const code = v6IsMobileOrTouch() ? 'APP_OVERLAY_FOCUS_LOST' : 'WINDOW_BLUR';
+        v6EmitViolation(code, msg, false);
       }
     }
   }, true);
 
-  // จับการพับหน้าจอ / สลับแท็บ / สลับไปแอพอื่น
+  // จับ mouseleave บนคอมพิวเตอร์เมื่อหลุดโฟกัส
+  document.documentElement.addEventListener('mouseleave', function () {
+    if (!v6EnsureSession() || v6IsSubmitting() || v6IsMobileOrTouch()) return;
+    if (V6_LEAVE_TIMER) clearTimeout(V6_LEAVE_TIMER);
+    V6_LEAVE_TIMER = setTimeout(function () {
+      V6_LEAVE_TIMER = null;
+      if (!v6IsExamActive() || v6IsSubmitting() || document.hidden) return;
+      if (v6GetFocusGrace(Date.now())) return;
+      if (!v6HasFocus()) {
+        v6EmitViolation('POINTER_LEFT_WINDOW', 'เลื่อนเมาส์ออกนอกพื้นที่หน้าต่างสอบไปใช้งานโปรแกรมอื่น', false);
+      }
+    }, CFG.POINTER_LEAVE_CONFIRM_MS);
+  });
+
+  // จับการพับหน้าจอ / สลับแท็บ / pagehide / freeze
+  const triggerTabSwitch = function (src) {
+    if (!v6EnsureSession() || v6IsSubmitting()) return;
+    if (v6GetFocusGrace(Date.now())) return;
+    v6LogEvent('event: ' + src);
+    v6EmitViolation('TAB_SWITCH', 'สลับแท็บเบราว์เซอร์ พับหน้าจอ หรือสลับไปใช้งานแอปพลิเคชันอื่น', false);
+  };
+
   document.addEventListener('visibilitychange', function () {
-    if (!v5EnsureSession() || v5IsSubmitting()) return;
+    if (!v6EnsureSession() || v6IsSubmitting()) return;
+    v6LogEvent('event: visibility=' + document.visibilityState);
     if (document.hidden) {
-      if (v5GetGraceReason(Date.now())) return;
-      V5_HIDDEN_STARTED_AT = Date.now();
-      if (V5_HIDDEN_TIMER) clearTimeout(V5_HIDDEN_TIMER);
-      V5_HIDDEN_TIMER = setTimeout(function () {
-        V5_HIDDEN_TIMER = null;
-        if (!v5IsExamActive() || v5IsSubmitting() || !document.hidden) return;
-        if (v5GetGraceReason(Date.now())) return;
-        v5EmitViolation('TAB_SWITCH', 'สลับแท็บเบราว์เซอร์ พับหน้าจอ หรือสลับไปใช้งานแอปพลิเคชันอื่น', false);
+      if (v6GetFocusGrace(Date.now())) return;
+      V6_HIDDEN_STARTED_AT = Date.now();
+      if (V6_HIDDEN_TIMER) clearTimeout(V6_HIDDEN_TIMER);
+      V6_HIDDEN_TIMER = setTimeout(function () {
+        V6_HIDDEN_TIMER = null;
+        if (!v6IsExamActive() || v6IsSubmitting() || !document.hidden) return;
+        if (v6GetFocusGrace(Date.now())) return;
+        v6EmitViolation('TAB_SWITCH', 'สลับแท็บเบราว์เซอร์ พับหน้าจอ หรือสลับไปใช้งานแอปพลิเคชันอื่น', false);
       }, CFG.TAB_HIDDEN_CONFIRM_MS);
     } else {
-      const hiddenAt = V5_HIDDEN_STARTED_AT;
-      V5_HIDDEN_STARTED_AT = 0;
-      if (V5_HIDDEN_TIMER) { clearTimeout(V5_HIDDEN_TIMER); V5_HIDDEN_TIMER = null; }
-      if (hiddenAt > 0 && !v5GetGraceReason(Date.now()) && (Date.now() - hiddenAt >= CFG.TAB_HIDDEN_CONFIRM_MS)) {
-        v5EmitViolation('TAB_SWITCH', 'สลับแท็บเบราว์เซอร์ พับหน้าจอ หรือสลับไปใช้งานแอปพลิเคชันอื่น', false);
+      const hiddenAt = V6_HIDDEN_STARTED_AT;
+      V6_HIDDEN_STARTED_AT = 0;
+      if (V6_HIDDEN_TIMER) { clearTimeout(V6_HIDDEN_TIMER); V6_HIDDEN_TIMER = null; }
+      if (hiddenAt > 0 && !v6GetFocusGrace(Date.now()) && (Date.now() - hiddenAt >= CFG.TAB_HIDDEN_CONFIRM_MS)) {
+        v6EmitViolation('TAB_SWITCH', 'สลับแท็บเบราว์เซอร์ พับหน้าจอ หรือสลับไปใช้งานแอปพลิเคชันอื่น', false);
       }
     }
   }, true);
 
-  // ล้างม่านเก่าที่อาจค้างและเริ่มตรวจจับตามรอบ
-  v5RemoveAnyCurtain();
-  setInterval(function () {
-    v5RunTick(true);
-  }, CFG.FOCUS_POLL_INTERVAL_MS);
+  window.addEventListener('pagehide', function () {
+    triggerTabSwitch('pagehide');
+  }, true);
 
-  try { console.info('[Proctor V5] Shrink limit + app-overlay/tab detection active (no curtains).'); } catch (_) {}
+  document.addEventListener('freeze', function () {
+    triggerTabSwitch('freeze');
+  }, true);
+
+  v6RemoveAnyCurtain();
+  setInterval(function () { v6RunTick(true); }, CFG.FOCUS_POLL_INTERVAL_MS);
+
+  try { console.info('[Proctor V6] Strict shrink + fast overlay/focus detection active (no curtains).'); } catch (_) {}
 })();
 </script>
 </body>
