@@ -2358,36 +2358,16 @@
     let LAST_VIOLATION_BY_CODE = {};
     let RESIZE_DEBOUNCE_TIMER = null;
 
-    let IS_DRAGGING_CALC = false;
-    let LAST_SCREEN_ANGLE = (window.screen && window.screen.orientation && typeof window.screen.orientation.angle === 'number')
-      ? window.screen.orientation.angle
-      : (typeof window.orientation === 'number' ? window.orientation : null);
 
-    function getCurrentScreenAngle() {
-      if (window.screen && window.screen.orientation && typeof window.screen.orientation.angle === 'number') {
-        return window.screen.orientation.angle;
-      }
-      if (typeof window.orientation === 'number') return window.orientation;
-      return null;
-    }
+
 
     function markCalcInteraction() {
       LAST_CALC_INTERACTION_MS = Date.now();
     }
 
-    function isCalcGraceActive() {
-      if (IS_DRAGGING_CALC) return true;
-      if (Date.now() - LAST_CALC_INTERACTION_MS < 2000) return true;
-      const calcEl = document.getElementById('floatingCalc');
-      if (calcEl && !calcEl.classList.contains('hidden')) {
-        if (isCalculatorTarget(document.activeElement)) return true;
-      }
-      return false;
-    }
 
-    function isRotationGraceActive() {
-      return (Date.now() - LAST_ORIENTATION_CHANGE_MS) < 2500;
-    }
+
+
 
     function isMobileOrTouchDevice() {
       const ua = navigator.userAgent || '';
@@ -3906,7 +3886,7 @@
         if (typeof runStrictProctorTick === 'function') {
           runStrictProctorTick();
         }
-      }, 400);
+      }, PROCTOR_STRICT_CONFIG.PROCTOR_TICK_MS);
     }
 
     function setupMultiTabGuard() {
@@ -4113,7 +4093,7 @@
       if (!isExamActive() || isMobileOrTouchDevice()) return false;
       const widthGap = (window.outerWidth || window.innerWidth) - window.innerWidth;
       const heightGap = (window.outerHeight || window.innerHeight) - window.innerHeight;
-      return widthGap > 120 || heightGap > 190;
+      return widthGap > 110 || heightGap > 180;
     }
 
     function checkDockedDevToolsOrSidebar(isPolling = false) {
@@ -4147,11 +4127,11 @@
           updateViewportBaseline();
         }
         if (curtain) curtain.classList.add('hidden');
-        if (typeof document.hasFocus === 'function' && document.hasFocus()) {
+        if ((typeof document.hasFocus !== 'function' || document.hasFocus()) && !document.hidden) {
           hideFocusLossCurtain();
         }
-      } else {
-        if (curtain) curtain.classList.remove('hidden');
+      } else if (curtain) {
+        curtain.classList.remove('hidden');
       }
     }
 
@@ -4521,9 +4501,7 @@
       LAST_ACK_GRACE_MS = Date.now();
       const modal = bootstrap.Modal.getInstance(document.getElementById('cheatWarningModal'));
       if (modal) modal.hide();
-      if (typeof document.hasFocus === 'function' && document.hasFocus() && !document.hidden) {
-        hideFocusLossCurtain();
-      }
+
       if (EXAM_STATE && EXAM_STATE.fullscreenSupported && !(document.fullscreenElement || document.webkitFullscreenElement)) {
         await requestBrowserFullscreen();
         const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
@@ -4536,32 +4514,95 @@
           curtain.classList.remove('hidden');
         }
       }
+
+      const anomaly = computeViewportAnomaly();
+      if (!document.hidden && (typeof document.hasFocus !== 'function' || document.hasFocus()) && !anomaly.blockView) {
+        hideFocusLossCurtain();
+      }
     }
 
     function updateViewportBaseline() {
       if (!EXAM_STATE) return;
-      EXAM_STATE.initialWidth = window.innerWidth;
-      EXAM_STATE.initialHeight = window.innerHeight;
-      EXAM_STATE.maxKnownWidth = Math.max(EXAM_STATE.maxKnownWidth || 0, window.innerWidth);
-      EXAM_STATE.maxKnownHeight = Math.max(EXAM_STATE.maxKnownHeight || 0, window.innerHeight);
-      EXAM_STATE.lastWidth = window.innerWidth;
-      EXAM_STATE.lastHeight = window.innerHeight;
-      EXAM_STATE.lastIsLandscape = window.innerWidth > window.innerHeight;
+      const { iw, ih } = getEffectiveViewportSize();
+      EXAM_STATE.initialWidth = iw;
+      EXAM_STATE.initialHeight = ih;
+      EXAM_STATE.maxKnownWidth = Math.max(EXAM_STATE.maxKnownWidth || 0, iw);
+      EXAM_STATE.maxKnownHeight = Math.max(EXAM_STATE.maxKnownHeight || 0, ih);
+      EXAM_STATE.lastWidth = iw;
+      EXAM_STATE.lastHeight = ih;
+      EXAM_STATE.lastIsLandscape = iw > ih;
+      EXAM_STATE.initialScreenX = typeof window.screenX === 'number' ? window.screenX : (window.screenLeft || 0);
+      EXAM_STATE.initialScreenY = typeof window.screenY === 'number' ? window.screenY : (window.screenTop || 0);
+      LAST_SCREEN_ANGLE = getCurrentScreenAngle();
     }
 
+
+    // ปรับเกณฑ์ความเข้มได้ตรงนี้ (หน่วย px / ms)
+
+
+
+
+
+
+
+    /* ==================== STRICT_PROCTOR_V2 (จับย่อจอเล็กน้อย + แอปซ้อนทับ) ==================== */
     let STRICT_PROCTOR_INTERVAL = null;
+    let IS_DRAGGING_CALC = false;
+    let LAST_NATIVE_SELECT_MS = 0;
+    let LAST_SCREEN_ANGLE = (window.screen && window.screen.orientation && typeof window.screen.orientation.angle === 'number')
+      ? window.screen.orientation.angle
+      : (typeof window.orientation === 'number' ? window.orientation : null);
 
     // ปรับเกณฑ์ความเข้มได้ตรงนี้ (หน่วย px / ms)
     const PROCTOR_STRICT_CONFIG = {
-      DESKTOP_FS_SHRINK_W: 16,      // Desktop Fullscreen: ความกว้างหดได้ไม่เกิน 16px
-      DESKTOP_FS_SHRINK_H: 65,      // Desktop Fullscreen: ความสูงหดได้ไม่เกิน 40px (เผื่อ macOS Menu bar)
-      DESKTOP_WIN_SHRINK_W: 16,     // Desktop นอก Fullscreen: เทียบพื้นที่จอใช้งานได้จริง (availWidth)
-      DESKTOP_WIN_SHRINK_H: 28,     // Desktop นอก Fullscreen: เทียบพื้นที่จอใช้งานได้จริง (availHeight)
-      MOBILE_WIDTH_LOST_PX: 45,     // iPad/มือถือ: แบ่งจอแนวนอน
-      MOBILE_HEIGHT_LOST_PX: 160,   // iPad/มือถือ: แบ่งจอแนวตั้ง/Overlay (เผื่อแถบ URL Safari)
-      MOBILE_HEIGHT_FORCE_PX: 210,  // iPad/มือถือ: แม้เพิ่งเลื่อนจอก็ยังจับหากความสูงหายถึงค่านี้
-      CALC_BLUR_GRACE_MS: 2000       // ลดช่องผ่อนผันเครื่องคิดเลขลง (เครื่องคิดเลขเป็น DOM ภายใน)
+      DESKTOP_FS_SHRINK_W: 16,     // Desktop Fullscreen: ความกว้างหดได้ไม่เกิน 16px
+      DESKTOP_FS_SHRINK_H: 48,     // Desktop Fullscreen: ความสูงหดได้ไม่เกิน 48px (เผื่อแถบเมนู macOS/รอยบาก)
+      DESKTOP_WIN_SHRINK_W: 16,    // Desktop นอก Fullscreen: เทียบพื้นที่จอใช้งานได้จริง (availWidth)
+      DESKTOP_WIN_SHRINK_H: 26,    // Desktop นอก Fullscreen: เทียบพื้นที่จอใช้งานได้จริง (availHeight)
+      DESKTOP_MOVE_PX: 35,         // Desktop: ขยับหน้าต่างสอบหนีไปมุมเพื่อเปิดแอปซ้อนด้านหลัง
+      MOBILE_WIDTH_LOST_PX: 24,    // iPad/มือถือ: แบ่งจอแนวนอน / Windowed App
+      MOBILE_HEIGHT_LOST_PX: 170,  // iPad/มือถือ: แบ่งจอแนวตั้ง / Pop-up (เผื่อแถบ URL Safari หด-ขยาย ~120px)
+      MOBILE_HEIGHT_INIT_PX: 240,  // iPad/มือถือ: กรณีเปิด Split Screen แนวตั้งค้างไว้ตั้งแต่ก่อนเริ่มสอบ
+      ROTATION_GRACE_MS: 1800,     // ผ่อนผันระหว่างแอนิเมชันหมุนหน้าจอจริง
+      ACK_GRACE_MS: 600,           // ลดช่วงผ่อนผันหลังกดรับทราบคำเตือน (เดิม 2200ms)
+      NATIVE_SELECT_GRACE_MS: 800, // เฉพาะ <select> ข้อจับคู่/เรียงลำดับที่กำลังโฟกัสอยู่เท่านั้น
+      PROCTOR_TICK_MS: 300         // ตรวจเข้มทุก 300ms (เดิม 1000ms)
     };
+
+    function getCurrentScreenAngle() {
+      if (window.screen && window.screen.orientation && typeof window.screen.orientation.angle === 'number') {
+        return window.screen.orientation.angle;
+      }
+      if (typeof window.orientation === 'number') return window.orientation;
+      return null;
+    }
+
+    function isRotationGraceActive() {
+      return (Date.now() - LAST_ORIENTATION_CHANGE_MS) < PROCTOR_STRICT_CONFIG.ROTATION_GRACE_MS;
+    }
+
+    function isNativeSelectGraceActive() {
+      const el = document.activeElement;
+      if (!el || el.tagName !== 'SELECT') return false;
+      return (Date.now() - LAST_NATIVE_SELECT_MS) < PROCTOR_STRICT_CONFIG.NATIVE_SELECT_GRACE_MS;
+    }
+
+    function isTextInputFocused() {
+      const el = document.activeElement;
+      if (!el) return false;
+      return el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || Boolean(el.isContentEditable);
+    }
+
+    function getEffectiveViewportSize() {
+      const iw = window.innerWidth || 0;
+      const ih = window.innerHeight || 0;
+      const vv = window.visualViewport;
+      const isPinchZoomed = Boolean(vv && vv.scale && vv.scale > 1.05);
+      // ไม่ใช้ visualViewport ตอนผู้ใช้ซูมเข้า (pinch-zoom) เพื่อกันจับพลาดเวลาอ่านภาพโจทย์
+      const effW = (!isPinchZoomed && vv && vv.width) ? Math.min(iw, Math.round(vv.width)) : iw;
+      const effH = (!isPinchZoomed && vv && vv.height) ? Math.min(ih, Math.round(vv.height)) : ih;
+      return { iw, ih, effW, effH };
+    }
 
     function showFocusLossCurtain() {
       const el = document.getElementById('focusLossCurtain');
@@ -4575,53 +4616,21 @@
 
     function acknowledgeFocusLossCurtain() {
       try { window.focus(); } catch (_) { }
-      if (typeof document.hasFocus === 'function' && document.hasFocus() && !document.hidden) {
+      if (!isExamActive()) {
         hideFocusLossCurtain();
+        return;
+      }
+      const anomaly = computeViewportAnomaly();
+      if (!document.hidden && (typeof document.hasFocus !== 'function' || document.hasFocus()) && !anomaly.blockView) {
+        hideFocusLossCurtain();
+      } else if (anomaly.violated) {
+        recordCheatViolation(anomaly.code, anomaly.reason, { isPolling: false });
       }
     }
 
-    function runStrictProctorTick() {
-      if (!isExamActive() || EXAM_STATE.isSubmitting) return;
-      const now = Date.now();
-      if (EXAM_STATE.examLaunchedAtMs && now - EXAM_STATE.examLaunchedAtMs < 1500) return;
-      if (LAST_ACK_GRACE_MS && now - LAST_ACK_GRACE_MS < 2000) return;
-      if (isRotationGraceActive()) return;
-
-      // ตรวจจับหน้าต่างเสียโฟกัส (รวมถึง iPad Slide Over / Pop-up และแอปซ้อนทับบน Desktop/MacBook)
-      if (!document.hidden && typeof document.hasFocus === 'function' && !document.hasFocus()) {
-        if (!isCalcGraceActive()) {
-          showFocusLossCurtain();
-          recordCheatViolation(
-            isMobileOrTouchDevice() ? 'APP_OVERLAY_FOCUS_LOST' : 'WINDOW_FOCUS_LOST',
-            isMobileOrTouchDevice()
-              ? 'ตรวจพบการเปิดหน้าต่างลอย (Slide Over / Pop-up) หรือแตะใช้งานแอปอื่นซ้อนทับ'
-              : 'หน้าต่างสอบสูญเสียการโฟกัส (มีการเปิดแอปอื่นซ้อนทับหรือคลิกนอกหน้าต่าง)',
-            { isPolling: true }
-          );
-        }
-      } else if (!document.hidden && (typeof document.hasFocus !== 'function' || document.hasFocus())) {
-        hideFocusLossCurtain();
-      }
-
-      // ไม่ return ก่อน เพื่อตรวจขนาดหน้าต่าง Fullscreen, DevTools และจอที่ 2 ต่อเนื่องในรอบเดียวกัน
-      checkStrictViewportAnomaly(true);
-      checkDockedDevToolsOrSidebar(true);
-
-      // ตรวจจับการต่อจอที่สองบนคอมพิวเตอร์
-      if (!isMobileOrTouchDevice() && window.screen && window.screen.isExtended === true && !EXAM_STATE.reportedMultiScreen) {
-        EXAM_STATE.reportedMultiScreen = true;
-        recordCheatViolation('MULTI_MONITOR', 'ตรวจพบการเชื่อมต่อหน้าจอแสดงผลมากกว่า 1 จอระหว่างสอบ', { isPolling: true });
-      }
-    }
-
-    function checkStrictViewportAnomaly(isPolling = false) {
-      if (!isExamActive() || EXAM_STATE.isSubmitting) return;
-      const now = Date.now();
-      if (isRotationGraceActive()) return;
-      if (LAST_ACK_GRACE_MS && now - LAST_ACK_GRACE_MS < 2000) return;
-
-      const iw = window.innerWidth || 0;
-      const ih = window.innerHeight || 0;
+    function computeViewportAnomaly() {
+      if (!isExamActive() || !EXAM_STATE) return { violated: false, blockView: false };
+      const { iw, ih, effW, effH } = getEffectiveViewportSize();
       const ow = window.outerWidth || iw;
       const oh = window.outerHeight || ih;
       const availW = window.screen ? (window.screen.availWidth || window.screen.width || 0) : 0;
@@ -4629,73 +4638,181 @@
 
       if (!isMobileOrTouchDevice()) {
         const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
-        const fsCurtain = document.getElementById('fullscreenCurtain');
-
-        if (EXAM_STATE.fullscreenSupported && !isFs) {
-          if (fsCurtain) fsCurtain.classList.remove('hidden');
-          // บันทึกผิดกฎหากเคยเข้า Fullscreen แล้วหลุดออก (ไม่ตัดแต้มตอนเปิดสอบครั้งแรกหากเบราว์เซอร์บล็อก)
-          if (EXAM_STATE.didEnterFullscreen) {
-            recordCheatViolation(
-              'EXIT_FULLSCREEN',
-              'ออกจากโหมดเต็มหน้าจอ (กด ESC หรือย่อหน้าต่างสอบ)',
-              { isPolling }
-            );
-          }
-        }
-
+        const fsLost = Boolean(EXAM_STATE.fullscreenSupported && !isFs);
         const baseW = Math.max(EXAM_STATE.initialWidth || 0, EXAM_STATE.maxKnownWidth || 0);
         const baseH = Math.max(EXAM_STATE.initialHeight || 0, EXAM_STATE.maxKnownHeight || 0);
 
-        let shrunkW = false;
-        let shrunkH = false;
-        let notMaximizedW = false;
-        let notMaximizedH = false;
-
         if (isFs) {
-          shrunkW = baseW > 0 && (baseW - iw) >= PROCTOR_STRICT_CONFIG.DESKTOP_FS_SHRINK_W;
-          shrunkH = baseH > 0 && (baseH - ih) >= PROCTOR_STRICT_CONFIG.DESKTOP_FS_SHRINK_H;
-        } else {
-          notMaximizedW = availW > 0 && (availW - ow) >= PROCTOR_STRICT_CONFIG.DESKTOP_WIN_SHRINK_W;
-          notMaximizedH = availH > 0 && (availH - oh) >= PROCTOR_STRICT_CONFIG.DESKTOP_WIN_SHRINK_H;
-          shrunkW = (baseW > 0 && (baseW - iw) >= PROCTOR_STRICT_CONFIG.DESKTOP_WIN_SHRINK_W) || notMaximizedW;
-          shrunkH = (baseH > 0 && (baseH - ih) >= PROCTOR_STRICT_CONFIG.DESKTOP_WIN_SHRINK_H) || notMaximizedH;
+          const shrunkW = baseW > 0 && (baseW - iw) >= PROCTOR_STRICT_CONFIG.DESKTOP_FS_SHRINK_W;
+          const shrunkH = baseH > 0 && (baseH - ih) >= PROCTOR_STRICT_CONFIG.DESKTOP_FS_SHRINK_H;
+          if (shrunkW || shrunkH) {
+            return {
+              violated: true,
+              blockView: true,
+              fsLost,
+              code: 'WINDOW_RESIZED',
+              reason: `ตรวจพบการย่อขนาดหน้าต่างเต็มหน้าจอ (${iw}x${ih}px จากขนาดเดิม ${baseW}x${baseH}px)`
+            };
+          }
+          return { violated: false, blockView: false, fsLost };
         }
+
+        const notMaxW = availW > 0 && (availW - ow) >= PROCTOR_STRICT_CONFIG.DESKTOP_WIN_SHRINK_W;
+        const notMaxH = availH > 0 && (availH - oh) >= PROCTOR_STRICT_CONFIG.DESKTOP_WIN_SHRINK_H;
+        const shrunkW = (baseW > 0 && (baseW - iw) >= PROCTOR_STRICT_CONFIG.DESKTOP_WIN_SHRINK_W) || notMaxW;
+        const shrunkH = (baseH > 0 && (baseH - ih) >= PROCTOR_STRICT_CONFIG.DESKTOP_WIN_SHRINK_H) || notMaxH;
 
         if (shrunkW || shrunkH) {
-          const reasonDetail = !isFs && (notMaximizedW || notMaximizedH)
-            ? `ตรวจพบหน้าต่างสอบไม่เต็มหน้าจอหรือถูกย่อขนาด (${ow}x${oh}px จากพื้นที่จอ ${availW}x${availH}px)`
-            : `ตรวจพบการย่อขนาดหน้าต่างหรือไม่แสดงผลเต็มหน้าจอ (${iw}x${ih}px จากขนาดเดิม ${baseW || availW}x${baseH || availH}px)`;
-          recordCheatViolation('WINDOW_RESIZED', reasonDetail, { isPolling });
+          return {
+            violated: true,
+            blockView: true,
+            fsLost,
+            code: 'WINDOW_RESIZED',
+            reason: (notMaxW || notMaxH)
+              ? `ตรวจพบหน้าต่างสอบไม่เต็มหน้าจอหรือถูกย่อขนาด (${ow}x${oh}px จากพื้นที่จอ ${availW}x${availH}px)`
+              : `ตรวจพบการย่อขนาดหน้าต่างสอบ (${iw}x${ih}px จากขนาดเดิม ${baseW || availW}x${baseH || availH}px)`
+          };
         }
-        return;
+
+        // กรณีขนาดหน้าต่างเท่าเดิมแต่ลากหน้าต่างหนีไปมุมเพื่อเปิดแอปซ้อนด้านหลัง
+        const curX = typeof window.screenX === 'number' ? window.screenX : (window.screenLeft || 0);
+        const curY = typeof window.screenY === 'number' ? window.screenY : (window.screenTop || 0);
+        if (typeof EXAM_STATE.initialScreenX === 'number' && typeof EXAM_STATE.initialScreenY === 'number') {
+          const moved = Math.abs(curX - EXAM_STATE.initialScreenX) >= PROCTOR_STRICT_CONFIG.DESKTOP_MOVE_PX
+            || Math.abs(curY - EXAM_STATE.initialScreenY) >= PROCTOR_STRICT_CONFIG.DESKTOP_MOVE_PX;
+          if (moved) {
+            return {
+              violated: true,
+              blockView: true,
+              fsLost,
+              code: 'WINDOW_MOVED',
+              reason: `ตรวจพบการเลื่อนตำแหน่งหน้าต่างสอบออกจากพื้นที่เต็มจอ (${curX},${curY})`
+            };
+          }
+        }
+
+        if (fsLost && EXAM_STATE.didEnterFullscreen) {
+          return {
+            violated: true,
+            blockView: true,
+            fsLost: true,
+            code: 'EXIT_FULLSCREEN',
+            reason: 'ออกจากโหมดเต็มหน้าจอ (กด ESC หรือย่อหน้าต่างสอบ)'
+          };
+        }
+        return { violated: false, blockView: fsLost, fsLost };
       }
 
-      // iPad / Tablet / Mobile: ยอมให้หมุนจอและเลื่อนอ่านโจทย์ (เผื่อแถบ Safari หด/ขยาย)
+      // iPad / Tablet / Mobile
       const isLand = iw > ih;
-      const expectedFullW = (availW && availH) ? (isLand ? Math.max(availW, availH) : Math.min(availW, availH)) : (EXAM_STATE.initialWidth || iw);
-      const expectedFullH = (availW && availH) ? (isLand ? Math.min(availW, availH) : Math.max(availW, availH)) : (EXAM_STATE.initialHeight || ih);
-      const baseMobileH = Math.max(EXAM_STATE.initialHeight || 0, EXAM_STATE.maxKnownHeight || 0);
-      const widthLostPx = expectedFullW - iw;
-      const heightLostPx = (baseMobileH || expectedFullH) - ih;
+      const expectedFullW = (availW && availH) ? (isLand ? Math.max(availW, availH) : Math.min(availW, availH)) : (EXAM_STATE.initialWidth || effW);
+      const expectedFullH = (availW && availH) ? (isLand ? Math.min(availW, availH) : Math.max(availW, availH)) : (EXAM_STATE.initialHeight || effH);
 
+      // อัปเดตฐานความสูงเมื่อแถบ URL Safari หดขึ้นเองในทิศทางจอเดิม
+      if (effH > (EXAM_STATE.initialHeight || 0) && Math.abs(effW - (EXAM_STATE.initialWidth || effW)) < 20) {
+        EXAM_STATE.initialHeight = effH;
+      }
+
+      const widthLostPx = expectedFullW - effW;
       if (widthLostPx >= PROCTOR_STRICT_CONFIG.MOBILE_WIDTH_LOST_PX) {
+        return {
+          violated: true,
+          blockView: true,
+          fsLost: false,
+          code: 'SPLIT_SCREEN',
+          reason: `ตรวจพบการแบ่งหน้าจอหรือย่อความกว้างหน้าต่าง (${effW}/${expectedFullW}px)`
+        };
+      }
+
+      // แยกคีย์บอร์ดหน้าจอออกจาก Split Screen แนวตั้ง / แอปซ้อนทับบน-ล่าง
+      if (!isTextInputFocused()) {
+        const lostFromBaseline = (EXAM_STATE.initialHeight || expectedFullH) - effH;
+        const lostFromScreen = expectedFullH - effH;
+        if (
+          lostFromBaseline >= PROCTOR_STRICT_CONFIG.MOBILE_HEIGHT_LOST_PX ||
+          lostFromScreen >= PROCTOR_STRICT_CONFIG.MOBILE_HEIGHT_INIT_PX
+        ) {
+          return {
+            violated: true,
+            blockView: true,
+            fsLost: false,
+            code: 'SPLIT_SCREEN_VERTICAL',
+            reason: `ตรวจพบการแบ่งหน้าจอแนวตั้งหรือเปิดแอปซ้อนทับหน้าจอ (ความสูงใช้งานเหลือ ${effH}px)`
+          };
+        }
+      }
+
+      return { violated: false, blockView: false, fsLost: false };
+    }
+
+    function runStrictProctorTick() {
+      if (!isExamActive() || EXAM_STATE.isSubmitting) return;
+      const now = Date.now();
+      if (EXAM_STATE.examLaunchedAtMs && now - EXAM_STATE.examLaunchedAtMs < 1500) return;
+      if (LAST_ACK_GRACE_MS && now - LAST_ACK_GRACE_MS < PROCTOR_STRICT_CONFIG.ACK_GRACE_MS) return;
+      if (isRotationGraceActive()) return;
+
+      const hasFocus = (typeof document.hasFocus !== 'function') ? true : document.hasFocus();
+      const anomaly = computeViewportAnomaly();
+
+      // 1. ตรวจจับหลุดโฟกัส / แอปอื่นเปิดซ้อนทับ (เครื่องคิดเลขในหน้าเว็บไม่ทำให้ hasFocus() เป็น false)
+      if (!document.hidden && !hasFocus && !isNativeSelectGraceActive()) {
+        showFocusLossCurtain();
         recordCheatViolation(
-          'SPLIT_SCREEN',
-          `ตรวจพบการแบ่งหน้าจอหรือย่อความกว้างหน้าต่าง (${iw}/${expectedFullW}px)`,
-          { isPolling }
+          isMobileOrTouchDevice() ? 'APP_OVERLAY_FOCUS_LOST' : 'WINDOW_FOCUS_LOST',
+          isMobileOrTouchDevice()
+            ? 'ตรวจพบการเปิดหน้าต่างลอย (Slide Over / Pop-up) หรือแตะใช้งานแอปอื่นซ้อนทับ'
+            : 'หน้าต่างสอบสูญเสียการโฟกัส (มีการเปิดแอปอื่นซ้อนทับหรือคลิกนอกหน้าต่าง)',
+          { isPolling: true }
         );
+      } else if (!document.hidden && hasFocus && !anomaly.blockView) {
+        hideFocusLossCurtain();
+      }
+
+      // 2. ตรวจขนาดหน้าต่าง / Split Screen / ออกจาก Fullscreen ต่อเนื่องในรอบเดียวกัน (ไม่ return ก่อน)
+      checkStrictViewportAnomaly(true, anomaly);
+
+      // 3. ตรวจ Docked DevTools หรือแถบ AI Sidebar ด้านข้าง
+      checkDockedDevToolsOrSidebar(true);
+
+      // 4. ตรวจจับการต่อจอที่สองบนคอมพิวเตอร์
+      if (!isMobileOrTouchDevice() && window.screen && window.screen.isExtended === true && !EXAM_STATE.reportedMultiScreen) {
+        EXAM_STATE.reportedMultiScreen = true;
+        recordCheatViolation('MULTI_MONITOR', 'ตรวจพบการเชื่อมต่อหน้าจอแสดงผลมากกว่า 1 จอระหว่างสอบ', { isPolling: true });
       }
     }
 
+    function checkStrictViewportAnomaly(isPolling = false, cachedAnomaly = null) {
+      if (!isExamActive() || EXAM_STATE.isSubmitting) return;
+      const now = Date.now();
+      if (isRotationGraceActive()) return;
+      if (LAST_ACK_GRACE_MS && now - LAST_ACK_GRACE_MS < PROCTOR_STRICT_CONFIG.ACK_GRACE_MS) return;
+
+      const anomaly = cachedAnomaly || computeViewportAnomaly();
+      if (!isMobileOrTouchDevice()) {
+        const fsCurtain = document.getElementById('fullscreenCurtain');
+        if (fsCurtain) fsCurtain.classList.toggle('hidden', !anomaly.fsLost);
+      }
+
+      if (anomaly.blockView) {
+        showFocusLossCurtain();
+      }
+      if (anomaly.violated) {
+        recordCheatViolation(anomaly.code, anomaly.reason, { isPolling });
+      }
+    }
+
+
+
     function initAntiCheatListeners() {
-      // บันทึกเฉพาะเวลาการเลื่อนอ่านโจทย์ (ไม่บล็อกการตรวจจับ Split Screen จากการแตะจอทั่วไป)
+      // บันทึกเฉพาะเวลาการเลื่อนอ่านโจทย์ (ไม่ปิดการตรวจจับ Split Screen แนวตั้ง)
       ['scroll', 'wheel'].forEach(evt => {
         window.addEventListener(evt, () => {
           LAST_SCROLL_OR_TOUCH_MS = Date.now();
         }, { passive: true, capture: true });
       });
 
-      // อนุญาตการหมุนหน้าจอ (แนวตั้ง <-> แนวนอน) และปรับฐานขนาดจอใหม่อัตโนมัติ
+      // อนุญาตการหมุนหน้าจอจริง (แนวตั้ง <-> แนวนอน) และรีเซ็ตฐานขนาดจอใหม่อย่างปลอดภัย
       const onOrientationChanged = () => {
         LAST_ORIENTATION_CHANGE_MS = Date.now();
         LAST_SCREEN_ANGLE = getCurrentScreenAngle();
@@ -4703,33 +4820,43 @@
           clearTimeout(RESIZE_DEBOUNCE_TIMER);
           RESIZE_DEBOUNCE_TIMER = null;
         }
-        if (typeof hideFocusLossCurtain === 'function') hideFocusLossCurtain();
         const resetOrientationBaseline = () => {
           if (!EXAM_STATE) return;
-          EXAM_STATE.initialWidth = window.innerWidth;
-          EXAM_STATE.initialHeight = window.innerHeight;
-          EXAM_STATE.maxKnownWidth = window.innerWidth;
-          EXAM_STATE.maxKnownHeight = window.innerHeight;
-          EXAM_STATE.lastWidth = window.innerWidth;
-          EXAM_STATE.lastHeight = window.innerHeight;
-          EXAM_STATE.lastIsLandscape = window.innerWidth > window.innerHeight;
-          LAST_SCREEN_ANGLE = getCurrentScreenAngle();
+          const { iw, ih } = getEffectiveViewportSize();
+          const availW = window.screen ? (window.screen.availWidth || window.screen.width || 0) : 0;
+          const availH = window.screen ? (window.screen.availHeight || window.screen.height || 0) : 0;
+          const isLand = iw > ih;
+          const expectedFullW = (availW && availH) ? (isLand ? Math.max(availW, availH) : Math.min(availW, availH)) : iw;
+          // รีเซ็ตฐานเฉพาะเมื่อความกว้างหลังหมุนเต็มจอจริง (กันย่อหน้าต่างหลอกเป็นหมุนจอ)
+          if (expectedFullW - iw < PROCTOR_STRICT_CONFIG.MOBILE_WIDTH_LOST_PX) {
+            EXAM_STATE.initialWidth = iw;
+            EXAM_STATE.initialHeight = ih;
+            EXAM_STATE.maxKnownWidth = iw;
+            EXAM_STATE.maxKnownHeight = ih;
+            EXAM_STATE.lastWidth = iw;
+            EXAM_STATE.lastHeight = ih;
+            EXAM_STATE.lastIsLandscape = isLand;
+            LAST_SCREEN_ANGLE = getCurrentScreenAngle();
+            if (!document.hidden && (typeof document.hasFocus !== 'function' || document.hasFocus())) {
+              hideFocusLossCurtain();
+            }
+          }
         };
-        resetOrientationBaseline();
-        setTimeout(resetOrientationBaseline, 500);
-        setTimeout(resetOrientationBaseline, 1200);
+        setTimeout(resetOrientationBaseline, 350);
+        setTimeout(resetOrientationBaseline, 950);
+        setTimeout(resetOrientationBaseline, 1500);
       };
       window.addEventListener('orientationchange', onOrientationChanged);
       if (window.screen && window.screen.orientation && window.screen.orientation.addEventListener) {
         window.screen.orientation.addEventListener('change', onOrientationChanged);
       }
 
-      // 1. ตรวจจับการสลับแท็บ พับหน้าจอ หรือสลับแอป (รวมถึงแจ้ง heartbeat ทันทีเมื่อกลับมา)
+      // 1. ตรวจจับการสลับแท็บ พับหน้าจอ หรือสลับแอป (บังโจทย์ทันทีที่ 0ms)
       document.addEventListener('visibilitychange', () => {
         if (!document.hidden) {
           if (CURRENT_STUDENT && !IS_LOGGING_OUT) sendStudentSessionHeartbeat();
           if (isExamActive() && (typeof document.hasFocus !== 'function' || document.hasFocus())) {
-            hideFocusLossCurtain();
+            if (!computeViewportAnomaly().blockView) hideFocusLossCurtain();
           }
           return;
         }
@@ -4739,34 +4866,40 @@
             if (document.hidden && isExamActive()) {
               recordCheatViolation('TAB_SWITCH', 'สลับแท็บเบราว์เซอร์ พับหน้าจอ หรือสลับไปใช้งานแอปพลิเคชันอื่น');
             }
-          }, 50);
+          }, 40);
         }
       });
 
-      // 2. ตรวจจับการหลุดโฟกัสหน้าต่างสอบ (บังโจทย์ทันทีที่ blur ทั้ง MacBook/Desktop และ iPad)
-      window.addEventListener('blur', () => {
-        if (!isExamActive() || EXAM_STATE.isSubmitting) return;
-        const blurAt = Date.now();
-        if (isRotationGraceActive() || isCalcGraceActive()) return;
-        if (!isCalcGraceActive()) {
+      // 1b. เสริม pagehide สำหรับ iOS/iPadOS Safari เวลาปัดขึ้นสลับแอป
+      window.addEventListener('pagehide', () => {
+        if (isExamActive() && !EXAM_STATE.isSubmitting) {
           showFocusLossCurtain();
+          recordCheatViolation('TAB_SWITCH', 'สลับออกจากหน้าข้อสอบหรือเปิดแอปพลิเคชันอื่น');
         }
+      });
 
+      // 2. ตรวจจับการหลุดโฟกัส / แอปอื่นเปิดซ้อนทับ (บังโจทย์ทันทีที่ 0ms โดยไม่ปล่อยช่องว่างเครื่องคิดเลข)
+      window.addEventListener('blur', () => {
+        IS_DRAGGING_CALC = false;
+        if (!isExamActive() || EXAM_STATE.isSubmitting) return;
+        if (isRotationGraceActive() || isNativeSelectGraceActive()) return;
+
+        showFocusLossCurtain();
         setTimeout(() => {
-          if (!isExamActive() || EXAM_STATE.isSubmitting || document.hidden || document.hasFocus()) return;
-          if (isRotationGraceActive()) return;
-          if (isCalcGraceActive()) return;
+          if (!isExamActive() || EXAM_STATE.isSubmitting || document.hidden) return;
+          if (typeof document.hasFocus === 'function' && document.hasFocus()) return;
+          if (isRotationGraceActive() || isNativeSelectGraceActive()) return;
           showFocusLossCurtain();
           recordCheatViolation(
             'WINDOW_BLUR',
             'คลิกออกจากหน้าต่างสอบ สลับโปรแกรม หรือเปิดแอปพลิเคชันอื่นซ้อนทับ'
           );
-        }, 80);
+        }, 40);
       });
 
       window.addEventListener('focus', () => {
         if (isExamActive() && !document.hidden) {
-          hideFocusLossCurtain();
+          if (!computeViewportAnomaly().blockView) hideFocusLossCurtain();
         }
       });
 
@@ -4774,12 +4907,17 @@
       const onFsChange = () => {
         if (!isExamActive() || isMobileOrTouchDevice() || EXAM_STATE.isSubmitting) return;
         const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+        const fsCurtain = document.getElementById('fullscreenCurtain');
         if (isFs) {
           EXAM_STATE.didEnterFullscreen = true;
-          document.getElementById('fullscreenCurtain').classList.add('hidden');
+          if (fsCurtain) fsCurtain.classList.add('hidden');
           updateViewportBaseline();
+          if (typeof document.hasFocus !== 'function' || document.hasFocus()) {
+            hideFocusLossCurtain();
+          }
         } else if (EXAM_STATE.fullscreenSupported) {
-          document.getElementById('fullscreenCurtain').classList.remove('hidden');
+          if (fsCurtain) fsCurtain.classList.remove('hidden');
+          showFocusLossCurtain();
           if (EXAM_STATE.didEnterFullscreen) {
             recordCheatViolation('EXIT_FULLSCREEN', 'ออกจากโหมดเต็มหน้าจอ (กด ESC หรือย่อหน้าต่างสอบ)');
           }
@@ -4788,66 +4926,72 @@
       document.addEventListener('fullscreenchange', onFsChange);
       document.addEventListener('webkitfullscreenchange', onFsChange);
 
-      // 4. ตรวจจับการย่อหน้าต่างหรือแบ่งหน้าจอ (Split View / Stage Manager)
-      window.addEventListener('resize', () => {
+      // 4. ตรวจจับการย่อหน้าต่างหรือแบ่งหน้าจอ (รวม visualViewport บน iPad/Android)
+      const onViewportResize = () => {
         if (!isExamActive() || EXAM_STATE.isSubmitting) return;
-        const curW = window.innerWidth;
-        const curH = window.innerHeight;
+        const { iw, ih, effW, effH } = getEffectiveViewportSize();
         const now = Date.now();
-
-        const curIsLandscape = curW > curH;
+        const curIsLandscape = iw > ih;
         const curAngle = getCurrentScreenAngle();
         const angleChanged = curAngle !== null && LAST_SCREEN_ANGLE !== null && curAngle !== LAST_SCREEN_ANGLE;
-        if (isMobileOrTouchDevice() && (angleChanged || (typeof EXAM_STATE.lastIsLandscape === 'boolean' && curIsLandscape !== EXAM_STATE.lastIsLandscape))) {
-          const sw = window.screen ? (window.screen.availWidth || window.screen.width || 0) : 0;
-          const sh = window.screen ? (window.screen.availHeight || window.screen.height || 0) : 0;
-          const expectedW = (sw && sh) ? (curIsLandscape ? Math.max(sw, sh) : Math.min(sw, sh)) : curW;
-          if (angleChanged || Math.abs(curW - expectedW) < 120) {
+
+        if (isMobileOrTouchDevice()) {
+          const availW = window.screen ? (window.screen.availWidth || window.screen.width || 0) : 0;
+          const availH = window.screen ? (window.screen.availHeight || window.screen.height || 0) : 0;
+          const expectedW = (availW && availH) ? (curIsLandscape ? Math.max(availW, availH) : Math.min(availW, availH)) : effW;
+          const isRealOrientationFlip = angleChanged || (
+            curAngle === null &&
+            typeof EXAM_STATE.lastIsLandscape === 'boolean' &&
+            curIsLandscape !== EXAM_STATE.lastIsLandscape &&
+            Math.abs(effW - expectedW) < 40
+          );
+          if (isRealOrientationFlip && Math.abs(effW - expectedW) < 40) {
             LAST_ORIENTATION_CHANGE_MS = now;
             LAST_SCREEN_ANGLE = curAngle;
             EXAM_STATE.lastIsLandscape = curIsLandscape;
-            EXAM_STATE.initialWidth = curW;
-            EXAM_STATE.initialHeight = curH;
-            EXAM_STATE.maxKnownWidth = curW;
-            EXAM_STATE.maxKnownHeight = curH;
-            EXAM_STATE.lastWidth = curW;
-            EXAM_STATE.lastHeight = curH;
-            if (typeof hideFocusLossCurtain === 'function') hideFocusLossCurtain();
+            EXAM_STATE.initialWidth = effW;
+            EXAM_STATE.initialHeight = effH;
+            EXAM_STATE.maxKnownWidth = effW;
+            EXAM_STATE.maxKnownHeight = effH;
+            EXAM_STATE.lastWidth = effW;
+            EXAM_STATE.lastHeight = effH;
+            return;
+          }
+
+          // ข้ามเฉพาะตอนความกว้างยังเต็มจอและสูงเปลี่ยนเล็กน้อยจากแถบ URL Safari (<150px)
+          const widthLost = expectedW - effW;
+          const heightDrop = (EXAM_STATE.initialHeight || effH) - effH;
+          if (widthLost < PROCTOR_STRICT_CONFIG.MOBILE_WIDTH_LOST_PX && heightDrop < 150) {
+            EXAM_STATE.lastWidth = effW;
+            EXAM_STATE.lastHeight = effH;
             return;
           }
         }
 
-        // บน iPad/มือถือ ข้ามการเปลี่ยนความสูงทั้งหมดตราบใดที่ความกว้างยังเต็มจอ (กันแถบ URL เลื่อนจอและคีย์บอร์ด)
-        if (isMobileOrTouchDevice()) {
-          const sw2 = window.screen ? (window.screen.availWidth || window.screen.width || 0) : 0;
-          const sh2 = window.screen ? (window.screen.availHeight || window.screen.height || 0) : 0;
-          const expectedFullW2 = (sw2 && sh2) ? (curIsLandscape ? Math.max(sw2, sh2) : Math.min(sw2, sh2)) : (EXAM_STATE.initialWidth || curW);
-          if ((expectedFullW2 - curW) < 45) {
-            EXAM_STATE.lastWidth = curW;
-            EXAM_STATE.lastHeight = curH;
-            return;
-          }
-        }
-
-        EXAM_STATE.lastWidth = curW;
-        EXAM_STATE.lastHeight = curH;
+        EXAM_STATE.lastWidth = effW;
+        EXAM_STATE.lastHeight = effH;
 
         if (RESIZE_DEBOUNCE_TIMER) clearTimeout(RESIZE_DEBOUNCE_TIMER);
         RESIZE_DEBOUNCE_TIMER = setTimeout(() => {
           checkStrictViewportAnomaly(false);
           checkDockedDevToolsOrSidebar(false);
-        }, 150);
-      });
+        }, 120);
+      };
+      window.addEventListener('resize', onViewportResize);
+      if (window.visualViewport && window.visualViewport.addEventListener) {
+        window.visualViewport.addEventListener('resize', onViewportResize);
+      }
 
-      // 5. ตรวจจับการเลื่อนเมาส์ออกนอกหน้าต่างจนเสียโฟกัส (MacBook/Desktop)
+      // 5. ตรวจจับการเลื่อนเมาส์ออกนอกหน้าต่างจนเสียโฟกัส (Desktop)
       document.documentElement.addEventListener('mouseleave', () => {
         if (!isExamActive() || isMobileOrTouchDevice() || EXAM_STATE.isSubmitting) return;
         setTimeout(() => {
-          if (!isExamActive() || EXAM_STATE.isSubmitting || isCalcGraceActive() || isRotationGraceActive()) return;
+          if (!isExamActive() || EXAM_STATE.isSubmitting || isRotationGraceActive() || isNativeSelectGraceActive()) return;
           if (!document.hasFocus() || document.hidden) {
+            showFocusLossCurtain();
             recordCheatViolation('POINTER_LEFT_WINDOW', 'เลื่อนเมาส์ออกนอกพื้นที่หน้าต่างข้อสอบไปใช้งานส่วนอื่น');
           }
-        }, 220);
+        }, 120);
       });
 
       // 6. ป้องกันคลิกขวา คัดลอก ตัด วาง ลากข้อความ (ยกเว้นเครื่องคิดเลข, กล่องกรอกคำตอบ และการลากข้อเรียงลำดับ)
