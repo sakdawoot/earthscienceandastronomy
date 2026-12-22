@@ -1,0 +1,3201 @@
+<!DOCTYPE html>
+<html lang="th">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>สถิติและวิเคราะห์ผลการสอบ - ระบบจัดการคลังข้อสอบและสอบออนไลน์</title>
+
+    <!-- Fonts & UI Frameworks (ธีมเดียวกับ admin.html) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&family=Sarabun:wght@400;600;700&display=swap"
+        rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+
+    <!-- Libraries -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/html2pdf.js@0.10.1/dist/html2pdf.bundle.min.js"></script>
+    <!-- ไฟล์ตั้งค่า Supabase เดียวกับหน้า admin -->
+    <script src="./config.js"></script>
+
+    <style>
+        :root {
+            --bg-app: #F8FAFC;
+            --bg-surface: #FFFFFF;
+            --bg-subtle: #F1F5F9;
+            --border-soft: #E2E8F0;
+            --text-main: #0F172A;
+            --text-muted: #64748B;
+            --brand-dark: #0F172A;
+            --brand-primary: #2563EB;
+            --brand-primary-soft: #EFF6FF;
+            --brand-teal: #0D9488;
+            --brand-amber: #D97706;
+            --brand-rose: #DC2626;
+            --brand-emerald: #059669;
+            --sidebar-w: 268px;
+            --ui-font: 'IBM Plex Sans Thai', 'Sarabun', sans-serif;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: var(--ui-font);
+            font-size: 15px;
+            background-color: var(--bg-app);
+            color: var(--text-main);
+            line-height: 1.55;
+            margin: 0;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        /* Login Screen */
+        .login-wrapper {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1.5rem;
+            background: radial-gradient(circle at 15% 15%, #DBEAFE 0%, transparent 45%),
+                radial-gradient(circle at 85% 85%, #CCFBF1 0%, transparent 45%),
+                #F8FAFC;
+        }
+
+        .login-card {
+            width: 100%;
+            max-width: 420px;
+            background: var(--bg-surface);
+            border: 1px solid var(--border-soft);
+            border-radius: 20px;
+            box-shadow: 0 20px 40px -15px rgba(15, 23, 42, 0.08);
+            padding: 2.25rem;
+        }
+
+        .brand-orb {
+            width: 56px;
+            height: 56px;
+            border-radius: 16px;
+            background: linear-gradient(135deg, #1E3A8A 0%, #2563EB 100%);
+            color: #fff;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.65rem;
+            box-shadow: 0 8px 20px -4px rgba(37, 99, 235, 0.35);
+            flex-shrink: 0;
+            overflow: hidden;
+        }
+
+        .brand-orb img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            background: #fff;
+            padding: 4px;
+        }
+
+        /* App Shell Layout */
+        .app-shell {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        .app-sidebar {
+            width: var(--sidebar-w);
+            background: var(--bg-surface);
+            border-right: 1px solid var(--border-soft);
+            display: flex;
+            flex-direction: column;
+            position: fixed;
+            top: 0;
+            bottom: 0;
+            left: 0;
+            z-index: 1030;
+            transition: transform 0.25s ease;
+        }
+
+        .sidebar-brand {
+            padding: 1.25rem 1.25rem 1rem;
+            border-bottom: 1px solid var(--border-soft);
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .sidebar-brand-title {
+            font-weight: 700;
+            font-size: 15px;
+            color: var(--brand-dark);
+            line-height: 1.25;
+        }
+
+        .sidebar-brand-sub {
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        .sidebar-nav {
+            padding: 1rem 0.85rem;
+            flex: 1;
+            overflow-y: auto;
+        }
+
+        .sidebar-section-label {
+            font-size: 11.5px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: #94A3B8;
+            padding: 0.5rem 0.75rem 0.35rem;
+        }
+
+        .app-sidebar .nav-pills .nav-link {
+            display: flex;
+            align-items: center;
+            gap: 0.65rem;
+            color: #475569;
+            font-weight: 500;
+            font-size: 14.5px;
+            border-radius: 10px;
+            padding: 0.6rem 0.85rem;
+            margin-bottom: 0.25rem;
+            text-align: left;
+            text-decoration: none;
+            transition: all 0.15s ease;
+            cursor: pointer;
+        }
+
+        .app-sidebar .nav-pills .nav-link i {
+            font-size: 1.08rem;
+            color: #64748B;
+            transition: color 0.15s ease;
+        }
+
+        .app-sidebar .nav-pills .nav-link:hover {
+            background-color: var(--bg-subtle);
+            color: var(--brand-dark);
+        }
+
+        .app-sidebar .nav-pills .nav-link.active {
+            background-color: var(--brand-primary-soft);
+            color: var(--brand-primary);
+            font-weight: 600;
+        }
+
+        .app-sidebar .nav-pills .nav-link.active i {
+            color: var(--brand-primary);
+        }
+
+        .sidebar-footer {
+            padding: 0.9rem 1rem;
+            border-top: 1px solid var(--border-soft);
+            background: #FAFAF9;
+        }
+
+        /* Main Content Area */
+        .app-main {
+            flex: 1;
+            margin-left: var(--sidebar-w);
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+        }
+
+        .app-topbar {
+            height: 64px;
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid var(--border-soft);
+            padding: 0 1.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            position: sticky;
+            top: 0;
+            z-index: 1020;
+            gap: 0.75rem;
+        }
+
+        .page-title-main {
+            font-size: 17px;
+            font-weight: 700;
+            color: var(--brand-dark);
+            margin: 0;
+        }
+
+        .page-title-sub {
+            font-size: 12.5px;
+            color: var(--text-muted);
+        }
+
+        .app-content {
+            padding: 1.5rem;
+            max-width: 1460px;
+            width: 100%;
+            margin: 0 auto;
+        }
+
+        /* Cards */
+        .card-modern {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-soft);
+            border-radius: 14px;
+            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03), 0 4px 12px rgba(15, 23, 42, 0.02);
+        }
+
+        .card-modern-header {
+            padding: 0.95rem 1.25rem;
+            border-bottom: 1px solid var(--border-soft);
+            font-weight: 600;
+            font-size: 15.5px;
+            color: var(--brand-dark);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+
+        /* KPI Cards */
+        .kpi-card {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-soft);
+            border-radius: 14px;
+            padding: 1.1rem 1.2rem;
+            display: flex;
+            align-items: center;
+            gap: 0.95rem;
+            height: 100%;
+            transition: transform 0.15s ease, box-shadow 0.15s ease;
+        }
+
+        .kpi-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px -10px rgba(15, 23, 42, 0.08);
+        }
+
+        .kpi-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.35rem;
+            flex-shrink: 0;
+        }
+
+        .kpi-label {
+            font-size: 12.5px;
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+        .kpi-value {
+            font-size: 24px;
+            font-weight: 700;
+            line-height: 1.18;
+            color: var(--brand-dark);
+        }
+
+        .kpi-sub {
+            font-size: 11.5px;
+            color: var(--text-muted);
+            margin-top: 2px;
+        }
+
+        /* Mini Stat Box */
+        .stat-mini-box {
+            background: #F8FAFC;
+            border: 1px solid var(--border-soft);
+            border-radius: 11px;
+            padding: 0.7rem 0.9rem;
+            height: 100%;
+        }
+
+        .stat-mini-label {
+            font-size: 12px;
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+        .stat-mini-val {
+            font-size: 18px;
+            font-weight: 700;
+            color: var(--brand-dark);
+        }
+
+        .stat-mini-note {
+            font-size: 11.5px;
+            color: #475569;
+        }
+
+        /* Form Controls & Buttons */
+        .form-control,
+        .form-select {
+            border-color: #CBD5E1;
+            border-radius: 9px;
+            font-size: 14px;
+            padding: 0.42rem 0.7rem;
+        }
+
+        .form-control:focus,
+        .form-select:focus {
+            border-color: var(--brand-primary);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+        }
+
+        .form-label {
+            font-size: 12.5px;
+            font-weight: 600;
+            color: #334155;
+            margin-bottom: 0.3rem;
+        }
+
+        .btn {
+            border-radius: 9px;
+            font-weight: 500;
+            font-size: 14px;
+            transition: all 0.15s ease;
+        }
+
+        .btn-brand {
+            background-color: var(--brand-primary);
+            border-color: var(--brand-primary);
+            color: #fff;
+            font-weight: 600;
+        }
+
+        .btn-brand:hover {
+            background-color: #1D4ED8;
+            border-color: #1D4ED8;
+            color: #fff;
+        }
+
+        /* Tables */
+        .table-modern thead th {
+            background-color: #F8FAFC;
+            color: #475569;
+            font-weight: 600;
+            font-size: 13px;
+            border-bottom: 1px solid var(--border-soft);
+            padding: 0.65rem 0.6rem;
+            white-space: nowrap;
+        }
+
+        .table-modern thead th.sortable {
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .table-modern thead th.sortable:hover {
+            background-color: #EFF6FF;
+            color: var(--brand-primary);
+        }
+
+        .table-modern td {
+            font-size: 13.5px;
+            vertical-align: middle;
+            padding: 0.58rem 0.6rem;
+        }
+
+        .badge-soft-blue {
+            background: #EFF6FF;
+            color: #1D4ED8;
+            border: 1px solid #BFDBFE;
+        }
+
+        .badge-soft-teal {
+            background: #F0FDFA;
+            color: #0F766E;
+            border: 1px solid #99F6E4;
+        }
+
+        .badge-soft-green {
+            background: #ECFDF5;
+            color: #047857;
+            border: 1px solid #A7F3D0;
+        }
+
+        .badge-soft-amber {
+            background: #FFFBEB;
+            color: #B45309;
+            border: 1px solid #FDE68A;
+        }
+
+        .badge-soft-red {
+            background: #FEF2F2;
+            color: #B91C1C;
+            border: 1px solid #FECACA;
+        }
+
+        .badge-soft-slate {
+            background: #F1F5F9;
+            color: #475569;
+            border: 1px solid #CBD5E1;
+        }
+
+        .chart-wrap {
+            position: relative;
+            height: 300px;
+            width: 100%;
+        }
+
+        .chart-wrap-tall {
+            position: relative;
+            height: 330px;
+            width: 100%;
+        }
+
+        .print-chart-img {
+            display: none;
+            width: 100%;
+            max-height: 330px;
+            object-fit: contain;
+        }
+
+        /* Section Anchor Offset */
+        .report-section {
+            scroll-margin-top: 80px;
+        }
+
+        /* Print Header (hidden on screen) */
+        .print-header {
+            display: none;
+            border-bottom: 2px solid #0F172A;
+            padding-bottom: 0.85rem;
+            margin-bottom: 1.25rem;
+        }
+
+        /* Mobile Sidebar */
+        .sidebar-backdrop {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.45);
+            z-index: 1025;
+        }
+
+        @media (max-width: 991.98px) {
+            .app-sidebar {
+                transform: translateX(-100%);
+            }
+
+            .app-sidebar.open {
+                transform: translateX(0);
+            }
+
+            .sidebar-backdrop.show {
+                display: block;
+            }
+
+            .app-main {
+                margin-left: 0;
+            }
+
+            .app-content {
+                padding: 1rem;
+            }
+        }
+
+        /* Print / PDF Styles */
+        @page {
+            size: A4 landscape;
+            margin: 10mm;
+        }
+
+        @media print {
+            body {
+                background: #FFFFFF !important;
+                font-size: 11px !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+
+            .app-sidebar,
+            .app-topbar,
+            .sidebar-backdrop,
+            .no-print,
+            #toastContainer {
+                display: none !important;
+            }
+
+            .app-main {
+                margin-left: 0 !important;
+            }
+
+            .app-content {
+                padding: 0 !important;
+                max-width: 100% !important;
+            }
+
+            .print-header {
+                display: flex !important;
+                align-items: center;
+                justify-content: space-between;
+                gap: 1rem;
+            }
+
+            .card-modern,
+            .kpi-card {
+                box-shadow: none !important;
+                break-inside: avoid;
+                page-break-inside: avoid;
+                border-color: #CBD5E1 !important;
+            }
+
+            .table-responsive {
+                overflow: visible !important;
+            }
+
+            canvas.chart-canvas {
+                display: none !important;
+            }
+
+            img.print-chart-img {
+                display: block !important;
+            }
+
+            .page-break-before {
+                break-before: page;
+                page-break-before: always;
+            }
+        }
+
+        /* html2pdf helper mode */
+        body.exporting-pdf .no-print {
+            display: none !important;
+        }
+
+        body.exporting-pdf .print-header {
+            display: flex !important;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+        }
+
+        body.exporting-pdf canvas.chart-canvas {
+            display: none !important;
+        }
+
+        body.exporting-pdf img.print-chart-img {
+            display: block !important;
+        }
+
+        body.exporting-pdf .card-modern,
+        body.exporting-pdf .kpi-card {
+            box-shadow: none !important;
+            break-inside: avoid;
+        }
+    </style>
+</head>
+
+<body>
+    <!-- ======================== LOGIN SCREEN ======================== -->
+    <div id="loginScreen" class="login-wrapper hidden">
+        <div class="login-card">
+            <div class="text-center mb-4">
+                <div class="brand-orb mb-3" id="loginLogoBox">
+                    <i class="bi bi-bar-chart-line-fill"></i>
+                </div>
+                <h4 class="fw-bold mb-1" style="color: var(--brand-dark);">ระบบสถิติและวิเคราะห์ผลสอบ</h4>
+                <div class="text-muted small" id="loginSchoolSub">ระบบจัดการคลังข้อสอบและสอบออนไลน์</div>
+            </div>
+
+            <div id="loginConfigError" class="alert alert-danger small hidden"></div>
+
+            <form id="loginForm">
+                <div class="mb-3">
+                    <label class="form-label" for="loginEmail">อีเมลผู้สอน / ผู้ดูแลระบบ</label>
+                    <input type="email" id="loginEmail" class="form-control" required autocomplete="username"
+                        placeholder="teacher@school.ac.th">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label" for="loginPassword">รหัสผ่าน</label>
+                    <input type="password" id="loginPassword" class="form-control" required
+                        autocomplete="current-password" placeholder="••••••••">
+                </div>
+                <div id="loginErrorMsg" class="alert alert-danger small py-2 hidden"></div>
+                <button type="submit" id="btnLoginSubmit" class="btn btn-brand w-100 py-2">
+                    <i class="bi bi-box-arrow-in-right me-1"></i>เข้าสู่ระบบดูสถิติ
+                </button>
+            </form>
+
+            <div class="text-center mt-3">
+                <a href="./admin.html" class="small text-decoration-none text-muted">
+                    <i class="bi bi-arrow-left me-1"></i>กลับไปหน้าผู้ดูแลระบบ (Admin)
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- ======================== MAIN APP SHELL ======================== -->
+    <div id="appShell" class="app-shell hidden">
+        <div id="sidebarBackdrop" class="sidebar-backdrop" onclick="toggleSidebar(false)"></div>
+
+        <!-- Sidebar -->
+        <aside id="appSidebar" class="app-sidebar">
+            <div class="sidebar-brand">
+                <div class="brand-orb" id="sidebarLogoBox"
+                    style="width:42px;height:42px;border-radius:12px;font-size:1.2rem;">
+                    <i class="bi bi-graph-up-arrow"></i>
+                </div>
+                <div class="min-w-0">
+                    <div class="sidebar-brand-title text-truncate" id="sidebarSchoolName">คลังข้อสอบออนไลน์</div>
+                    <div class="sidebar-brand-sub">สถิติและวิเคราะห์ผลสอบ</div>
+                </div>
+            </div>
+
+            <div class="sidebar-nav">
+                <div class="sidebar-section-label">การนำทาง</div>
+                <ul class="nav nav-pills flex-column mb-3">
+                    <li class="nav-item">
+                        <!-- หากหน้าหลักของคุณชื่อ admin_2.html ให้แก้ href ตรงนี้ -->
+                        <a class="nav-link" href="./admin.html">
+                            <i class="bi bi-arrow-left-circle"></i>
+                            <span>กลับหน้าจัดการระบบ (Admin)</span>
+                        </a>
+                    </li>
+                </ul>
+
+                <div class="sidebar-section-label">หมวดหมู่สถิติ</div>
+                <ul class="nav nav-pills flex-column" id="sidebarSectionNav">
+                    <li class="nav-item">
+                        <a class="nav-link active" href="#sec-overview" data-sec="sec-overview">
+                            <i class="bi bi-speedometer2"></i><span>ภาพรวม & ค่าสถิติหลัก</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#sec-charts" data-sec="sec-charts">
+                            <i class="bi bi-bar-chart-line"></i><span>กราฟการกระจายคะแนน</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#sec-rooms" data-sec="sec-rooms">
+                            <i class="bi bi-building"></i><span>เปรียบเทียบรายห้อง</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#sec-frequency" data-sec="sec-frequency">
+                            <i class="bi bi-table"></i><span>ตารางแจกแจงความถี่ & เกรด</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#sec-students" data-sec="sec-students">
+                            <i class="bi bi-people"></i><span>ผลคะแนนรายบุคคล (Z / T)</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#sec-items" data-sec="sec-items">
+                            <i class="bi bi-clipboard2-data"></i><span>วิเคราะห์ข้อสอบ (p, r, KR-20)</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#sec-guide" data-sec="sec-guide">
+                            <i class="bi bi-info-circle"></i><span>เกณฑ์แปลผลทางสถิติ</span>
+                        </a>
+                    </li>
+                </ul>
+            </div>
+
+            <div class="sidebar-footer">
+                <div class="small text-muted text-truncate mb-2" id="currentUserEmail">-</div>
+                <button type="button" class="btn btn-outline-danger btn-sm w-100" onclick="logoutUser()">
+                    <i class="bi bi-box-arrow-right me-1"></i>ออกจากระบบ
+                </button>
+            </div>
+        </aside>
+
+        <!-- Main Area -->
+        <div class="app-main">
+            <!-- Topbar -->
+            <header class="app-topbar">
+                <div class="d-flex align-items-center gap-2 min-w-0">
+                    <button type="button" class="btn btn-outline-secondary btn-sm d-lg-none"
+                        onclick="toggleSidebar(true)">
+                        <i class="bi bi-list fs-5"></i>
+                    </button>
+                    <div class="min-w-0">
+                        <h1 class="page-title-main text-truncate">แดชบอร์ดสถิติและวิเคราะห์ผลการสอบ</h1>
+                        <div class="page-title-sub text-truncate" id="lastSyncText">กำลังเตรียมข้อมูล...</div>
+                    </div>
+                </div>
+
+                <div class="d-flex align-items-center gap-2 flex-wrap justify-content-end no-print">
+                    <button type="button" class="btn btn-outline-secondary btn-sm" id="btnReloadData"
+                        onclick="reloadAllData()">
+                        <i class="bi bi-arrow-clockwise me-1"></i><span class="d-none d-sm-inline">รีเฟรช</span>
+                    </button>
+                    <button type="button" class="btn btn-success btn-sm" onclick="exportToExcel()">
+                        <i class="bi bi-file-earmark-excel me-1"></i><span class="d-none d-md-inline">ส่งออก
+                            Excel</span>
+                    </button>
+                    <div class="btn-group">
+                        <button type="button" class="btn btn-danger btn-sm" onclick="printAsPdf()">
+                            <i class="bi bi-printer me-1"></i><span class="d-none d-md-inline">พิมพ์ / PDF</span>
+                        </button>
+                        <button type="button" class="btn btn-danger btn-sm dropdown-toggle dropdown-toggle-split"
+                            data-bs-toggle="dropdown" aria-expanded="false">
+                            <span class="visually-hidden">ตัวเลือก PDF</span>
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+                            <li>
+                                <button class="dropdown-item small" type="button" onclick="printAsPdf()">
+                                    <i class="bi bi-printer me-2 text-danger"></i>พิมพ์ / บันทึก PDF
+                                    (ภาษาไทยคมชัดสูงสุด)
+                                </button>
+                            </li>
+                            <li>
+                                <button class="dropdown-item small" type="button" onclick="downloadDirectPdf()">
+                                    <i class="bi bi-file-earmark-pdf me-2 text-danger"></i>ดาวน์โหลดไฟล์ .pdf อัตโนมัติ
+                                    (html2pdf)
+                                </button>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Content Wrapper -->
+            <main class="app-content" id="reportExportArea">
+                <!-- Print-Only Header -->
+                <div class="print-header" id="printHeader">
+                    <div class="d-flex align-items-center gap-3">
+                        <div id="printLogoBox" class="brand-orb"
+                            style="width:48px;height:48px;font-size:1.35rem;box-shadow:none;">
+                            <i class="bi bi-bar-chart-line-fill"></i>
+                        </div>
+                        <div>
+                            <h5 class="fw-bold mb-0">รายงานสรุปค่าสถิติและวิเคราะห์ผลการสอบ</h5>
+                            <div class="small text-muted" id="printSchoolLine">ระบบจัดการคลังข้อสอบและสอบออนไลน์</div>
+                            <div class="small" id="printFilterSummary">-</div>
+                        </div>
+                    </div>
+                    <div class="text-end small text-muted">
+                        <div>วันที่ออกรายงาน: <span id="printGeneratedAt">-</span></div>
+                        <div>จำนวนข้อมูลที่วิเคราะห์: <strong id="printCountN">0</strong> คน</div>
+                    </div>
+                </div>
+
+                <!-- Warning / Diagnostic Banner -->
+                <div id="dataWarningBanner" class="alert alert-warning small hidden no-print mb-3"></div>
+
+                <!-- Loading Overlay Box -->
+                <div id="loadingBox" class="card-modern p-5 text-center mb-3">
+                    <div class="spinner-border text-primary mb-2" role="status"></div>
+                    <div class="fw-semibold">กำลังโหลดข้อมูลการสอบและคำนวณค่าสถิติ...</div>
+                </div>
+
+                <!-- ======================== FILTER CARD ======================== -->
+                <section class="card-modern p-3 mb-3 no-print hidden" id="filterCard">
+                    <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-2">
+                        <div class="fw-bold text-dark d-flex align-items-center gap-2">
+                            <i class="bi bi-funnel-fill text-primary"></i>
+                            <span>ตัวกรองข้อมูลและการตั้งค่าการคำนวณ</span>
+                        </div>
+                        <div class="d-flex align-items-center gap-2 flex-wrap">
+                            <span class="badge badge-soft-blue px-2 py-1" id="activeCountBadge">แสดง 0 รายการ</span>
+                            <button type="button" class="btn btn-outline-secondary btn-sm" onclick="resetFilters()">
+                                <i class="bi bi-x-circle me-1"></i>ล้างตัวกรอง
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="row g-2">
+                        <div class="col-12 col-md-4 col-xl-3">
+                            <label class="form-label" for="fltSession">รอบการสอบ</label>
+                            <select id="fltSession" class="form-select form-select-sm"></select>
+                        </div>
+
+                        <div class="col-6 col-md-4 col-xl-2">
+                            <label class="form-label" for="fltGrade">ระดับชั้น</label>
+                            <select id="fltGrade" class="form-select form-select-sm">
+                                <option value="ALL">ทุกระดับชั้น</option>
+                            </select>
+                        </div>
+
+                        <div class="col-6 col-md-4 col-xl-2">
+                            <label class="form-label" for="fltRoom">ห้องเรียน</label>
+                            <select id="fltRoom" class="form-select form-select-sm">
+                                <option value="ALL">ทุกห้องเรียน</option>
+                            </select>
+                        </div>
+
+                        <div class="col-6 col-md-4 col-xl-2">
+                            <label class="form-label" for="fltStatus">สถานะการส่ง</label>
+                            <select id="fltStatus" class="form-select form-select-sm">
+                                <option value="SUBMITTED_ONLY">เฉพาะที่ส่งแล้ว (แนะนำ)</option>
+                                <option value="NORMAL">ส่งปกติ</option>
+                                <option value="AUTO_SUBMIT">ส่งอัตโนมัติ / ครบกำหนด</option>
+                                <option value="VIOLATION">มีประวัติสลับแท็บ / แจ้งเตือน</option>
+                                <option value="ALL">รวมทุกสถานะ</option>
+                            </select>
+                        </div>
+
+                        <div class="col-6 col-md-4 col-xl-3">
+                            <label class="form-label" for="fltSearch">ค้นหารหัสนักเรียน / ชื่อ-สกุล</label>
+                            <input type="text" id="fltSearch" class="form-control form-control-sm"
+                                placeholder="พิมพ์ชื่อ หรือรหัส...">
+                        </div>
+
+                        <div class="col-6 col-md-3 col-xl-2">
+                            <label class="form-label" for="fltDateFrom">ตั้งแต่วันที่</label>
+                            <input type="date" id="fltDateFrom" class="form-control form-control-sm">
+                        </div>
+
+                        <div class="col-6 col-md-3 col-xl-2">
+                            <label class="form-label" for="fltDateTo">ถึงวันที่</label>
+                            <input type="date" id="fltDateTo" class="form-control form-control-sm">
+                        </div>
+
+                        <div class="col-6 col-md-2 col-xl-2">
+                            <label class="form-label" for="fltUnitMode">หน่วยคะแนน</label>
+                            <select id="fltUnitMode" class="form-select form-select-sm">
+                                <option value="PCT">ร้อยละ (%)</option>
+                                <option value="RAW">คะแนนดิบ (รอบเดียวกัน)</option>
+                            </select>
+                        </div>
+
+                        <div class="col-6 col-md-2 col-xl-2">
+                            <label class="form-label" for="fltPassPct">เกณฑ์สอบผ่าน (%)</label>
+                            <input type="number" id="fltPassPct" class="form-control form-control-sm" value="50" min="1"
+                                max="100" step="1">
+                        </div>
+
+                        <div class="col-6 col-md-2 col-xl-2">
+                            <label class="form-label" for="fltBinSize">ความกว้างชั้น (Histogram)</label>
+                            <select id="fltBinSize" class="form-select form-select-sm">
+                                <option value="AUTO">อัตโนมัติ (Sturges)</option>
+                                <option value="5">5 คะแนน/%</option>
+                                <option value="10" selected>10 คะแนน/%</option>
+                                <option value="20">20 คะแนน/%</option>
+                            </select>
+                        </div>
+
+                        <div class="col-6 col-md-2 col-xl-2">
+                            <label class="form-label" for="fltSdType">ประเภท SD</label>
+                            <select id="fltSdType" class="form-select form-select-sm">
+                                <option value="SAMPLE" selected>ตัวอย่าง (s, n-1)</option>
+                                <option value="POP">ประชากร (σ, N)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div id="mixedRawWarning" class="small text-amber mt-2 hidden" style="color:#B45309;">
+                        <i class="bi bi-exclamation-triangle-fill me-1"></i>
+                        ข้อมูลที่กรองมีหลายคะแนนเต็มไม่เท่ากัน แนะนำให้เลือกหน่วยเป็น <strong>ร้อยละ (%)</strong>
+                        เพื่อเปรียบเทียบทางสถิติได้อย่างถูกต้อง
+                    </div>
+                </section>
+
+                <!-- Empty State -->
+                <section id="emptyStateCard" class="card-modern p-5 text-center hidden mb-3">
+                    <i class="bi bi-inbox fs-1 text-muted d-block mb-2"></i>
+                    <h6 class="fw-bold mb-1">ไม่พบข้อมูลผลการสอบที่ตรงกับตัวกรอง</h6>
+                    <div class="text-muted small mb-3">ลองเปลี่ยนรอบการสอบ ห้องเรียน หรือล้างตัวกรองเพื่อดูข้อมูลทั้งหมด
+                    </div>
+                    <button type="button" class="btn btn-outline-primary btn-sm no-print" onclick="resetFilters()">
+                        ล้างตัวกรองทั้งหมด
+                    </button>
+                </section>
+
+                <!-- ======================== DASHBOARD BODY ======================== -->
+                <div id="dashboardBody" class="hidden">
+
+                    <!-- SECTION 1: KPI & DESCRIPTIVE STATS -->
+                    <section id="sec-overview" class="report-section mb-4">
+                        <div class="row g-3 mb-3">
+                            <div class="col-6 col-lg-3">
+                                <div class="kpi-card">
+                                    <div class="kpi-icon" style="background:#EFF6FF;color:#2563EB;"><i
+                                            class="bi bi-people-fill"></i></div>
+                                    <div>
+                                        <div class="kpi-label">จำนวนผู้เข้าสอบ (N)</div>
+                                        <div class="kpi-value" id="kpiN">0</div>
+                                        <div class="kpi-sub" id="kpiCoverageSub">-</div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="col-6 col-lg-3">
+                                <div class="kpi-card">
+                                    <div class="kpi-icon" style="background:#F0FDFA;color:#0D9488;"><i
+                                            class="bi bi-bullseye"></i></div>
+                                    <div>
+                                        <div class="kpi-label">ค่าเฉลี่ย (Mean, x̄)</div>
+                                        <div class="kpi-value" id="kpiMean">-</div>
+                                        <div class="kpi-sub" id="kpiMeanSub">-</div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="col-6 col-lg-3">
+                                <div class="kpi-card">
+                                    <div class="kpi-icon" style="background:#FFFBEB;color:#D97706;"><i
+                                            class="bi bi-distribute-horizontal"></i></div>
+                                    <div>
+                                        <div class="kpi-label">ส่วนเบี่ยงเบนมาตรฐาน (SD)</div>
+                                        <div class="kpi-value" id="kpiSD">-</div>
+                                        <div class="kpi-sub" id="kpiSDSub">-</div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="col-6 col-lg-3">
+                                <div class="kpi-card">
+                                    <div class="kpi-icon" style="background:#ECFDF5;color:#059669;"><i
+                                            class="bi bi-check-circle-fill"></i></div>
+                                    <div>
+                                        <div class="kpi-label">อัตราการสอบผ่าน</div>
+                                        <div class="kpi-value" id="kpiPassRate">-</div>
+                                        <div class="kpi-sub" id="kpiPassSub">-</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Secondary Descriptive Stat Grid -->
+                        <div class="card-modern">
+                            <div class="card-modern-header">
+                                <span><i class="bi bi-calculator me-2 text-primary"></i>สรุปค่าทางสถิติเชิงพรรณนา
+                                    (Descriptive Statistics)</span>
+                                <span class="badge badge-soft-slate" id="unitBadgeLabel">หน่วย: ร้อยละ (%)</span>
+                            </div>
+                            <div class="p-3">
+                                <div class="row g-2 mb-3">
+                                    <div class="col-6 col-md-4 col-xl-2">
+                                        <div class="stat-mini-box">
+                                            <div class="stat-mini-label">มัธยฐาน (Median, Q₂)</div>
+                                            <div class="stat-mini-val" id="statMedian">-</div>
+                                            <div class="stat-mini-note">ค่ากึ่งกลางข้อมูล</div>
+                                        </div>
+                                    </div>
+                                    <div class="col-6 col-md-4 col-xl-2">
+                                        <div class="stat-mini-box">
+                                            <div class="stat-mini-label">ฐานนิยม (Mode)</div>
+                                            <div class="stat-mini-val" id="statMode" style="font-size:15.5px;">-</div>
+                                            <div class="stat-mini-note" id="statModeNote">ความถี่สูงสุด</div>
+                                        </div>
+                                    </div>
+                                    <div class="col-6 col-md-4 col-xl-2">
+                                        <div class="stat-mini-box">
+                                            <div class="stat-mini-label">ต่ำสุด / สูงสุด (Min–Max)</div>
+                                            <div class="stat-mini-val" id="statMinMax" style="font-size:16px;">-</div>
+                                            <div class="stat-mini-note" id="statRangeNote">พิสัย (Range): -</div>
+                                        </div>
+                                    </div>
+                                    <div class="col-6 col-md-4 col-xl-2">
+                                        <div class="stat-mini-box">
+                                            <div class="stat-mini-label">ความแปรปรวน (Variance)</div>
+                                            <div class="stat-mini-val" id="statVar">-</div>
+                                            <div class="stat-mini-note" id="statCVNote">CV: -</div>
+                                        </div>
+                                    </div>
+                                    <div class="col-6 col-md-4 col-xl-2">
+                                        <div class="stat-mini-box">
+                                            <div class="stat-mini-label">Q₁ / Q₃ (IQR)</div>
+                                            <div class="stat-mini-val" id="statIQR" style="font-size:15.5px;">-</div>
+                                            <div class="stat-mini-note" id="statOutlierNote">Outliers: 0 คน</div>
+                                        </div>
+                                    </div>
+                                    <div class="col-6 col-md-4 col-xl-2">
+                                        <div class="stat-mini-box">
+                                            <div class="stat-mini-label">เกรดเฉลี่ยกลุ่ม (GPA)</div>
+                                            <div class="stat-mini-val" id="statGPA">-</div>
+                                            <div class="stat-mini-note">อิงเกณฑ์ 0–4 (ร้อยละ)</div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Distribution Shape & Percentiles & Proctoring Row -->
+                                <div class="row g-2">
+                                    <div class="col-12 col-md-4">
+                                        <div class="stat-mini-box">
+                                            <div class="stat-mini-label">ความเบ้ (Skewness)</div>
+                                            <div class="d-flex align-items-baseline justify-content-between gap-2">
+                                                <span class="stat-mini-val" id="statSkew">-</span>
+                                                <span class="badge badge-soft-slate" id="statSkewBadge">-</span>
+                                            </div>
+                                            <div class="stat-mini-note" id="statSkewNote">-</div>
+                                        </div>
+                                    </div>
+                                    <div class="col-12 col-md-4">
+                                        <div class="stat-mini-box">
+                                            <div class="stat-mini-label">ความโด่งส่วนเกิน (Excess Kurtosis)</div>
+                                            <div class="d-flex align-items-baseline justify-content-between gap-2">
+                                                <span class="stat-mini-val" id="statKurt">-</span>
+                                                <span class="badge badge-soft-slate" id="statKurtBadge">-</span>
+                                            </div>
+                                            <div class="stat-mini-note" id="statKurtNote">-</div>
+                                        </div>
+                                    </div>
+                                    <div class="col-12 col-md-4">
+                                        <div class="stat-mini-box">
+                                            <div class="stat-mini-label">ความเชื่อมั่น / พฤติกรรมการสอบ</div>
+                                            <div class="d-flex align-items-baseline justify-content-between gap-2">
+                                                <span class="stat-mini-val" id="statKR20" style="font-size:16px;">KR-20:
+                                                    -</span>
+                                                <span class="badge badge-soft-amber" id="statViolBadge">สลับแท็บ: 0
+                                                    คน</span>
+                                            </div>
+                                            <div class="stat-mini-note" id="statTimeNote">เวลาสอบเฉลี่ย: -</div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Percentiles Strip -->
+                                <div class="mt-3 pt-3 border-top">
+                                    <div class="small fw-semibold text-muted mb-2">
+                                        <i class="bi bi-sliders me-1"></i>ตำแหน่งเปอร์เซ็นไทล์สำคัญ (Percentiles)
+                                    </div>
+                                    <div class="d-flex flex-wrap gap-2" id="percentileStrip"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- SECTION 2: CHARTS -->
+                    <section id="sec-charts" class="report-section mb-4">
+                        <div class="row g-3 mb-3">
+                            <!-- Histogram + Normal Curve -->
+                            <div class="col-12 col-xl-8">
+                                <div class="card-modern h-100">
+                                    <div class="card-modern-header">
+                                        <span><i class="bi bi-bar-chart-steps me-2 text-primary"></i>การกระจายของคะแนน
+                                            (Histogram + เส้นโค้งแจกแจงปกติ)</span>
+                                        <span class="small text-muted fw-normal">เส้นประน้ำเงิน = Mean | เส้นประเขียว =
+                                            Median</span>
+                                    </div>
+                                    <div class="p-3">
+                                        <div class="chart-wrap-tall">
+                                            <canvas id="chartHistogram" class="chart-canvas"></canvas>
+                                            <img id="imgHistogram" class="print-chart-img" alt="Histogram Chart">
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Grade Distribution Donut -->
+                            <div class="col-12 col-xl-4">
+                                <div class="card-modern h-100">
+                                    <div class="card-modern-header">
+                                        <span><i class="bi bi-pie-chart-fill me-2 text-teal"
+                                                style="color:var(--brand-teal);"></i>สัดส่วนระดับผลการเรียน (เกรด
+                                            0–4)</span>
+                                    </div>
+                                    <div class="p-3">
+                                        <div class="chart-wrap-tall">
+                                            <canvas id="chartGradeDonut" class="chart-canvas"></canvas>
+                                            <img id="imgGradeDonut" class="print-chart-img"
+                                                alt="Grade Distribution Chart">
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="row g-3 mb-3">
+                            <!-- Room Comparison Bar Chart -->
+                            <div class="col-12 col-lg-7">
+                                <div class="card-modern h-100">
+                                    <div class="card-modern-header">
+                                        <span><i
+                                                class="bi bi-building-check me-2 text-primary"></i>เปรียบเทียบค่าเฉลี่ยและอัตราสอบผ่านรายห้อง</span>
+                                    </div>
+                                    <div class="p-3">
+                                        <div class="chart-wrap">
+                                            <canvas id="chartRoomCompare" class="chart-canvas"></canvas>
+                                            <img id="imgRoomCompare" class="print-chart-img"
+                                                alt="Room Comparison Chart">
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Cumulative Ogive Curve -->
+                            <div class="col-12 col-lg-5">
+                                <div class="card-modern h-100">
+                                    <div class="card-modern-header">
+                                        <span><i class="bi bi-graph-up me-2"
+                                                style="color:var(--brand-teal);"></i>เส้นโค้งความถี่สะสม (Ogive
+                                            %)</span>
+                                    </div>
+                                    <div class="p-3">
+                                        <div class="chart-wrap">
+                                            <canvas id="chartOgive" class="chart-canvas"></canvas>
+                                            <img id="imgOgive" class="print-chart-img" alt="Ogive Chart">
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- SVG Box Plot -->
+                        <div class="card-modern">
+                            <div class="card-modern-header">
+                                <span><i class="bi bi-box2 me-2 text-primary"></i>แผนภาพกล่อง (Box-and-Whisker Plot)
+                                    เปรียบเทียบภาพรวมและรายห้อง</span>
+                                <span class="small text-muted fw-normal">กล่อง: Q₁–Q₃ | เส้นกลาง: Median | ◆ ค่าเฉลี่ย |
+                                    ● Outlier</span>
+                            </div>
+                            <div class="p-3" id="boxPlotContainer" style="overflow-x:auto;"></div>
+                        </div>
+                    </section>
+
+                    <!-- SECTION 3: ROOM BREAKDOWN TABLE -->
+                    <section id="sec-rooms" class="report-section mb-4 page-break-before">
+                        <div class="card-modern">
+                            <div class="card-modern-header">
+                                <span><i
+                                        class="bi bi-table me-2 text-primary"></i>ตารางเปรียบเทียบค่าสถิติรายห้องเรียน</span>
+                                <span class="small text-muted fw-normal no-print">คลิกหัวตารางเพื่อเรียงลำดับ</span>
+                            </div>
+                            <div class="table-responsive">
+                                <table class="table table-hover table-modern mb-0" id="roomTable">
+                                    <thead>
+                                        <tr>
+                                            <th class="sortable" data-sort="room">ห้องเรียน</th>
+                                            <th class="text-end sortable" data-sort="n">N</th>
+                                            <th class="text-end sortable" data-sort="mean">Mean</th>
+                                            <th class="text-end sortable" data-sort="median">Median</th>
+                                            <th class="text-end sortable" data-sort="sd">SD</th>
+                                            <th class="text-end sortable" data-sort="min">Min</th>
+                                            <th class="text-end sortable" data-sort="max">Max</th>
+                                            <th class="text-end sortable" data-sort="range">Range</th>
+                                            <th class="text-end sortable" data-sort="q1">Q₁</th>
+                                            <th class="text-end sortable" data-sort="q3">Q₃</th>
+                                            <th class="text-end sortable" data-sort="iqr">IQR</th>
+                                            <th class="text-end sortable" data-sort="passRate">ผ่าน (%)</th>
+                                            <th class="text-end sortable" data-sort="gpa">GPA</th>
+                                            <th class="text-end sortable" data-sort="outliers">Outliers</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="roomTableBody"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- SECTION 4: FREQUENCY & GRADE TABLES -->
+                    <section id="sec-frequency" class="report-section mb-4">
+                        <div class="row g-3">
+                            <div class="col-12 col-lg-7">
+                                <div class="card-modern h-100">
+                                    <div class="card-modern-header">
+                                        <span><i
+                                                class="bi bi-list-columns-reverse me-2 text-primary"></i>ตารางแจกแจงความถี่
+                                            (Frequency Distribution)</span>
+                                    </div>
+                                    <div class="table-responsive">
+                                        <table class="table table-sm table-hover table-modern mb-0">
+                                            <thead>
+                                                <tr>
+                                                    <th>ช่วงคะแนน</th>
+                                                    <th class="text-end">จุดกึ่งกลาง</th>
+                                                    <th class="text-end">ความถี่ (f)</th>
+                                                    <th class="text-end">ร้อยละ (%)</th>
+                                                    <th class="text-end">ความถี่สะสม (F)</th>
+                                                    <th class="text-end">สะสม (%)</th>
+                                                    <th style="width:120px;">กราฟแท่ง</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody id="freqTableBody"></tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="col-12 col-lg-5">
+                                <div class="card-modern h-100">
+                                    <div class="card-modern-header">
+                                        <span><i class="bi bi-award me-2"
+                                                style="color:var(--brand-amber);"></i>ตารางสรุประดับผลการเรียน (เกณฑ์ 8
+                                            ระดับ)</span>
+                                    </div>
+                                    <div class="table-responsive">
+                                        <table class="table table-sm table-hover table-modern mb-0">
+                                            <thead>
+                                                <tr>
+                                                    <th>เกรด</th>
+                                                    <th>ช่วงร้อยละ (%)</th>
+                                                    <th class="text-end">จำนวน (คน)</th>
+                                                    <th class="text-end">ร้อยละ (%)</th>
+                                                    <th class="text-end">สะสม (%)</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody id="gradeTableBody"></tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- SECTION 5: STUDENT SCORES TABLE -->
+                    <section id="sec-students" class="report-section mb-4 page-break-before">
+                        <div class="card-modern">
+                            <div class="card-modern-header">
+                                <span><i class="bi bi-person-lines-fill me-2 text-primary"></i>ผลการสอบรายบุคคล
+                                    พร้อมค่ามาตรฐาน (Z-score, T-score, Percentile Rank)</span>
+                                <div class="d-flex align-items-center gap-2 no-print">
+                                    <select id="studentPageSize" class="form-select form-select-sm" style="width:auto;">
+                                        <option value="25">25 แถว/หน้า</option>
+                                        <option value="50" selected>50 แถว/หน้า</option>
+                                        <option value="100">100 แถว/หน้า</option>
+                                        <option value="99999">แสดงทั้งหมด</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="table-responsive">
+                                <table class="table table-hover table-modern mb-0" id="studentTable">
+                                    <thead>
+                                        <tr>
+                                            <th class="text-center">#</th>
+                                            <th class="sortable" data-sort="studentCode">รหัสนักเรียน</th>
+                                            <th class="sortable" data-sort="fullName">ชื่อ-สกุล</th>
+                                            <th class="sortable" data-sort="roomLabel">ห้อง</th>
+                                            <th class="text-end sortable" data-sort="rawScore">คะแนนดิบ</th>
+                                            <th class="text-end sortable" data-sort="pct">ร้อยละ (%)</th>
+                                            <th class="text-end sortable" data-sort="zScore">Z-score</th>
+                                            <th class="text-end sortable" data-sort="tScore">T-score</th>
+                                            <th class="text-end sortable" data-sort="pr">PR</th>
+                                            <th class="text-center sortable" data-sort="gradePoint">เกรด</th>
+                                            <th class="text-center sortable" data-sort="passed">ผล</th>
+                                            <th class="text-end sortable" data-sort="violations">สลับแท็บ</th>
+                                            <th class="text-end sortable" data-sort="durationSec">เวลาใช้สอบ</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="studentTableBody"></tbody>
+                                </table>
+                            </div>
+                            <div
+                                class="p-2 px-3 border-top d-flex align-items-center justify-content-between flex-wrap gap-2 no-print">
+                                <div class="small text-muted" id="studentPageInfo">-</div>
+                                <div class="btn-group btn-group-sm" id="studentPagination"></div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- SECTION 6: ITEM ANALYSIS (RPC compute_item_analysis) -->
+                    <section id="sec-items" class="report-section mb-4">
+                        <div class="card-modern">
+                            <div class="card-modern-header">
+                                <span><i
+                                        class="bi bi-clipboard2-pulse me-2 text-primary"></i>วิเคราะห์คุณภาพข้อสอบรายข้อ
+                                    (Item Analysis: ค่าความยาก p และอำนาจจำแนก r)</span>
+                                <span class="badge badge-soft-teal" id="itemAnalysisBadge">เลือกรอบสอบ 1
+                                    รอบเพื่อโหลดข้อมูล</span>
+                            </div>
+                            <div class="p-3" id="itemAnalysisContent">
+                                <div class="text-muted small">
+                                    กรุณาเลือก <strong>รอบการสอบเฉพาะ 1 รอบ</strong> จากตัวกรองด้านบน
+                                    เพื่อให้ระบบเรียกฟังก์ชัน <code>compute_item_analysis</code> ใน Supabase
+                                    และคำนวณค่าความเชื่อมั่น KR-20
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- SECTION 7: GUIDE -->
+                    <section id="sec-guide" class="report-section mb-3">
+                        <div class="card-modern p-3">
+                            <div class="fw-bold mb-2"><i
+                                    class="bi bi-journal-text me-2 text-primary"></i>เกณฑ์อ้างอิงการแปลผลทางสถิติและการวัดผล
+                            </div>
+                            <div class="row g-3 small text-muted">
+                                <div class="col-12 col-md-4">
+                                    <div class="fw-semibold text-dark mb-1">ความเบ้ (Skewness)</div>
+                                    <ul class="mb-0 ps-3">
+                                        <li>&lt; -0.50: <strong>เบ้ซ้าย</strong> (นักเรียนส่วนใหญ่ทำคะแนนได้ดี /
+                                            ข้อสอบค่อนข้างง่าย)</li>
+                                        <li>-0.50 ถึง +0.50: <strong>ใกล้เคียงสมมาตร</strong> (การกระจายปกติ)</li>
+                                        <li>&gt; +0.50: <strong>เบ้ขวา</strong> (คะแนนกระจุกตัวต่ำ / ข้อสอบค่อนข้างยาก)
+                                        </li>
+                                    </ul>
+                                </div>
+                                <div class="col-12 col-md-4">
+                                    <div class="fw-semibold text-dark mb-1">ความยาก (p) และอำนาจจำแนก (r)</div>
+                                    <ul class="mb-0 ps-3">
+                                        <li>p &gt; 0.80 ง่ายเกินไป | 0.20–0.80 เหมาะสม | &lt; 0.20 ยากเกินไป</li>
+                                        <li>r ≥ 0.40 จำแนกดีมาก | 0.20–0.39 ใช้ได้ | &lt; 0.20 ควรปรับปรุง/ตัดทิ้ง</li>
+                                    </ul>
+                                </div>
+                                <div class="col-12 col-md-4">
+                                    <div class="fw-semibold text-dark mb-1">ค่ามาตรฐานและการส่งเกรด</div>
+                                    <ul class="mb-0 ps-3">
+                                        <li><strong>Z-score</strong> = (x − x̄) / SD | <strong>T-score</strong> = 50 +
+                                            10Z</li>
+                                        <li><strong>KR-20</strong> ≥ 0.80 ดีมาก | 0.70–0.79 ยอมรับได้สำหรับแบบทดสอบวัดผล
+                                        </li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                </div><!-- /dashboardBody -->
+            </main>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toastContainer" class="toast-container position-fixed bottom-0 end-0 p-3" style="z-index:2000;"></div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        'use strict';
+
+        /* =========================================================================
+         * 1) SCHEMA_CONFIG — ปรับชื่อตาราง/คอลัมน์ได้ตรงจุดนี้ หากโครงสร้างต่างไป
+         *    ระบบมี auto-detect fallback รองรับชื่อคอลัมน์ยอดนิยมให้อยู่แล้ว
+         * ========================================================================= */
+        const SCHEMA_CONFIG = {
+            tables: {
+                settings: 'app_settings',
+                sessions: 'exam_sessions',
+                students: 'students',
+                submissions: 'submissions',
+                securityEvents: 'exam_security_events'
+            },
+            rpcs: {
+                itemAnalysis: 'compute_item_analysis'
+            },
+            // เกณฑ์ตัดเกรด 8 ระดับ (ร้อยละ)
+            gradeScale: [
+                { min: 80, grade: 4, label: '4 (ดีเยี่ยม)', rangeText: '80 – 100', color: '#059669' },
+                { min: 75, grade: 3.5, label: '3.5 (ดีมาก)', rangeText: '75 – 79.99', color: '#0D9488' },
+                { min: 70, grade: 3, label: '3 (ดี)', rangeText: '70 – 74.99', color: '#2563EB' },
+                { min: 65, grade: 2.5, label: '2.5 (ค่อนข้างดี)', rangeText: '65 – 69.99', color: '#3B82F6' },
+                { min: 60, grade: 2, label: '2 (ปานกลาง)', rangeText: '60 – 64.99', color: '#6366F1' },
+                { min: 55, grade: 1.5, label: '1.5 (พอใช้)', rangeText: '55 – 59.99', color: '#D97706' },
+                { min: 50, grade: 1, label: '1 (ผ่านเกณฑ์)', rangeText: '50 – 54.99', color: '#F59E0B' },
+                { min: -Infinity, grade: 0, label: '0 (ไม่ผ่าน)', rangeText: '0 – 49.99', color: '#DC2626' }
+            ]
+        };
+
+        /* =========================================================================
+         * 2) GLOBAL STATE
+         * ========================================================================= */
+        let SB = null;
+        let RAW_SESSIONS = [];
+        let RAW_STUDENTS = [];
+        let RAW_SUBMISSIONS = [];
+        let SEC_EVENT_COUNTS = new Map(); // submission_id or session|student -> count
+        let NORMALIZED_ROWS = [];
+        let FILTERED_ROWS = [];
+        let SCORED_ROWS = []; // แนบ Z-score, T-score, PR, เกรด ล่าสุด
+        let CURRENT_STATS = null;
+        let CURRENT_ROOMS = [];
+        let CURRENT_FREQ = [];
+        let CURRENT_GRADES = [];
+        let ITEM_ANALYSIS_DATA = [];
+        let CURRENT_KR20 = null;
+        let APP_META = { schoolName: 'คลังข้อสอบออนไลน์', logoUrl: '' };
+
+        const CHARTS = {
+            histogram: null,
+            gradeDonut: null,
+            roomCompare: null,
+            ogive: null
+        };
+
+        let ROOM_SORT = { key: 'room', dir: 'asc' };
+        let STUDENT_SORT = { key: 'pct', dir: 'desc' };
+        let STUDENT_PAGE = 1;
+        let ITEM_REQ_TOKEN = 0;
+
+        /* =========================================================================
+         * 3) UTILITIES
+         * ========================================================================= */
+        function esc(v) {
+            return String(v ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function pick(obj, keys, fallback = null) {
+            if (!obj) return fallback;
+            for (const k of keys) {
+                if (Object.prototype.hasOwnProperty.call(obj, k) && obj[k] !== null && obj[k] !== undefined && obj[k] !== '') {
+                    return obj[k];
+                }
+            }
+            return fallback;
+        }
+
+        function toNum(v, fallback = null) {
+            if (v === null || v === undefined || v === '') return fallback;
+            const n = Number(v);
+            return Number.isFinite(n) ? n : fallback;
+        }
+
+        function fmt(n, digits = 2) {
+            if (n === null || n === undefined || !Number.isFinite(n)) return '-';
+            return n.toLocaleString('th-TH', {
+                minimumFractionDigits: digits,
+                maximumFractionDigits: digits
+            });
+        }
+
+        function fmtInt(n) {
+            if (n === null || n === undefined || !Number.isFinite(n)) return '-';
+            return Math.round(n).toLocaleString('th-TH');
+        }
+
+        function fmtDuration(sec) {
+            if (sec === null || sec === undefined || !Number.isFinite(sec) || sec < 0) return '-';
+            const s = Math.round(sec);
+            const h = Math.floor(s / 3600);
+            const m = Math.floor((s % 3600) / 60);
+            const r = s % 60;
+            if (h > 0) return `${h}:${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+            return `${m}:${String(r).padStart(2, '0')} นาที`;
+        }
+
+        function showToast(msg, type = 'primary') {
+            const container = document.getElementById('toastContainer');
+            const el = document.createElement('div');
+            el.className = `toast align-items-center text-bg-${type} border-0`;
+            el.setAttribute('role', 'alert');
+            el.innerHTML = `
+        <div class="d-flex">
+          <div class="toast-body">${esc(msg)}</div>
+          <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+        </div>`;
+            container.appendChild(el);
+            const t = new bootstrap.Toast(el, { delay: 3200 });
+            t.show();
+            el.addEventListener('hidden.bs.toast', () => el.remove());
+        }
+
+        function toggleSidebar(open) {
+            const sbEl = document.getElementById('appSidebar');
+            const bd = document.getElementById('sidebarBackdrop');
+            if (open) {
+                sbEl.classList.add('open');
+                bd.classList.add('show');
+            } else {
+                sbEl.classList.remove('open');
+                bd.classList.remove('show');
+            }
+        }
+
+        /* =========================================================================
+         * 4) SUPABASE AUTO-INIT (รองรับหลายรูปแบบของ config.js)
+         * ========================================================================= */
+        function initSupabaseClient() {
+            const isClient = obj => obj && typeof obj.from === 'function' && obj.auth && typeof obj.auth.getSession === 'function';
+
+            // 1) ลองหา client ที่สร้างไว้แล้วจาก config.js
+            const candidateClients = [
+                typeof sb !== 'undefined' ? sb : null,
+                typeof supabaseClient !== 'undefined' ? supabaseClient : null,
+                typeof supabase_client !== 'undefined' ? supabase_client : null,
+                typeof db !== 'undefined' ? db : null,
+                window.sb,
+                window.supabaseClient,
+                window._supabase
+            ];
+            for (const c of candidateClients) {
+                if (isClient(c)) return c;
+            }
+
+            // 2) สร้างจาก URL + Anon Key ที่ประกาศใน config.js
+            const url =
+                (typeof SUPABASE_URL !== 'undefined' ? SUPABASE_URL : null) ||
+                (typeof APP_CONFIG !== 'undefined' ? (APP_CONFIG.supabaseUrl || APP_CONFIG.SUPABASE_URL) : null) ||
+                (typeof CONFIG !== 'undefined' ? (CONFIG.supabaseUrl || CONFIG.SUPABASE_URL) : null) ||
+                window.SUPABASE_URL ||
+                (window.APP_CONFIG && (window.APP_CONFIG.supabaseUrl || window.APP_CONFIG.SUPABASE_URL)) ||
+                null;
+
+            const key =
+                (typeof SUPABASE_ANON_KEY !== 'undefined' ? SUPABASE_ANON_KEY : null) ||
+                (typeof SUPABASE_KEY !== 'undefined' ? SUPABASE_KEY : null) ||
+                (typeof APP_CONFIG !== 'undefined' ? (APP_CONFIG.supabaseAnonKey || APP_CONFIG.SUPABASE_ANON_KEY || APP_CONFIG.supabaseKey) : null) ||
+                (typeof CONFIG !== 'undefined' ? (CONFIG.supabaseAnonKey || CONFIG.SUPABASE_ANON_KEY || CONFIG.supabaseKey) : null) ||
+                window.SUPABASE_ANON_KEY ||
+                window.SUPABASE_KEY ||
+                (window.APP_CONFIG && (window.APP_CONFIG.supabaseAnonKey || window.APP_CONFIG.SUPABASE_ANON_KEY)) ||
+                null;
+
+            if (url && key && window.supabase && typeof window.supabase.createClient === 'function') {
+                return window.supabase.createClient(url, key);
+            }
+
+            return null;
+        }
+
+        async function fetchAllRows(tableName, selectClause = '*', orderCol = null) {
+            const pageSize = 1000;
+            let all = [];
+            for (let page = 0; page < 50; page++) {
+                const from = page * pageSize;
+                const to = from + pageSize - 1;
+                let q = SB.from(tableName).select(selectClause).range(from, to);
+                if (orderCol) q = q.order(orderCol, { ascending: false });
+                const { data, error } = await q;
+                if (error) throw error;
+                if (!data || data.length === 0) break;
+                all = all.concat(data);
+                if (data.length < pageSize) break;
+            }
+            return all;
+        }
+
+        /* =========================================================================
+         * 5) AUTHENTICATION
+         * ========================================================================= */
+        function showLoginScreen(errMsg = '') {
+            document.getElementById('appShell').classList.add('hidden');
+            document.getElementById('loginScreen').classList.remove('hidden');
+            const cfgErr = document.getElementById('loginConfigError');
+            if (errMsg) {
+                cfgErr.textContent = errMsg;
+                cfgErr.classList.remove('hidden');
+            } else {
+                cfgErr.classList.add('hidden');
+            }
+        }
+
+        async function enterApp(session) {
+            document.getElementById('loginScreen').classList.add('hidden');
+            document.getElementById('appShell').classList.remove('hidden');
+            document.getElementById('currentUserEmail').textContent = session?.user?.email || 'ผู้ดูแลระบบ';
+            await reloadAllData();
+        }
+
+        async function logoutUser() {
+            if (!SB) return;
+            await SB.auth.signOut();
+            showLoginScreen();
+        }
+
+        document.getElementById('loginForm').addEventListener('submit', async e => {
+            e.preventDefault();
+            if (!SB) return;
+            const btn = document.getElementById('btnLoginSubmit');
+            const errBox = document.getElementById('loginErrorMsg');
+            errBox.classList.add('hidden');
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>กำลังตรวจสอบ...';
+
+            try {
+                const email = document.getElementById('loginEmail').value.trim();
+                const password = document.getElementById('loginPassword').value;
+                const { data, error } = await SB.auth.signInWithPassword({ email, password });
+                if (error) throw error;
+                await enterApp(data.session);
+            } catch (err) {
+                errBox.textContent = err?.message || 'เข้าสู่ระบบไม่สำเร็จ กรุณาตรวจสอบอีเมลและรหัสผ่าน';
+                errBox.classList.remove('hidden');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="bi bi-box-arrow-in-right me-1"></i>เข้าสู่ระบบดูสถิติ';
+            }
+        });
+
+        /* =========================================================================
+         * 6) LOAD & NORMALIZE DATA FROM SUPABASE
+         * ========================================================================= */
+        function applyLogos() {
+            const name = APP_META.schoolName || 'คลังข้อสอบออนไลน์';
+            document.getElementById('sidebarSchoolName').textContent = name;
+            document.getElementById('loginSchoolSub').textContent = name;
+            document.getElementById('printSchoolLine').textContent = name;
+
+            if (APP_META.logoUrl) {
+                const imgHtml = `<img src="${esc(APP_META.logoUrl)}" alt="logo">`;
+                document.getElementById('sidebarLogoBox').innerHTML = imgHtml;
+                document.getElementById('loginLogoBox').innerHTML = imgHtml;
+                document.getElementById('printLogoBox').innerHTML = imgHtml;
+            }
+        }
+
+        async function loadAppSettings() {
+            try {
+                const { data } = await SB.from(SCHEMA_CONFIG.tables.settings).select('*').limit(50);
+                if (!data || !data.length) return;
+                // รองรับทั้งแบบ row เดียว และแบบ key-value
+                for (const row of data) {
+                    if (row.key && row.value !== undefined) {
+                        const k = String(row.key).toLowerCase();
+                        if (k.includes('school')) APP_META.schoolName = String(row.value || APP_META.schoolName);
+                        if (k.includes('logo')) APP_META.logoUrl = String(row.value || APP_META.logoUrl);
+                    } else {
+                        const sn = pick(row, ['school_name', 'schoolName', 'org_name', 'title']);
+                        const lg = pick(row, ['logo_url', 'logoUrl', 'logo']);
+                        if (sn) APP_META.schoolName = sn;
+                        if (lg) APP_META.logoUrl = lg;
+                    }
+                }
+                applyLogos();
+            } catch (err) {
+                console.warn('Skip app_settings:', err?.message);
+            }
+        }
+
+        function normalizeRoomAndGrade(rawGrade, rawRoom) {
+            let g = String(rawGrade || '').trim();
+            let r = String(rawRoom || '').trim();
+
+            if (!g && r) {
+                const m = r.match(/(ม\.\s*\d+)\s*[\/\-]/);
+                if (m) g = m[1].replace(/\s+/g, '');
+            }
+            if (g) g = g.replace(/\s+/g, '');
+
+            let roomLabel = r || g || 'ไม่ระบุห้อง';
+            if (g && r && !r.includes(g) && /^\d+$/.test(r)) {
+                roomLabel = `${g}/${r}`;
+            }
+            return { grade: g || 'ไม่ระบุชั้น', roomLabel };
+        }
+
+        function buildNormalizedRows() {
+            // สร้าง index สำหรับ sessions และ students
+            const sessionMap = new Map();
+            for (const s of RAW_SESSIONS) {
+                const id = String(pick(s, ['id', 'session_id', 'uuid'], ''));
+                if (id) sessionMap.set(id, s);
+            }
+
+            const studentMap = new Map();
+            for (const st of RAW_STUDENTS) {
+                const keys = [
+                    pick(st, ['id']),
+                    pick(st, ['student_id']),
+                    pick(st, ['student_code']),
+                    pick(st, ['code'])
+                ].filter(Boolean).map(String);
+                for (const k of keys) studentMap.set(k, st);
+            }
+
+            NORMALIZED_ROWS = RAW_SUBMISSIONS.map(sub => {
+                const subId = String(pick(sub, ['id', 'submission_id'], ''));
+                const sessionId = String(pick(sub, ['session_id', 'exam_session_id', 'exam_id'], ''));
+                const sess = sessionMap.get(sessionId) || {};
+
+                const studentRef = String(pick(sub, ['student_id', 'student_code', 'user_id', 'examinee_id'], ''));
+                const stu = studentMap.get(studentRef) || studentMap.get(String(pick(sub, ['student_code'], ''))) || {};
+
+                const sessionTitle = String(
+                    pick(sess, ['title', 'name', 'session_name', 'exam_title', 'code']) ||
+                    pick(sub, ['session_title', 'exam_title', 'session_name']) ||
+                    (sessionId ? `รอบสอบ #${sessionId.slice(0, 8)}` : 'ไม่ระบุรอบสอบ')
+                );
+
+                const fullName = String(
+                    pick(sub, ['student_name', 'full_name', 'name']) ||
+                    pick(stu, ['full_name', 'name']) ||
+                    [pick(stu, ['prefix', 'title'], ''), pick(stu, ['first_name'], ''), pick(stu, ['last_name'], '')]
+                        .filter(Boolean).join(' ').trim() ||
+                    studentRef || 'ไม่ระบุชื่อ'
+                );
+
+                const studentCode = String(
+                    pick(sub, ['student_code']) ||
+                    pick(stu, ['student_code', 'code', 'student_id']) ||
+                    studentRef || '-'
+                );
+
+                const rawGrade = pick(sub, ['grade', 'level', 'grade_level', 'class_level']) ||
+                    pick(stu, ['grade', 'level', 'grade_level', 'class_level']) ||
+                    pick(sess, ['grade', 'level', 'grade_level']);
+                const rawRoom = pick(sub, ['classroom', 'room', 'class_room', 'room_name']) ||
+                    pick(stu, ['classroom', 'room', 'class_room', 'room_name']);
+                const { grade, roomLabel } = normalizeRoomAndGrade(rawGrade, rawRoom);
+
+                const rawScore = toNum(pick(sub, ['score', 'total_score', 'earned_score', 'raw_score', 'points']), null);
+                let maxScore = toNum(pick(sub, ['max_score', 'full_score', 'total_points', 'total_questions', 'question_count']), null);
+                if (!maxScore || maxScore <= 0) {
+                    maxScore = toNum(pick(sess, ['max_score', 'full_score', 'total_score', 'total_points', 'total_questions', 'question_count']), null);
+                }
+                if ((!maxScore || maxScore <= 0) && Array.isArray(sess.question_ids) && sess.question_ids.length > 0) {
+                    maxScore = sess.question_ids.length;
+                }
+                const pctDirect = toNum(pick(sub, ['percentage', 'percent', 'score_pct']), null);
+                let pct = null;
+                if (pctDirect !== null) {
+                    pct = pctDirect;
+                } else if (rawScore !== null && maxScore && maxScore > 0) {
+                    pct = (rawScore / maxScore) * 100;
+                } else if (rawScore !== null) {
+                    pct = rawScore; // fallback กรณีไม่มี maxScore
+                    maxScore = maxScore || 100;
+                }
+
+                // สถานะการส่ง
+                const statusRaw = String(pick(sub, ['status', 'submit_status', 'state'], '')).toUpperCase();
+                const isAuto = Boolean(pick(sub, ['auto_submitted', 'is_auto_submit'], false)) ||
+                    statusRaw.includes('AUTO') || statusRaw.includes('FORCE') || statusRaw.includes('TIMEOUT');
+                const submittedAtStr = pick(sub, ['submitted_at', 'finished_at', 'completed_at', 'created_at']);
+                const startedAtStr = pick(sub, ['started_at', 'begin_at']);
+                const isInProgress = statusRaw.includes('PROGRESS') || statusRaw.includes('DOING') || statusRaw.includes('STARTED') ||
+                    (!pick(sub, ['submitted_at', 'finished_at', 'completed_at']) && statusRaw !== 'SUBMITTED' && rawScore === null);
+
+                let submitCategory = 'NORMAL';
+                if (isInProgress) submitCategory = 'IN_PROGRESS';
+                else if (isAuto) submitCategory = 'AUTO_SUBMIT';
+
+                // เวลาที่ใช้สอบ
+                let durationSec = toNum(pick(sub, ['duration_seconds', 'elapsed_seconds', 'time_spent_sec']), null);
+                if (durationSec === null && startedAtStr && submittedAtStr) {
+                    const dt = (new Date(submittedAtStr).getTime() - new Date(startedAtStr).getTime()) / 1000;
+                    if (Number.isFinite(dt) && dt >= 0 && dt < 86400) durationSec = dt;
+                }
+
+                // การแจ้งเตือนทุจริต / สลับแท็บ
+                let violations = toNum(pick(sub, ['violation_count', 'tab_switches', 'switch_count', 'blur_count', 'warnings']), null);
+                if (violations === null) {
+                    violations = SEC_EVENT_COUNTS.get(subId) ??
+                        SEC_EVENT_COUNTS.get(`${sessionId}|${studentRef}`) ?? 0;
+                }
+
+                const dateObj = submittedAtStr ? new Date(submittedAtStr) : null;
+                const dateISO = dateObj && !isNaN(dateObj) ? dateObj.toISOString().slice(0, 10) : '';
+
+                return {
+                    subId,
+                    sessionId,
+                    sessionTitle,
+                    studentRef,
+                    studentCode,
+                    fullName,
+                    grade,
+                    roomLabel,
+                    rawScore,
+                    maxScore: maxScore || 100,
+                    pct,
+                    submitCategory,
+                    statusRaw,
+                    violations: Math.max(0, Number(violations) || 0),
+                    durationSec,
+                    submittedAt: submittedAtStr || '',
+                    dateISO,
+                    rawAnswers: pick(sub, ['answers', 'responses', 'answer_map'], null)
+                };
+            });
+        }
+
+        async function reloadAllData() {
+            const loading = document.getElementById('loadingBox');
+            const warnBox = document.getElementById('dataWarningBanner');
+            const filterCard = document.getElementById('filterCard');
+            loading.classList.remove('hidden');
+            warnBox.classList.add('hidden');
+            document.getElementById('dashboardBody').classList.add('hidden');
+            document.getElementById('emptyStateCard').classList.add('hidden');
+
+            const warnings = [];
+
+            try {
+                await loadAppSettings();
+
+                const [sessRes, stuRes, subRes] = await Promise.allSettled([
+                    fetchAllRows(SCHEMA_CONFIG.tables.sessions, '*'),
+                    fetchAllRows(SCHEMA_CONFIG.tables.students, '*'),
+                    fetchAllRows(SCHEMA_CONFIG.tables.submissions, '*')
+                ]);
+
+                RAW_SESSIONS = sessRes.status === 'fulfilled' ? sessRes.value : [];
+                if (sessRes.status === 'rejected') warnings.push(`โหลดตาราง ${SCHEMA_CONFIG.tables.sessions} ไม่สำเร็จ: ${sessRes.reason?.message}`);
+
+                RAW_STUDENTS = stuRes.status === 'fulfilled' ? stuRes.value : [];
+                if (stuRes.status === 'rejected') warnings.push(`โหลดตาราง ${SCHEMA_CONFIG.tables.students} ไม่สำเร็จ: ${stuRes.reason?.message}`);
+
+                RAW_SUBMISSIONS = subRes.status === 'fulfilled' ? subRes.value : [];
+                if (subRes.status === 'rejected') throw subRes.reason;
+
+                // โหลดตารางความปลอดภัย (ถ้ามี)
+                SEC_EVENT_COUNTS = new Map();
+                try {
+                    const evRows = await fetchAllRows(SCHEMA_CONFIG.tables.securityEvents, '*');
+                    for (const ev of evRows) {
+                        const subId = pick(ev, ['submission_id']);
+                        const sesId = pick(ev, ['session_id', 'exam_session_id']);
+                        const stuId = pick(ev, ['student_id', 'student_code']);
+                        if (subId) {
+                            const k = String(subId);
+                            SEC_EVENT_COUNTS.set(k, (SEC_EVENT_COUNTS.get(k) || 0) + 1);
+                        } else if (sesId && stuId) {
+                            const k = `${sesId}|${stuId}`;
+                            SEC_EVENT_COUNTS.set(k, (SEC_EVENT_COUNTS.get(k) || 0) + 1);
+                        }
+                    }
+                } catch (err) {
+                    console.info('Optional security events skipped:', err?.message);
+                }
+
+                buildNormalizedRows();
+                populateFilterDropdowns();
+                filterCard.classList.remove('hidden');
+
+                if (warnings.length) {
+                    warnBox.innerHTML = `<i class="bi bi-exclamation-triangle me-1"></i>${warnings.map(esc).join(' • ')}`;
+                    warnBox.classList.remove('hidden');
+                }
+
+                document.getElementById('lastSyncText').textContent =
+                    `อัปเดตล่าสุด: ${new Date().toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short' })} | ทั้งหมด ${NORMALIZED_ROWS.length.toLocaleString('th-TH')} รายการ`;
+
+                applyFiltersAndRender();
+            } catch (err) {
+                warnBox.innerHTML = `<i class="bi bi-x-circle-fill me-1"></i><strong>เกิดข้อผิดพลาดในการโหลดข้อมูล:</strong> ${esc(err?.message || err)} (โปรดตรวจสอบสิทธิ์ RLS และชื่อคอลัมน์ใน SCHEMA_CONFIG)`;
+                warnBox.classList.remove('hidden');
+                document.getElementById('lastSyncText').textContent = 'โหลดข้อมูลไม่สำเร็จ';
+            } finally {
+                loading.classList.add('hidden');
+            }
+        }
+
+        function populateFilterDropdowns() {
+            const prevSession = document.getElementById('fltSession').value;
+            const selSession = document.getElementById('fltSession');
+
+            // รวบรวมรอบสอบจากทั้ง exam_sessions และ submissions
+            const sessList = new Map();
+            for (const s of RAW_SESSIONS) {
+                const id = String(pick(s, ['id', 'session_id'], ''));
+                if (!id) continue;
+                const title = String(pick(s, ['title', 'name', 'session_name', 'exam_title', 'code'], `รอบสอบ #${id.slice(0, 8)}`));
+                const created = pick(s, ['created_at', 'start_time', 'exam_date'], '');
+                sessList.set(id, { id, title, created });
+            }
+            for (const r of NORMALIZED_ROWS) {
+                if (r.sessionId && !sessList.has(r.sessionId)) {
+                    sessList.set(r.sessionId, { id: r.sessionId, title: r.sessionTitle, created: r.submittedAt });
+                }
+            }
+
+            const sortedSess = Array.from(sessList.values())
+                .sort((a, b) => String(b.created || '').localeCompare(String(a.created || '')));
+
+            selSession.innerHTML = `<option value="ALL">ทุกรอบการสอบ (${sortedSess.length} รอบ)</option>` +
+                sortedSess.map(s => `<option value="${esc(s.id)}">${esc(s.title)}</option>`).join('');
+            if (prevSession && (prevSession === 'ALL' || sessList.has(prevSession))) selSession.value = prevSession;
+
+            const grades = Array.from(new Set(NORMALIZED_ROWS.map(r => r.grade)))
+                .sort((a, b) => a.localeCompare(b, 'th', { numeric: true }));
+            const selGrade = document.getElementById('fltGrade');
+            const prevGrade = selGrade.value;
+            selGrade.innerHTML = `<option value="ALL">ทุกระดับชั้น</option>` +
+                grades.map(g => `<option value="${esc(g)}">${esc(g)}</option>`).join('');
+            if (prevGrade && (prevGrade === 'ALL' || grades.includes(prevGrade))) selGrade.value = prevGrade;
+
+            refreshRoomDropdown();
+        }
+
+        function refreshRoomDropdown() {
+            const g = document.getElementById('fltGrade').value;
+            const selRoom = document.getElementById('fltRoom');
+            const prev = selRoom.value;
+            const rooms = Array.from(new Set(
+                NORMALIZED_ROWS
+                    .filter(r => g === 'ALL' || r.grade === g)
+                    .map(r => r.roomLabel)
+            )).sort((a, b) => a.localeCompare(b, 'th', { numeric: true }));
+
+            selRoom.innerHTML = `<option value="ALL">ทุกห้องเรียน (${rooms.length})</option>` +
+                rooms.map(rm => `<option value="${esc(rm)}">${esc(rm)}</option>`).join('');
+            selRoom.value = (prev && (prev === 'ALL' || rooms.includes(prev))) ? prev : 'ALL';
+        }
+
+        function resetFilters() {
+            document.getElementById('fltSession').value = 'ALL';
+            document.getElementById('fltGrade').value = 'ALL';
+            refreshRoomDropdown();
+            document.getElementById('fltRoom').value = 'ALL';
+            document.getElementById('fltStatus').value = 'SUBMITTED_ONLY';
+            document.getElementById('fltSearch').value = '';
+            document.getElementById('fltDateFrom').value = '';
+            document.getElementById('fltDateTo').value = '';
+            document.getElementById('fltUnitMode').value = 'PCT';
+            document.getElementById('fltPassPct').value = '50';
+            document.getElementById('fltBinSize').value = '10';
+            document.getElementById('fltSdType').value = 'SAMPLE';
+            STUDENT_PAGE = 1;
+            applyFiltersAndRender();
+        }
+
+        /* =========================================================================
+         * 7) STATISTICS ENGINE
+         * ========================================================================= */
+        function quantile(sorted, p) {
+            if (!sorted.length) return null;
+            const pos = (sorted.length - 1) * p;
+            const base = Math.floor(pos);
+            const rest = pos - base;
+            if (sorted[base + 1] !== undefined) {
+                return sorted[base] + rest * (sorted[base + 1] - sorted[base]);
+            }
+            return sorted[base];
+        }
+
+        function computeMode(vals) {
+            if (!vals.length) return { label: '-', note: 'ไม่มีข้อมูล' };
+            const freq = new Map();
+            for (const v of vals) {
+                const key = Math.round(v * 100) / 100;
+                freq.set(key, (freq.get(key) || 0) + 1);
+            }
+            let maxF = 0;
+            for (const c of freq.values()) if (c > maxF) maxF = c;
+            if (maxF <= 1) return { label: 'ไม่มี', note: 'ทุกค่ามีความถี่ = 1' };
+            const modes = [];
+            for (const [k, c] of freq.entries()) if (c === maxF) modes.push(k);
+            modes.sort((a, b) => a - b);
+            if (modes.length > 3) {
+                return { label: `หลายค่า (${modes.length})`, note: `ความถี่สูงสุด ${maxF} คน` };
+            }
+            return {
+                label: modes.map(x => fmt(x, Number.isInteger(x) ? 0 : 1)).join(', '),
+                note: `ความถี่สูงสุด ${maxF} คน`
+            };
+        }
+
+        function computeStats(values, sdType = 'SAMPLE') {
+            const clean = values.filter(v => Number.isFinite(v));
+            const n = clean.length;
+            if (!n) return null;
+            const sorted = [...clean].sort((a, b) => a - b);
+            const sum = clean.reduce((a, b) => a + b, 0);
+            const mean = sum / n;
+            const median = quantile(sorted, 0.5);
+            const min = sorted[0];
+            const max = sorted[n - 1];
+            const range = max - min;
+            const q1 = quantile(sorted, 0.25);
+            const q3 = quantile(sorted, 0.75);
+            const iqr = q3 - q1;
+
+            const sumSq = clean.reduce((acc, x) => acc + (x - mean) ** 2, 0);
+            const popVar = sumSq / n;
+            const popSD = Math.sqrt(popVar);
+            const sampleVar = n > 1 ? sumSq / (n - 1) : null;
+            const sampleSD = sampleVar !== null ? Math.sqrt(sampleVar) : null;
+
+            const variance = sdType === 'POP' ? popVar : sampleVar;
+            const sd = sdType === 'POP' ? popSD : sampleSD;
+            const cv = (sd !== null && mean !== 0) ? (sd / Math.abs(mean)) * 100 : null;
+
+            const lowerFence = q1 - 1.5 * iqr;
+            const upperFence = q3 + 1.5 * iqr;
+            const outliers = sorted.filter(x => x < lowerFence || x > upperFence);
+            const nonOutliers = sorted.filter(x => x >= lowerFence && x <= upperFence);
+            const whiskerLow = nonOutliers.length ? nonOutliers[0] : min;
+            const whiskerHigh = nonOutliers.length ? nonOutliers[nonOutliers.length - 1] : max;
+
+            // Skewness (Adjusted Fisher-Pearson G1)
+            let skewness = null;
+            if (n >= 3 && sampleSD && sampleSD > 0) {
+                const m3 = clean.reduce((acc, x) => acc + ((x - mean) / sampleSD) ** 3, 0);
+                skewness = (n / ((n - 1) * (n - 2))) * m3;
+            }
+
+            // Excess Kurtosis (G2)
+            let kurtosis = null;
+            if (n >= 4 && sampleSD && sampleSD > 0) {
+                const m4 = clean.reduce((acc, x) => acc + ((x - mean) / sampleSD) ** 4, 0);
+                kurtosis = ((n * (n + 1)) / ((n - 1) * (n - 2) * (n - 3))) * m4 -
+                    (3 * (n - 1) ** 2) / ((n - 2) * (n - 3));
+            }
+
+            const modeObj = computeMode(clean);
+
+            return {
+                n, sorted, mean, median, modeObj,
+                min, max, range, q1, q3, iqr,
+                lowerFence, upperFence, whiskerLow, whiskerHigh, outliers,
+                popVar, popSD, sampleVar, sampleSD, variance, sd, cv,
+                skewness, kurtosis,
+                p10: quantile(sorted, 0.10),
+                p25: q1,
+                p50: median,
+                p75: q3,
+                p90: quantile(sorted, 0.90)
+            };
+        }
+
+        function gradeInfoFromPct(pct) {
+            if (!Number.isFinite(pct)) return SCHEMA_CONFIG.gradeScale[SCHEMA_CONFIG.gradeScale.length - 1];
+            for (const g of SCHEMA_CONFIG.gradeScale) {
+                if (pct >= g.min) return g;
+            }
+            return SCHEMA_CONFIG.gradeScale[SCHEMA_CONFIG.gradeScale.length - 1];
+        }
+
+        function normalPDF(x, mean, sd) {
+            if (!sd || sd <= 0) return 0;
+            const z = (x - mean) / sd;
+            return (1 / (sd * Math.sqrt(2 * Math.PI))) * Math.exp(-0.5 * z * z);
+        }
+
+        function interpretSkew(sk) {
+            if (sk === null || !Number.isFinite(sk)) return { tag: 'คำนวณไม่ได้', cls: 'badge-soft-slate', note: 'ต้องการ N ≥ 3 และ SD > 0' };
+            if (sk < -0.5) return { tag: 'เบ้ซ้าย', cls: 'badge-soft-green', note: 'คะแนนค่อนข้างสูง / ข้อสอบค่อนข้างง่าย' };
+            if (sk > 0.5) return { tag: 'เบ้ขวา', cls: 'badge-soft-red', note: 'คะแนนกระจุกตัวต่ำ / ข้อสอบค่อนข้างยาก' };
+            return { tag: 'ใกล้สมมาตร', cls: 'badge-soft-blue', note: 'การกระจายใกล้เคียงโค้งปกติ' };
+        }
+
+        function interpretKurt(ku) {
+            if (ku === null || !Number.isFinite(ku)) return { tag: 'คำนวณไม่ได้', cls: 'badge-soft-slate', note: 'ต้องการ N ≥ 4 และ SD > 0' };
+            if (ku > 0.5) return { tag: 'โด่งแหลม', cls: 'badge-soft-amber', note: 'Leptokurtic: คะแนนกระจุกตัวใกล้ค่าเฉลี่ย' };
+            if (ku < -0.5) return { tag: 'แบนราบ', cls: 'badge-soft-teal', note: 'Platykurtic: คะแนนกระจายตัวกว้าง' };
+            return { tag: 'ปานกลาง (ปกติ)', cls: 'badge-soft-blue', note: 'Mesokurtic: ใกล้เคียงการแจกแจงปกติ' };
+        }
+
+        function computePercentileRank(val, sortedArr) {
+            const n = sortedArr.length;
+            if (!n) return null;
+            let below = 0, eq = 0;
+            for (const x of sortedArr) {
+                if (x < val) below++;
+                else if (x === val) eq++;
+            }
+            return ((below + 0.5 * eq) / n) * 100;
+        }
+
+        /* =========================================================================
+         * 8) APPLY FILTERS & ORCHESTRATE RENDER
+         * ========================================================================= */
+        function applyFiltersAndRender() {
+            const sessionId = document.getElementById('fltSession').value;
+            const grade = document.getElementById('fltGrade').value;
+            const room = document.getElementById('fltRoom').value;
+            const status = document.getElementById('fltStatus').value;
+            const search = document.getElementById('fltSearch').value.trim().toLowerCase();
+            const dateFrom = document.getElementById('fltDateFrom').value;
+            const dateTo = document.getElementById('fltDateTo').value;
+            const unitMode = document.getElementById('fltUnitMode').value;
+            const passPct = Math.max(1, Math.min(100, toNum(document.getElementById('fltPassPct').value, 50)));
+            const sdType = document.getElementById('fltSdType').value;
+
+            FILTERED_ROWS = NORMALIZED_ROWS.filter(r => {
+                if (sessionId !== 'ALL' && r.sessionId !== sessionId) return false;
+                if (grade !== 'ALL' && r.grade !== grade) return false;
+                if (room !== 'ALL' && r.roomLabel !== room) return false;
+
+                if (status === 'SUBMITTED_ONLY' && r.submitCategory === 'IN_PROGRESS') return false;
+                else if (status === 'NORMAL' && r.submitCategory !== 'NORMAL') return false;
+                else if (status === 'AUTO_SUBMIT' && r.submitCategory !== 'AUTO_SUBMIT') return false;
+                else if (status === 'VIOLATION' && r.violations <= 0) return false;
+
+                if (dateFrom && r.dateISO && r.dateISO < dateFrom) return false;
+                if (dateTo && r.dateISO && r.dateISO > dateTo) return false;
+
+                if (search) {
+                    const hay = `${r.studentCode} ${r.fullName} ${r.roomLabel} ${r.sessionTitle}`.toLowerCase();
+                    if (!hay.includes(search)) return false;
+                }
+                return true;
+            });
+
+            const validRows = FILTERED_ROWS.filter(r =>
+                unitMode === 'RAW' ? Number.isFinite(r.rawScore) : Number.isFinite(r.pct)
+            );
+
+            // แจ้งเตือนเมื่อเลือกหน่วยคะแนนดิบแต่คะแนนเต็มไม่เท่ากัน
+            const uniqueMax = new Set(validRows.map(r => r.maxScore));
+            document.getElementById('mixedRawWarning').classList.toggle('hidden', !(unitMode === 'RAW' && uniqueMax.size > 1));
+            document.getElementById('activeCountBadge').textContent = `แสดง ${validRows.length.toLocaleString('th-TH')} รายการ`;
+
+            // อัปเดต Print Header
+            const sessLabel = document.getElementById('fltSession').selectedOptions[0]?.textContent || '-';
+            document.getElementById('printFilterSummary').textContent =
+                `รอบสอบ: ${sessLabel} | ชั้น: ${grade === 'ALL' ? 'ทั้งหมด' : grade} | ห้อง: ${room === 'ALL' ? 'ทั้งหมด' : room} | เกณฑ์ผ่าน: ${passPct}% | หน่วย: ${unitMode === 'PCT' ? 'ร้อยละ (%)' : 'คะแนนดิบ'}`;
+            document.getElementById('printGeneratedAt').textContent =
+                new Date().toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short' });
+            document.getElementById('printCountN').textContent = validRows.length.toLocaleString('th-TH');
+
+            if (!validRows.length) {
+                document.getElementById('dashboardBody').classList.add('hidden');
+                document.getElementById('emptyStateCard').classList.remove('hidden');
+                destroyCharts();
+                return;
+            }
+
+            document.getElementById('emptyStateCard').classList.add('hidden');
+            document.getElementById('dashboardBody').classList.remove('hidden');
+
+            const getVal = r => unitMode === 'RAW' ? r.rawScore : r.pct;
+            const values = validRows.map(getVal);
+            CURRENT_STATS = computeStats(values, sdType);
+
+            // แนบค่ามาตรฐาน (Z, T, PR, เกรด, ผ่าน/ไม่ผ่าน)
+            SCORED_ROWS = validRows.map(r => {
+                const val = getVal(r);
+                const zScore = (CURRENT_STATS.sd && CURRENT_STATS.sd > 0)
+                    ? (val - CURRENT_STATS.mean) / CURRENT_STATS.sd
+                    : (CURRENT_STATS.n === 1 ? 0 : null);
+                const tScore = zScore !== null ? 50 + 10 * zScore : null;
+                const pr = computePercentileRank(val, CURRENT_STATS.sorted);
+                const gObj = gradeInfoFromPct(r.pct);
+                const passed = Number.isFinite(r.pct) ? r.pct >= passPct : false;
+                return { ...r, metricVal: val, zScore, tScore, pr, gradePoint: gObj.grade, gradeLabel: gObj.label, passed };
+            });
+
+            // คำนวณตารางแจกแจงความถี่ / เกรด / รายห้อง
+            CURRENT_FREQ = buildFrequencyBins(values, unitMode);
+            CURRENT_GRADES = buildGradeSummary(SCORED_ROWS);
+            CURRENT_ROOMS = buildRoomStats(SCORED_ROWS, sdType, passPct);
+
+            renderKPIAndStats(unitMode, passPct, sdType);
+            renderAllCharts(unitMode);
+            renderBoxPlotSVG(unitMode);
+            renderRoomTable();
+            renderFrequencyTable(unitMode);
+            renderGradeTable();
+            renderStudentTable();
+
+            // โหลด Item Analysis เฉพาะเมื่อเลือกรอบสอบ 1 รอบ
+            loadItemAnalysisIfApplicable(sessionId);
+        }
+
+        function buildFrequencyBins(values, unitMode) {
+            const binChoice = document.getElementById('fltBinSize').value;
+            const n = values.length;
+            const minV = Math.min(...values);
+            const maxV = Math.max(...values);
+
+            let width = 10;
+            if (binChoice === 'AUTO') {
+                const k = Math.max(4, Math.min(15, Math.ceil(1 + 3.322 * Math.log10(Math.max(1, n)))));
+                const span = Math.max(1, (unitMode === 'PCT' ? 100 : (maxV - minV)));
+                width = Math.max(1, Math.ceil(span / k));
+            } else {
+                width = toNum(binChoice, 10);
+            }
+
+            const start = unitMode === 'PCT' ? 0 : Math.floor(minV / width) * width;
+            const endTarget = unitMode === 'PCT' ? Math.max(100, Math.ceil(maxV / width) * width) : Math.ceil(maxV / width) * width;
+            const end = endTarget <= start ? start + width : endTarget;
+
+            const bins = [];
+            for (let low = start; low < end; low += width) {
+                const high = low + width;
+                const isLast = high >= end;
+                bins.push({
+                    low,
+                    high,
+                    label: isLast ? `${fmtInt(low)}–${fmtInt(high)}` : `${fmtInt(low)}–${fmt(high - 0.01, high - Math.floor(high) === 0 ? 0 : 1)}`,
+                    shortLabel: `${fmtInt(low)}-${fmtInt(high)}`,
+                    mid: (low + high) / 2,
+                    count: 0,
+                    isLast
+                });
+            }
+
+            for (const v of values) {
+                let placed = false;
+                for (const b of bins) {
+                    if (b.isLast ? (v >= b.low && v <= b.high) : (v >= b.low && v < b.high)) {
+                        b.count++;
+                        placed = true;
+                        break;
+                    }
+                }
+                if (!placed && bins.length) {
+                    if (v < bins[0].low) bins[0].count++;
+                    else bins[bins.length - 1].count++;
+                }
+            }
+
+            let cum = 0;
+            return bins.map(b => {
+                cum += b.count;
+                return {
+                    ...b,
+                    width,
+                    relPct: n ? (b.count / n) * 100 : 0,
+                    cumCount: cum,
+                    cumPct: n ? (cum / n) * 100 : 0
+                };
+            });
+        }
+
+        function buildGradeSummary(rows) {
+            const n = rows.length;
+            let cum = 0;
+            return SCHEMA_CONFIG.gradeScale.map(g => {
+                const count = rows.filter(r => r.gradePoint === g.grade).length;
+                cum += count;
+                return {
+                    ...g,
+                    count,
+                    pct: n ? (count / n) * 100 : 0,
+                    cumPct: n ? (cum / n) * 100 : 0
+                };
+            });
+        }
+
+        function buildRoomStats(rows, sdType, passPct) {
+            const map = new Map();
+            for (const r of rows) {
+                if (!map.has(r.roomLabel)) map.set(r.roomLabel, []);
+                map.get(r.roomLabel).push(r);
+            }
+            const list = [];
+            for (const [room, grp] of map.entries()) {
+                const st = computeStats(grp.map(x => x.metricVal), sdType);
+                if (!st) continue;
+                const passCnt = grp.filter(x => x.passed).length;
+                const gpa = grp.reduce((a, b) => a + b.gradePoint, 0) / grp.length;
+                list.push({
+                    room,
+                    n: st.n,
+                    mean: st.mean,
+                    median: st.median,
+                    sd: st.sd,
+                    min: st.min,
+                    max: st.max,
+                    range: st.range,
+                    q1: st.q1,
+                    q3: st.q3,
+                    iqr: st.iqr,
+                    whiskerLow: st.whiskerLow,
+                    whiskerHigh: st.whiskerHigh,
+                    outliersArr: st.outliers,
+                    outliers: st.outliers.length,
+                    passRate: (passCnt / grp.length) * 100,
+                    passCnt,
+                    gpa
+                });
+            }
+            return list;
+        }
+
+        /* =========================================================================
+         * 9) RENDER KPI & SUMMARY STATS
+         * ========================================================================= */
+        function renderKPIAndStats(unitMode, passPct, sdType) {
+            const st = CURRENT_STATS;
+            const unitSuffix = unitMode === 'PCT' ? '%' : ' คะแนน';
+            document.getElementById('unitBadgeLabel').textContent = `หน่วย: ${unitMode === 'PCT' ? 'ร้อยละ (%)' : 'คะแนนดิบ'} | ${sdType === 'POP' ? 'Population (σ)' : 'Sample (s)'}`;
+
+            const passCnt = SCORED_ROWS.filter(r => r.passed).length;
+            const passRate = (passCnt / st.n) * 100;
+            const gpa = SCORED_ROWS.reduce((a, b) => a + b.gradePoint, 0) / st.n;
+
+            // จำนวนนักเรียนทั้งหมดในตาราง students (ตามชั้น/ห้องที่กรอง)
+            const gFlt = document.getElementById('fltGrade').value;
+            const rFlt = document.getElementById('fltRoom').value;
+            const rosterCount = RAW_STUDENTS.filter(stu => {
+                const nr = normalizeRoomAndGrade(
+                    pick(stu, ['grade', 'level', 'grade_level']),
+                    pick(stu, ['classroom', 'room', 'class_room', 'room_name'])
+                );
+                if (gFlt !== 'ALL' && nr.grade !== gFlt) return false;
+                if (rFlt !== 'ALL' && nr.roomLabel !== rFlt) return false;
+                return true;
+            }).length;
+
+            document.getElementById('kpiN').textContent = fmtInt(st.n);
+            document.getElementById('kpiCoverageSub').textContent = rosterCount > 0
+                ? `จากรายชื่อระบบ ${fmtInt(rosterCount)} คน (${fmt((st.n / rosterCount) * 100, 1)}%)`
+                : `${CURRENT_ROOMS.length} ห้องเรียน`;
+
+            document.getElementById('kpiMean').textContent = `${fmt(st.mean, 2)}${unitMode === 'PCT' ? '%' : ''}`;
+            document.getElementById('kpiMeanSub').textContent = `ค่ามัธยฐาน ${fmt(st.median, 2)}${unitSuffix}`;
+
+            document.getElementById('kpiSD').textContent = fmt(st.sd, 2);
+            document.getElementById('kpiSDSub').textContent = sdType === 'POP'
+                ? `σ = ${fmt(st.popSD, 2)} (s = ${fmt(st.sampleSD, 2)})`
+                : `s = ${fmt(st.sampleSD, 2)} (σ = ${fmt(st.popSD, 2)})`;
+
+            document.getElementById('kpiPassRate').textContent = `${fmt(passRate, 1)}%`;
+            document.getElementById('kpiPassSub').textContent = `ผ่าน ${fmtInt(passCnt)} / ไม่ผ่าน ${fmtInt(st.n - passCnt)} (เกณฑ์ ≥ ${passPct}%)`;
+
+            document.getElementById('statMedian').textContent = `${fmt(st.median, 2)}${unitMode === 'PCT' ? '%' : ''}`;
+            document.getElementById('statMode').textContent = st.modeObj.label;
+            document.getElementById('statModeNote').textContent = st.modeObj.note;
+            document.getElementById('statMinMax').textContent = `${fmt(st.min, 1)} – ${fmt(st.max, 1)}`;
+            document.getElementById('statRangeNote').textContent = `พิสัย (Range): ${fmt(st.range, 2)}`;
+            document.getElementById('statVar').textContent = fmt(st.variance, 2);
+            document.getElementById('statCVNote').textContent = `CV: ${st.cv !== null ? fmt(st.cv, 1) + '%' : '-'}`;
+            document.getElementById('statIQR').textContent = `${fmt(st.q1, 1)} / ${fmt(st.q3, 1)} (${fmt(st.iqr, 1)})`;
+            document.getElementById('statOutlierNote').textContent = `Outliers: ${st.outliers.length} คน`;
+            document.getElementById('statGPA').textContent = fmt(gpa, 2);
+
+            const skI = interpretSkew(st.skewness);
+            document.getElementById('statSkew').textContent = fmt(st.skewness, 3);
+            const skBadge = document.getElementById('statSkewBadge');
+            skBadge.className = `badge ${skI.cls}`;
+            skBadge.textContent = skI.tag;
+            document.getElementById('statSkewNote').textContent = skI.note;
+
+            const kuI = interpretKurt(st.kurtosis);
+            document.getElementById('statKurt').textContent = fmt(st.kurtosis, 3);
+            const kuBadge = document.getElementById('statKurtBadge');
+            kuBadge.className = `badge ${kuI.cls}`;
+            kuBadge.textContent = kuI.tag;
+            document.getElementById('statKurtNote').textContent = kuI.note;
+
+            // พฤติกรรมการสอบและเวลาเฉลี่ย
+            const violUsers = SCORED_ROWS.filter(r => r.violations > 0).length;
+            const durRows = SCORED_ROWS.map(r => r.durationSec).filter(Number.isFinite);
+            const avgDur = durRows.length ? durRows.reduce((a, b) => a + b, 0) / durRows.length : null;
+            document.getElementById('statViolBadge').textContent = `สลับแท็บ: ${fmtInt(violUsers)} คน`;
+            document.getElementById('statViolBadge').className = `badge ${violUsers > 0 ? 'badge-soft-red' : 'badge-soft-green'}`;
+            document.getElementById('statTimeNote').textContent = `เวลาสอบเฉลี่ย: ${fmtDuration(avgDur)}`;
+            document.getElementById('statKR20').textContent = CURRENT_KR20 !== null ? `KR-20: ${fmt(CURRENT_KR20, 3)}` : 'KR-20: -';
+
+            // Percentiles
+            const pList = [
+                { k: 'P₁₀', v: st.p10 }, { k: 'P₂₅ (Q₁)', v: st.p25 }, { k: 'P₅₀ (Q₂)', v: st.p50 },
+                { k: 'P₇₅ (Q₃)', v: st.p75 }, { k: 'P₉₀', v: st.p90 }
+            ];
+            document.getElementById('percentileStrip').innerHTML = pList.map(p =>
+                `<span class="badge badge-soft-slate px-3 py-2 fw-normal" style="font-size:13px;">
+          <strong>${p.k}</strong>: ${fmt(p.v, 2)}${unitMode === 'PCT' ? '%' : ''}
+        </span>`
+            ).join('');
+        }
+
+        /* =========================================================================
+         * 10) CHARTS (Chart.js 4) + SVG BOX PLOT
+         * ========================================================================= */
+        function destroyCharts() {
+            for (const k of Object.keys(CHARTS)) {
+                if (CHARTS[k]) {
+                    CHARTS[k].destroy();
+                    CHARTS[k] = null;
+                }
+            }
+        }
+
+        function makeMeanMedianPlugin(meanVal, medianVal, bins) {
+            return {
+                id: 'meanMedianLines',
+                afterDatasetsDraw(chart) {
+                    if (!bins.length) return;
+                    const { ctx, chartArea, scales } = chart;
+                    if (!chartArea || !scales.x) return;
+                    const b0 = bins[0];
+                    const bLast = bins[bins.length - 1];
+                    const totalMin = b0.low;
+                    const totalMax = bLast.high;
+                    const span = totalMax - totalMin;
+                    if (span <= 0) return;
+
+                    const drawLine = (val, color, label, offsetY) => {
+                        if (!Number.isFinite(val) || val < totalMin || val > totalMax) return;
+                        const frac = (val - totalMin) / span;
+                        const x = chartArea.left + frac * (chartArea.right - chartArea.left);
+                        ctx.save();
+                        ctx.beginPath();
+                        ctx.setLineDash([5, 4]);
+                        ctx.lineWidth = 2;
+                        ctx.strokeStyle = color;
+                        ctx.moveTo(x, chartArea.top);
+                        ctx.lineTo(x, chartArea.bottom);
+                        ctx.stroke();
+                        ctx.setLineDash([]);
+                        ctx.fillStyle = color;
+                        ctx.font = '600 11px "IBM Plex Sans Thai", sans-serif';
+                        ctx.textAlign = x > chartArea.right - 90 ? 'right' : 'left';
+                        ctx.fillText(label, x + (x > chartArea.right - 90 ? -5 : 5), chartArea.top + offsetY);
+                        ctx.restore();
+                    };
+
+                    drawLine(meanVal, '#1D4ED8', `Mean: ${fmt(meanVal, 1)}`, 14);
+                    drawLine(medianVal, '#0D9488', `Median: ${fmt(medianVal, 1)}`, 30);
+                }
+            };
+        }
+
+        function renderAllCharts(unitMode) {
+            destroyCharts();
+            const st = CURRENT_STATS;
+            const fontFamily = "'IBM Plex Sans Thai', 'Sarabun', sans-serif";
+            Chart.defaults.font.family = fontFamily;
+            Chart.defaults.color = '#475569';
+
+            // 1) Histogram + Normal Curve Overlay
+            const labels = CURRENT_FREQ.map(b => b.shortLabel);
+            const counts = CURRENT_FREQ.map(b => b.count);
+            const sdForCurve = st.popSD > 0 ? st.popSD : 0;
+            const normalData = CURRENT_FREQ.map(b =>
+                sdForCurve > 0 ? Number((normalPDF(b.mid, st.mean, sdForCurve) * st.n * b.width).toFixed(2)) : 0
+            );
+
+            CHARTS.histogram = new Chart(document.getElementById('chartHistogram'), {
+                type: 'bar',
+                data: {
+                    labels,
+                    datasets: [
+                        {
+                            label: 'จำนวนนักเรียน (คน)',
+                            data: counts,
+                            backgroundColor: 'rgba(37, 99, 235, 0.72)',
+                            borderColor: '#1D4ED8',
+                            borderWidth: 1,
+                            borderRadius: 5,
+                            barPercentage: 0.98,
+                            categoryPercentage: 0.94,
+                            order: 2
+                        },
+                        {
+                            label: 'โค้งแจกแจงปกติ (ทฤษฎี)',
+                            type: 'line',
+                            data: normalData,
+                            borderColor: '#D97706',
+                            backgroundColor: 'rgba(217, 119, 6, 0.1)',
+                            borderWidth: 2.5,
+                            pointRadius: 3,
+                            pointBackgroundColor: '#D97706',
+                            tension: 0.42,
+                            fill: false,
+                            order: 1
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: { mode: 'index', intersect: false },
+                    plugins: {
+                        legend: { position: 'bottom' },
+                        tooltip: {
+                            callbacks: {
+                                afterBody(items) {
+                                    const idx = items[0].dataIndex;
+                                    const b = CURRENT_FREQ[idx];
+                                    return b ? `สัดส่วน: ${fmt(b.relPct, 1)}% | สะสม: ${fmt(b.cumPct, 1)}%` : '';
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            title: { display: true, text: unitMode === 'PCT' ? 'ช่วงคะแนน (ร้อยละ %)' : 'ช่วงคะแนนดิบ' },
+                            grid: { display: false }
+                        },
+                        y: {
+                            beginAtZero: true,
+                            title: { display: true, text: 'ความถี่ (คน)' },
+                            ticks: { precision: 0 }
+                        }
+                    }
+                },
+                plugins: [makeMeanMedianPlugin(st.mean, st.median, CURRENT_FREQ)]
+            });
+
+            // 2) Grade Donut
+            const gActive = CURRENT_GRADES.filter(g => g.count > 0);
+            CHARTS.gradeDonut = new Chart(document.getElementById('chartGradeDonut'), {
+                type: 'doughnut',
+                data: {
+                    labels: gActive.map(g => `เกรด ${g.grade}`),
+                    datasets: [{
+                        data: gActive.map(g => g.count),
+                        backgroundColor: gActive.map(g => g.color),
+                        borderColor: '#FFFFFF',
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '58%',
+                    plugins: {
+                        legend: { position: 'bottom', labels: { boxWidth: 12, padding: 10 } },
+                        tooltip: {
+                            callbacks: {
+                                label(ctx) {
+                                    const g = gActive[ctx.dataIndex];
+                                    return ` เกรด ${g.grade}: ${g.count} คน (${fmt(g.pct, 1)}%)`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+
+            // 3) Room Comparison Bar + Pass Rate Line
+            const sortedRooms = [...CURRENT_ROOMS].sort((a, b) => a.room.localeCompare(b.room, 'th', { numeric: true }));
+            CHARTS.roomCompare = new Chart(document.getElementById('chartRoomCompare'), {
+                type: 'bar',
+                data: {
+                    labels: sortedRooms.map(r => r.room),
+                    datasets: [
+                        {
+                            label: `ค่าเฉลี่ย (${unitMode === 'PCT' ? '%' : 'คะแนน'})`,
+                            data: sortedRooms.map(r => Number(r.mean.toFixed(2))),
+                            backgroundColor: 'rgba(37, 99, 235, 0.78)',
+                            borderRadius: 6,
+                            yAxisID: 'y'
+                        },
+                        {
+                            label: 'อัตราผ่าน (%)',
+                            type: 'line',
+                            data: sortedRooms.map(r => Number(r.passRate.toFixed(1))),
+                            borderColor: '#059669',
+                            backgroundColor: '#059669',
+                            borderWidth: 2.5,
+                            tension: 0.25,
+                            pointRadius: 4,
+                            yAxisID: 'y1'
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: { mode: 'index', intersect: false },
+                    plugins: { legend: { position: 'bottom' } },
+                    scales: {
+                        x: { grid: { display: false } },
+                        y: {
+                            beginAtZero: true,
+                            suggestedMax: unitMode === 'PCT' ? 100 : undefined,
+                            title: { display: true, text: unitMode === 'PCT' ? 'คะแนนเฉลี่ย (%)' : 'คะแนนเฉลี่ยดิบ' }
+                        },
+                        y1: {
+                            beginAtZero: true,
+                            max: 100,
+                            position: 'right',
+                            grid: { drawOnChartArea: false },
+                            title: { display: true, text: 'อัตราผ่าน (%)' }
+                        }
+                    }
+                }
+            });
+
+            // 4) Ogive (Cumulative Percentage Curve)
+            CHARTS.ogive = new Chart(document.getElementById('chartOgive'), {
+                type: 'line',
+                data: {
+                    labels: CURRENT_FREQ.map(b => `≤ ${fmtInt(b.high)}`),
+                    datasets: [{
+                        label: 'ความถี่สะสมสัมพัทธ์ (%)',
+                        data: CURRENT_FREQ.map(b => Number(b.cumPct.toFixed(1))),
+                        borderColor: '#0D9488',
+                        backgroundColor: 'rgba(13, 148, 136, 0.14)',
+                        borderWidth: 2.5,
+                        fill: true,
+                        tension: 0.3,
+                        pointRadius: 3.5
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { position: 'bottom' } },
+                    scales: {
+                        x: { grid: { display: false }, title: { display: true, text: 'ขีดจำกัดบนของช่วงคะแนน' } },
+                        y: { beginAtZero: true, max: 100, title: { display: true, text: 'ร้อยละสะสม (%)' } }
+                    }
+                }
+            });
+        }
+
+        function renderBoxPlotSVG(unitMode) {
+            const container = document.getElementById('boxPlotContainer');
+            const st = CURRENT_STATS;
+            const items = [
+                {
+                    label: `ภาพรวม (N=${st.n})`,
+                    min: st.whiskerLow, max: st.whiskerHigh, q1: st.q1, med: st.median, q3: st.q3,
+                    mean: st.mean, outliers: st.outliers, highlight: true
+                },
+                ...[...CURRENT_ROOMS]
+                    .sort((a, b) => a.room.localeCompare(b.room, 'th', { numeric: true }))
+                    .map(r => ({
+                        label: `${r.room} (N=${r.n})`,
+                        min: r.whiskerLow, max: r.whiskerHigh, q1: r.q1, med: r.median, q3: r.q3,
+                        mean: r.mean, outliers: r.outliersArr, highlight: false
+                    }))
+            ];
+
+            const domainMin = unitMode === 'PCT' ? 0 : Math.floor(Math.min(...items.map(i => Math.min(i.min, ...i.outliers, 0))));
+            const domainMax = unitMode === 'PCT' ? 100 : Math.ceil(Math.max(...items.map(i => Math.max(i.max, ...i.outliers, 10))));
+            const span = Math.max(1, domainMax - domainMin);
+
+            const width = 920;
+            const padL = 145, padR = 30, padT = 20, padB = 34;
+            const rowH = 38;
+            const height = padT + items.length * rowH + padB;
+            const plotW = width - padL - padR;
+            const toX = v => padL + ((v - domainMin) / span) * plotW;
+
+            const ticks = 10;
+            let gridSvg = '';
+            for (let i = 0; i <= ticks; i++) {
+                const tv = domainMin + (span / ticks) * i;
+                const tx = toX(tv);
+                gridSvg += `<line x1="${tx}" y1="${padT}" x2="${tx}" y2="${height - padB}" stroke="#E2E8F0" stroke-width="1"/>`;
+                gridSvg += `<text x="${tx}" y="${height - padB + 18}" text-anchor="middle" font-size="11" fill="#64748B">${fmtInt(tv)}${unitMode === 'PCT' ? '%' : ''}</text>`;
+            }
+
+            const rowsSvg = items.map((it, idx) => {
+                const cy = padT + idx * rowH + rowH / 2;
+                const color = it.highlight ? '#1D4ED8' : '#0D9488';
+                const fill = it.highlight ? 'rgba(37,99,235,0.2)' : 'rgba(13,148,136,0.18)';
+                const xMin = toX(it.min), xMax = toX(it.max), xQ1 = toX(it.q1), xQ3 = toX(it.q3), xMed = toX(it.med), xMean = toX(it.mean);
+                const boxW = Math.max(2, xQ3 - xQ1);
+                const outDots = it.outliers.map(ov =>
+                    `<circle cx="${toX(ov)}" cy="${cy}" r="3.2" fill="#DC2626" opacity="0.85"><title>Outlier: ${fmt(ov, 1)}</title></circle>`
+                ).join('');
+                return `
+          <g>
+            <text x="${padL - 10}" y="${cy + 4}" text-anchor="end" font-size="12" font-weight="${it.highlight ? '700' : '500'}" fill="#1E293B">${esc(it.label)}</text>
+            <line x1="${xMin}" y1="${cy}" x2="${xQ1}" y2="${cy}" stroke="${color}" stroke-width="1.8"/>
+            <line x1="${xQ3}" y1="${cy}" x2="${xMax}" y2="${cy}" stroke="${color}" stroke-width="1.8"/>
+            <line x1="${xMin}" y1="${cy - 6}" x2="${xMin}" y2="${cy + 6}" stroke="${color}" stroke-width="1.8"/>
+            <line x1="${xMax}" y1="${cy - 6}" x2="${xMax}" y2="${cy + 6}" stroke="${color}" stroke-width="1.8"/>
+            <rect x="${xQ1}" y="${cy - 10}" width="${boxW}" height="20" rx="3" fill="${fill}" stroke="${color}" stroke-width="1.8">
+              <title>${esc(it.label)} | Min:${fmt(it.min, 1)} Q1:${fmt(it.q1, 1)} Med:${fmt(it.med, 1)} Mean:${fmt(it.mean, 1)} Q3:${fmt(it.q3, 1)} Max:${fmt(it.max, 1)}</title>
+            </rect>
+            <line x1="${xMed}" y1="${cy - 10}" x2="${xMed}" y2="${cy + 10}" stroke="#0F172A" stroke-width="2.4"/>
+            <polygon points="${xMean},${cy - 5} ${xMean + 5},${cy} ${xMean},${cy + 5} ${xMean - 5},${cy}" fill="#D97706" stroke="#FFFFFF" stroke-width="0.8">
+              <title>Mean: ${fmt(it.mean, 2)}</title>
+            </polygon>
+            ${outDots}
+          </g>`;
+            }).join('');
+
+            container.innerHTML = `<svg viewBox="0 0 ${width} ${height}" style="width:100%;min-width:640px;height:auto;font-family:'IBM Plex Sans Thai',sans-serif;">${gridSvg}${rowsSvg}</svg>`;
+        }
+
+        /* =========================================================================
+         * 11) TABLES (ROOMS, FREQUENCY, GRADES, STUDENTS)
+         * ========================================================================= */
+        function renderRoomTable() {
+            const data = [...CURRENT_ROOMS].sort((a, b) => {
+                const k = ROOM_SORT.key;
+                const mul = ROOM_SORT.dir === 'asc' ? 1 : -1;
+                if (k === 'room') return a.room.localeCompare(b.room, 'th', { numeric: true }) * mul;
+                return ((a[k] ?? -Infinity) - (b[k] ?? -Infinity)) * mul;
+            });
+            const bestMean = data.length ? Math.max(...data.map(r => r.mean)) : null;
+
+            document.getElementById('roomTableBody').innerHTML = data.map(r => `
+        <tr>
+          <td class="fw-semibold">
+            ${esc(r.room)}
+            ${data.length > 1 && r.mean === bestMean ? '<span class="badge badge-soft-green ms-1" style="font-size:11px;">เฉลี่ยสูงสุด</span>' : ''}
+          </td>
+          <td class="text-end">${fmtInt(r.n)}</td>
+          <td class="text-end fw-semibold text-primary">${fmt(r.mean, 2)}</td>
+          <td class="text-end">${fmt(r.median, 2)}</td>
+          <td class="text-end">${fmt(r.sd, 2)}</td>
+          <td class="text-end">${fmt(r.min, 1)}</td>
+          <td class="text-end">${fmt(r.max, 1)}</td>
+          <td class="text-end">${fmt(r.range, 1)}</td>
+          <td class="text-end">${fmt(r.q1, 1)}</td>
+          <td class="text-end">${fmt(r.q3, 1)}</td>
+          <td class="text-end">${fmt(r.iqr, 1)}</td>
+          <td class="text-end">
+            <span class="badge ${r.passRate >= 80 ? 'badge-soft-green' : r.passRate >= 50 ? 'badge-soft-amber' : 'badge-soft-red'}">${fmt(r.passRate, 1)}%</span>
+          </td>
+          <td class="text-end">${fmt(r.gpa, 2)}</td>
+          <td class="text-end">${r.outliers > 0 ? `<span class="text-danger fw-semibold">${r.outliers}</span>` : '0'}</td>
+        </tr>
+      `).join('');
+        }
+
+        function renderFrequencyTable() {
+            const maxC = Math.max(1, ...CURRENT_FREQ.map(b => b.count));
+            document.getElementById('freqTableBody').innerHTML = CURRENT_FREQ.map(b => `
+        <tr>
+          <td class="fw-medium">${esc(b.label)}</td>
+          <td class="text-end text-muted">${fmt(b.mid, 1)}</td>
+          <td class="text-end fw-semibold">${fmtInt(b.count)}</td>
+          <td class="text-end">${fmt(b.relPct, 1)}%</td>
+          <td class="text-end">${fmtInt(b.cumCount)}</td>
+          <td class="text-end">${fmt(b.cumPct, 1)}%</td>
+          <td>
+            <div class="progress" style="height:8px;background:#F1F5F9;">
+              <div class="progress-bar" style="width:${(b.count / maxC) * 100}%;background:#2563EB;"></div>
+            </div>
+          </td>
+        </tr>
+      `).join('');
+        }
+
+        function renderGradeTable() {
+            document.getElementById('gradeTableBody').innerHTML = CURRENT_GRADES.map(g => `
+        <tr>
+          <td><span class="badge text-white" style="background:${g.color};min-width:34px;">${g.grade}</span></td>
+          <td class="text-muted">${esc(g.rangeText)}</td>
+          <td class="text-end fw-semibold">${fmtInt(g.count)}</td>
+          <td class="text-end">${fmt(g.pct, 1)}%</td>
+          <td class="text-end">${fmt(g.cumPct, 1)}%</td>
+        </tr>
+      `).join('');
+        }
+
+        function getSortedStudents() {
+            const k = STUDENT_SORT.key;
+            const mul = STUDENT_SORT.dir === 'asc' ? 1 : -1;
+            return [...SCORED_ROWS].sort((a, b) => {
+                if (['studentCode', 'fullName', 'roomLabel'].includes(k)) {
+                    return String(a[k] || '').localeCompare(String(b[k] || ''), 'th', { numeric: true }) * mul;
+                }
+                if (k === 'passed') return ((a.passed ? 1 : 0) - (b.passed ? 1 : 0)) * mul;
+                return ((a[k] ?? -Infinity) - (b[k] ?? -Infinity)) * mul;
+            });
+        }
+
+        function renderStudentTable() {
+            const sorted = getSortedStudents();
+            const pageSize = parseInt(document.getElementById('studentPageSize').value, 10) || 50;
+            const totalPages = Math.max(1, Math.ceil(sorted.length / pageSize));
+            if (STUDENT_PAGE > totalPages) STUDENT_PAGE = totalPages;
+            const start = (STUDENT_PAGE - 1) * pageSize;
+            const slice = sorted.slice(start, start + pageSize);
+
+            document.getElementById('studentTableBody').innerHTML = slice.map((r, idx) => `
+        <tr>
+          <td class="text-center text-muted">${start + idx + 1}</td>
+          <td>${esc(r.studentCode)}</td>
+          <td class="fw-medium">${esc(r.fullName)}</td>
+          <td>${esc(r.roomLabel)}</td>
+          <td class="text-end">${r.rawScore !== null ? `${fmt(r.rawScore, Number.isInteger(r.rawScore) ? 0 : 2)}/${fmtInt(r.maxScore)}` : '-'}</td>
+          <td class="text-end fw-semibold text-primary">${fmt(r.pct, 2)}%</td>
+          <td class="text-end">${r.zScore !== null ? fmt(r.zScore, 2) : '-'}</td>
+          <td class="text-end">${r.tScore !== null ? fmt(r.tScore, 1) : '-'}</td>
+          <td class="text-end">${r.pr !== null ? fmt(r.pr, 1) : '-'}</td>
+          <td class="text-center"><span class="badge text-white" style="background:${gradeInfoFromPct(r.pct).color};">${r.gradePoint}</span></td>
+          <td class="text-center">
+            ${r.passed
+                    ? '<span class="badge badge-soft-green">ผ่าน</span>'
+                    : '<span class="badge badge-soft-red">ไม่ผ่าน</span>'}
+          </td>
+          <td class="text-end">${r.violations > 0 ? `<span class="badge badge-soft-red">${r.violations}</span>` : '<span class="text-muted">0</span>'}</td>
+          <td class="text-end text-muted small">${fmtDuration(r.durationSec)}</td>
+        </tr>
+      `).join('');
+
+            document.getElementById('studentPageInfo').textContent =
+                `แสดงลำดับ ${sorted.length ? start + 1 : 0}–${Math.min(start + pageSize, sorted.length)} จาก ${sorted.length.toLocaleString('th-TH')} คน (หน้า ${STUDENT_PAGE}/${totalPages})`;
+
+            // Pagination buttons
+            const pag = document.getElementById('studentPagination');
+            if (totalPages <= 1) {
+                pag.innerHTML = '';
+                return;
+            }
+            const mkBtn = (label, page, disabled, active) =>
+                `<button type="button" class="btn ${active ? 'btn-primary' : 'btn-outline-secondary'}" ${disabled ? 'disabled' : ''} onclick="goStudentPage(${page})">${label}</button>`;
+            let html = mkBtn('‹', STUDENT_PAGE - 1, STUDENT_PAGE <= 1, false);
+            const fromP = Math.max(1, STUDENT_PAGE - 2);
+            const toP = Math.min(totalPages, fromP + 4);
+            for (let p = fromP; p <= toP; p++) html += mkBtn(p, p, false, p === STUDENT_PAGE);
+            html += mkBtn('›', STUDENT_PAGE + 1, STUDENT_PAGE >= totalPages, false);
+            pag.innerHTML = html;
+        }
+
+        function goStudentPage(p) {
+            STUDENT_PAGE = p;
+            renderStudentTable();
+        }
+
+        /* =========================================================================
+         * 12) ITEM ANALYSIS (RPC compute_item_analysis) & KR-20
+         * ========================================================================= */
+        async function loadItemAnalysisIfApplicable(sessionId) {
+            const box = document.getElementById('itemAnalysisContent');
+            const badge = document.getElementById('itemAnalysisBadge');
+            ITEM_ANALYSIS_DATA = [];
+            CURRENT_KR20 = null;
+            document.getElementById('statKR20').textContent = 'KR-20: -';
+
+            if (sessionId === 'ALL') {
+                badge.textContent = 'เลือกรอบสอบ 1 รอบ';
+                box.innerHTML = `<div class="text-muted small">กรุณาเลือก <strong>รอบการสอบเฉพาะ 1 รอบ</strong> ด้านบน เพื่อเรียกข้อมูลค่าความยาก (p), อำนาจจำแนก (r) และคำนวณ KR-20</div>`;
+                return;
+            }
+
+            const token = ++ITEM_REQ_TOKEN;
+            badge.textContent = 'กำลังวิเคราะห์...';
+
+            try {
+                // ลองหลายชื่อ parameter ยอดนิยมของ RPC
+                let res = await SB.rpc(SCHEMA_CONFIG.rpcs.itemAnalysis, { p_session_id: sessionId });
+                if (res.error && (res.error.code === 'PGRST202' || String(res.error.message).toLowerCase().includes('function'))) {
+                    res = await SB.rpc(SCHEMA_CONFIG.rpcs.itemAnalysis, { session_id: sessionId });
+                }
+                if (res.error) throw res.error;
+                if (token !== ITEM_REQ_TOKEN) return;
+
+                const rows = Array.isArray(res.data) ? res.data : (Array.isArray(res.data?.items) ? res.data.items : []);
+                if (!rows.length) {
+                    badge.textContent = 'ไม่พบข้อมูลรายข้อ';
+                    box.innerHTML = `<div class="text-muted small">ไม่พบผลวิเคราะห์รายข้อสำหรับรอบสอบนี้</div>`;
+                    return;
+                }
+
+                ITEM_ANALYSIS_DATA = rows.map((it, i) => ({
+                    no: i + 1,
+                    code: pick(it, ['question_code', 'code', 'question_id'], `Q${i + 1}`),
+                    stem: String(pick(it, ['q_text', 'question_text', 'stem', 'topic'], '-')).replace(/<[^>]+>/g, '').slice(0, 90),
+                    p: toNum(pick(it, ['p', 'p_value', 'difficulty', 'difficulty_p']), null),
+                    r: toNum(pick(it, ['r', 'r_value', 'discrimination', 'discrimination_r']), null),
+                    n: toNum(pick(it, ['n', 'total', 'attempts', 'respondent_count']), null)
+                }));
+
+                // ประมาณค่า KR-20 จาก Σp(1-p) และความแปรปรวนคะแนนดิบ (ประชากร)
+                const pList = ITEM_ANALYSIS_DATA.map(x => x.p).filter(v => v !== null && v >= 0 && v <= 1);
+                const rawVals = SCORED_ROWS.map(x => x.rawScore).filter(Number.isFinite);
+                const rawStats = computeStats(rawVals, 'POP');
+                if (pList.length >= 2 && rawStats && rawStats.popVar > 0) {
+                    const k = pList.length;
+                    const sumPQ = pList.reduce((acc, p) => acc + p * (1 - p), 0);
+                    const kr = (k / (k - 1)) * (1 - sumPQ / rawStats.popVar);
+                    if (Number.isFinite(kr) && kr >= -1 && kr <= 1) {
+                        CURRENT_KR20 = kr;
+                        document.getElementById('statKR20').textContent = `KR-20: ${fmt(kr, 3)}`;
+                    }
+                }
+
+                const pGood = ITEM_ANALYSIS_DATA.filter(x => x.p !== null && x.p >= 0.2 && x.p <= 0.8).length;
+                const rGood = ITEM_ANALYSIS_DATA.filter(x => x.r !== null && x.r >= 0.2).length;
+                badge.textContent = `${ITEM_ANALYSIS_DATA.length} ข้อ | p เหมาะสม ${pGood} | r ≥ 0.20 จำนวน ${rGood}`;
+
+                box.innerHTML = `
+          <div class="d-flex flex-wrap gap-2 mb-3 small">
+            <span class="badge badge-soft-blue px-2 py-1">จำนวนข้อสอบ: ${ITEM_ANALYSIS_DATA.length} ข้อ</span>
+            <span class="badge badge-soft-green px-2 py-1">p เหมาะสม (0.20–0.80): ${pGood} ข้อ</span>
+            <span class="badge badge-soft-teal px-2 py-1">r ใช้ได้/ดี (≥ 0.20): ${rGood} ข้อ</span>
+            ${CURRENT_KR20 !== null ? `<span class="badge badge-soft-amber px-2 py-1">ความเชื่อมั่น KR-20 ≈ ${fmt(CURRENT_KR20, 3)}</span>` : ''}
+          </div>
+          <div class="table-responsive">
+            <table class="table table-sm table-hover table-modern mb-0">
+              <thead>
+                <tr>
+                  <th class="text-center">#</th>
+                  <th>รหัสข้อ</th>
+                  <th>ข้อความโจทย์ (ย่อ)</th>
+                  <th class="text-end">ค่า p (ความยาก)</th>
+                  <th>แปลผล p</th>
+                  <th class="text-end">ค่า r (จำแนก)</th>
+                  <th>แปลผล r</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${ITEM_ANALYSIS_DATA.map(it => {
+                    const pLbl = it.p === null ? '-' : it.p > 0.8 ? '<span class="badge badge-soft-amber">ง่ายเกินไป</span>' : it.p < 0.2 ? '<span class="badge badge-soft-red">ยากเกินไป</span>' : '<span class="badge badge-soft-green">เหมาะสม</span>';
+                    const rLbl = it.r === null ? '-' : it.r >= 0.4 ? '<span class="badge badge-soft-green">ดีมาก</span>' : it.r >= 0.2 ? '<span class="badge badge-soft-blue">พอใช้</span>' : '<span class="badge badge-soft-red">ควรปรับปรุง</span>';
+                    return `<tr>
+                    <td class="text-center">${it.no}</td>
+                    <td class="fw-medium">${esc(it.code)}</td>
+                    <td class="text-muted">${esc(it.stem)}</td>
+                    <td class="text-end fw-semibold">${fmt(it.p, 3)}</td>
+                    <td>${pLbl}</td>
+                    <td class="text-end fw-semibold">${fmt(it.r, 3)}</td>
+                    <td>${rLbl}</td>
+                  </tr>`;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>`;
+            } catch (err) {
+                if (token !== ITEM_REQ_TOKEN) return;
+                badge.textContent = 'ยังเชื่อมต่อ RPC ไม่ได้';
+                box.innerHTML = `<div class="alert alert-light border small mb-0">
+          ไม่สามารถดึงผลจาก RPC <code>${esc(SCHEMA_CONFIG.rpcs.itemAnalysis)}</code> ได้ (${esc(err?.message || err)}) —
+          โปรดตรวจสอบชื่อพารามิเตอร์ของฟังก์ชันในฟังก์ชัน <code>loadItemAnalysisIfApplicable()</code> ให้ตรงกับ Supabase
+        </div>`;
+            }
+        }
+
+        /* =========================================================================
+         * 13) EXPORT EXCEL (.xlsx) & PDF
+         * ========================================================================= */
+        function exportToExcel() {
+            if (!SCORED_ROWS.length || !CURRENT_STATS) {
+                showToast('ไม่มีข้อมูลสำหรับส่งออก', 'warning');
+                return;
+            }
+            if (typeof XLSX === 'undefined') {
+                showToast('ไม่พบไลบรารี SheetJS (XLSX)', 'danger');
+                return;
+            }
+
+            const wb = XLSX.utils.book_new();
+            const st = CURRENT_STATS;
+            const unitMode = document.getElementById('fltUnitMode').value;
+            const sessLabel = document.getElementById('fltSession').selectedOptions[0]?.textContent || '';
+            const passPct = toNum(document.getElementById('fltPassPct').value, 50);
+
+            // Sheet 1: Summary_Stats
+            const sumAoA = [
+                ['รายงานสรุปค่าสถิติผลการสอบ', APP_META.schoolName],
+                ['รอบการสอบ', sessLabel],
+                ['ระดับชั้น / ห้องเรียน', `${document.getElementById('fltGrade').value} / ${document.getElementById('fltRoom').value}`],
+                ['หน่วยการคำนวณ', unitMode === 'PCT' ? 'ร้อยละ (%)' : 'คะแนนดิบ'],
+                ['เกณฑ์สอบผ่าน (%)', passPct],
+                ['วันที่ออกรายงาน', new Date().toLocaleString('th-TH')],
+                [],
+                ['ตัวชี้วัดทางสถิติ', 'ค่า'],
+                ['จำนวนผู้เข้าสอบ (N)', st.n],
+                ['ค่าเฉลี่ยเลขคณิต (Mean)', Number(st.mean.toFixed(4))],
+                ['มัธยฐาน (Median, Q2)', Number(st.median.toFixed(4))],
+                ['ฐานนิยม (Mode)', `${st.modeObj.label} (${st.modeObj.note})`],
+                ['ส่วนเบี่ยงเบนมาตรฐานตัวอย่าง (Sample SD, s)', st.sampleSD !== null ? Number(st.sampleSD.toFixed(4)) : '-'],
+                ['ส่วนเบี่ยงเบนมาตรฐานประชากร (Population SD, σ)', Number(st.popSD.toFixed(4))],
+                ['ความแปรปรวน (Variance)', st.variance !== null ? Number(st.variance.toFixed(4)) : '-'],
+                ['สัมประสิทธิ์การกระจาย (CV %)', st.cv !== null ? Number(st.cv.toFixed(2)) : '-'],
+                ['คะแนนต่ำสุด (Min)', st.min],
+                ['คะแนนสูงสุด (Max)', st.max],
+                ['พิสัย (Range)', st.range],
+                ['Q1 (P25)', Number(st.q1.toFixed(4))],
+                ['Q3 (P75)', Number(st.q3.toFixed(4))],
+                ['IQR', Number(st.iqr.toFixed(4))],
+                ['P10', Number(st.p10.toFixed(4))],
+                ['P90', Number(st.p90.toFixed(4))],
+                ['ความเบ้ (Skewness)', st.skewness !== null ? Number(st.skewness.toFixed(4)) : '-'],
+                ['ความโด่งส่วนเกิน (Excess Kurtosis)', st.kurtosis !== null ? Number(st.kurtosis.toFixed(4)) : '-'],
+                ['จำนวน Outliers', st.outliers.length],
+                ['อัตราการสอบผ่าน (%)', Number(((SCORED_ROWS.filter(r => r.passed).length / st.n) * 100).toFixed(2))],
+                ['เกรดเฉลี่ยกลุ่ม (GPA)', Number((SCORED_ROWS.reduce((a, b) => a + b.gradePoint, 0) / st.n).toFixed(2))],
+                ['ความเชื่อมั่น (KR-20)', CURRENT_KR20 !== null ? Number(CURRENT_KR20.toFixed(4)) : '-']
+            ];
+            const wsSum = XLSX.utils.aoa_to_sheet(sumAoA);
+            wsSum['!cols'] = [{ wch: 42 }, { wch: 28 }];
+            XLSX.utils.book_append_sheet(wb, wsSum, 'Summary_Stats');
+
+            // Sheet 2: Room_Comparison
+            const wsRoom = XLSX.utils.json_to_sheet(CURRENT_ROOMS.map(r => ({
+                'ห้องเรียน': r.room,
+                'N': r.n,
+                'Mean': Number(r.mean.toFixed(2)),
+                'Median': Number(r.median.toFixed(2)),
+                'SD': r.sd !== null ? Number(r.sd.toFixed(2)) : null,
+                'Min': r.min,
+                'Max': r.max,
+                'Range': r.range,
+                'Q1': Number(r.q1.toFixed(2)),
+                'Q3': Number(r.q3.toFixed(2)),
+                'IQR': Number(r.iqr.toFixed(2)),
+                'สอบผ่าน (%)': Number(r.passRate.toFixed(2)),
+                'GPA': Number(r.gpa.toFixed(2)),
+                'Outliers': r.outliers
+            })));
+            XLSX.utils.book_append_sheet(wb, wsRoom, 'Room_Comparison');
+
+            // Sheet 3: Frequency_Dist
+            const wsFreq = XLSX.utils.json_to_sheet(CURRENT_FREQ.map(b => ({
+                'ช่วงคะแนน': b.label,
+                'จุดกึ่งกลาง': Number(b.mid.toFixed(2)),
+                'ความถี่ (f)': b.count,
+                'ร้อยละ (%)': Number(b.relPct.toFixed(2)),
+                'ความถี่สะสม (F)': b.cumCount,
+                'ความถี่สะสม (%)': Number(b.cumPct.toFixed(2))
+            })));
+            XLSX.utils.book_append_sheet(wb, wsFreq, 'Frequency_Dist');
+
+            // Sheet 4: Grade_Distribution
+            const wsGrade = XLSX.utils.json_to_sheet(CURRENT_GRADES.map(g => ({
+                'เกรด': g.grade,
+                'ช่วงร้อยละ (%)': g.rangeText,
+                'จำนวน (คน)': g.count,
+                'ร้อยละ (%)': Number(g.pct.toFixed(2)),
+                'ร้อยละสะสม (%)': Number(g.cumPct.toFixed(2))
+            })));
+            XLSX.utils.book_append_sheet(wb, wsGrade, 'Grade_Distribution');
+
+            // Sheet 5: Student_Scores
+            const wsStu = XLSX.utils.json_to_sheet(getSortedStudents().map((r, i) => ({
+                'ลำดับ': i + 1,
+                'รหัสนักเรียน': r.studentCode,
+                'ชื่อ-สกุล': r.fullName,
+                'ระดับชั้น': r.grade,
+                'ห้องเรียน': r.roomLabel,
+                'รอบการสอบ': r.sessionTitle,
+                'คะแนนดิบ': r.rawScore,
+                'คะแนนเต็ม': r.maxScore,
+                'ร้อยละ (%)': Number((r.pct ?? 0).toFixed(2)),
+                'Z-score': r.zScore !== null ? Number(r.zScore.toFixed(3)) : null,
+                'T-score': r.tScore !== null ? Number(r.tScore.toFixed(2)) : null,
+                'Percentile Rank': r.pr !== null ? Number(r.pr.toFixed(2)) : null,
+                'เกรด': r.gradePoint,
+                'ผลการสอบ': r.passed ? 'ผ่าน' : 'ไม่ผ่าน',
+                'จำนวนสลับแท็บ': r.violations,
+                'เวลาที่ใช้ (วินาที)': r.durationSec !== null ? Math.round(r.durationSec) : null,
+                'วันที่ส่ง': r.submittedAt
+            })));
+            XLSX.utils.book_append_sheet(wb, wsStu, 'Student_Scores');
+
+            // Sheet 6: Item_Analysis (ถ้ามี)
+            if (ITEM_ANALYSIS_DATA.length) {
+                const wsItem = XLSX.utils.json_to_sheet(ITEM_ANALYSIS_DATA.map(it => ({
+                    'ข้อที่': it.no,
+                    'รหัสข้อ': it.code,
+                    'โจทย์ (ย่อ)': it.stem,
+                    'ค่า p (ความยาก)': it.p,
+                    'ค่า r (อำนาจจำแนก)': it.r,
+                    'จำนวนผู้ตอบ': it.n
+                })));
+                XLSX.utils.book_append_sheet(wb, wsItem, 'Item_Analysis');
+            }
+
+            const stamp = new Date().toISOString().slice(0, 10);
+            XLSX.writeFile(wb, `exam-statistics-${stamp}.xlsx`);
+            showToast('ส่งออกไฟล์ Excel สำเร็จ', 'success');
+        }
+
+        function snapshotChartsForPrint() {
+            const pairs = [
+                ['histogram', 'imgHistogram'],
+                ['gradeDonut', 'imgGradeDonut'],
+                ['roomCompare', 'imgRoomCompare'],
+                ['ogive', 'imgOgive']
+            ];
+            for (const [k, imgId] of pairs) {
+                const c = CHARTS[k];
+                const img = document.getElementById(imgId);
+                if (c && img) {
+                    try {
+                        img.src = c.toBase64Image('image/png', 1);
+                    } catch (e) {
+                        console.warn('Chart snapshot failed:', k, e);
+                    }
+                }
+            }
+        }
+
+        function printAsPdf() {
+            if (!SCORED_ROWS.length) {
+                showToast('ไม่มีข้อมูลสำหรับพิมพ์รายงาน', 'warning');
+                return;
+            }
+            snapshotChartsForPrint();
+            setTimeout(() => window.print(), 120);
+        }
+
+        async function downloadDirectPdf() {
+            if (!SCORED_ROWS.length) {
+                showToast('ไม่มีข้อมูลสำหรับส่งออก PDF', 'warning');
+                return;
+            }
+            if (typeof html2pdf === 'undefined') {
+                printAsPdf();
+                return;
+            }
+            snapshotChartsForPrint();
+            document.body.classList.add('exporting-pdf');
+            showToast('กำลังสร้างไฟล์ PDF โปรดรอสักครู่...', 'info');
+            try {
+                const target = document.getElementById('reportExportArea');
+                const stamp = new Date().toISOString().slice(0, 10);
+                await html2pdf().set({
+                    margin: [8, 8, 8, 8],
+                    filename: `exam-statistics-${stamp}.pdf`,
+                    image: { type: 'jpeg', quality: 0.95 },
+                    html2canvas: { scale: 2, useCORS: true, backgroundColor: '#FFFFFF' },
+                    jsPDF: { unit: 'mm', format: 'a4', orientation: 'landscape' },
+                    pagebreak: { mode: ['avoid-all', 'css', 'legacy'] }
+                }).from(target).save();
+                showToast('ดาวน์โหลดไฟล์ PDF สำเร็จ', 'success');
+            } catch (err) {
+                console.error(err);
+                showToast('ไม่สามารถสร้าง PDF อัตโนมัติได้ กรุณาใช้ปุ่ม พิมพ์ / PDF', 'warning');
+            } finally {
+                document.body.classList.remove('exporting-pdf');
+            }
+        }
+
+        /* =========================================================================
+         * 14) EVENTS & INITIALIZATION
+         * ========================================================================= */
+        function bindEvents() {
+            ['fltSession', 'fltRoom', 'fltStatus', 'fltDateFrom', 'fltDateTo', 'fltUnitMode', 'fltPassPct', 'fltBinSize', 'fltSdType']
+                .forEach(id => {
+                    document.getElementById(id).addEventListener('change', () => {
+                        STUDENT_PAGE = 1;
+                        applyFiltersAndRender();
+                    });
+                });
+
+            document.getElementById('fltGrade').addEventListener('change', () => {
+                refreshRoomDropdown();
+                STUDENT_PAGE = 1;
+                applyFiltersAndRender();
+            });
+
+            let searchTimer = null;
+            document.getElementById('fltSearch').addEventListener('input', () => {
+                clearTimeout(searchTimer);
+                searchTimer = setTimeout(() => {
+                    STUDENT_PAGE = 1;
+                    applyFiltersAndRender();
+                }, 200);
+            });
+
+            document.getElementById('studentPageSize').addEventListener('change', () => {
+                STUDENT_PAGE = 1;
+                renderStudentTable();
+            });
+
+            // Table Sorting (Rooms)
+            document.querySelectorAll('#roomTable thead th.sortable').forEach(th => {
+                th.addEventListener('click', () => {
+                    const key = th.dataset.sort;
+                    ROOM_SORT = { key, dir: (ROOM_SORT.key === key && ROOM_SORT.dir === 'desc') ? 'asc' : 'desc' };
+                    renderRoomTable();
+                });
+            });
+
+            // Table Sorting (Students)
+            document.querySelectorAll('#studentTable thead th.sortable').forEach(th => {
+                th.addEventListener('click', () => {
+                    const key = th.dataset.sort;
+                    STUDENT_SORT = { key, dir: (STUDENT_SORT.key === key && STUDENT_SORT.dir === 'desc') ? 'asc' : 'desc' };
+                    STUDENT_PAGE = 1;
+                    renderStudentTable();
+                });
+            });
+
+            // Active highlight ใน Sidebar ตาม Section ที่กด
+            document.querySelectorAll('#sidebarSectionNav .nav-link').forEach(a => {
+                a.addEventListener('click', () => {
+                    document.querySelectorAll('#sidebarSectionNav .nav-link').forEach(x => x.classList.remove('active'));
+                    a.classList.add('active');
+                    toggleSidebar(false);
+                });
+            });
+
+            window.addEventListener('beforeprint', snapshotChartsForPrint);
+        }
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            bindEvents();
+            SB = initSupabaseClient();
+            if (!SB) {
+                showLoginScreen('ไม่พบการตั้งค่า Supabase ใน ./config.js กรุณาตรวจสอบว่าไฟล์ statistics.html อยู่ในโฟลเดอร์เดียวกับ config.js และหน้า admin');
+                return;
+            }
+
+            const { data: { session } } = await SB.auth.getSession();
+            if (session) {
+                await enterApp(session);
+            } else {
+                showLoginScreen();
+            }
+
+            SB.auth.onAuthStateChange((event, session) => {
+                if (event === 'SIGNED_OUT' || !session) {
+                    showLoginScreen();
+                }
+            });
+        });
+    </script>
+</body>
+
+</html>
