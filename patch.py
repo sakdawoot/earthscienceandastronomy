@@ -3,116 +3,74 @@ import sys
 from pathlib import Path
 
 SRC_FILE = Path(sys.argv[1]) if len(sys.argv) > 1 else Path("student.html")
-OUT_FILE = Path("student_mobile_v3.html")
+OUT_FILE = Path("student_overlay_v4.html")
 
-SCRIPT_TAG_ID = "mobileOverlayProctorV3"
+OLD_TAG_ID = "mobileOverlayProctorV3"
+NEW_TAG_ID = "overlayOnlyProctorV4"
 
-MOBILE_V3_SCRIPT = r'''<script id="mobileOverlayProctorV3">
+OVERLAY_V4_SCRIPT = r"""<script id="overlayOnlyProctorV4">
 (function () {
-  if (window.__MOBILE_OVERLAY_PROCTOR_V31_ACTIVE__) return;
-  window.__MOBILE_OVERLAY_PROCTOR_V31_ACTIVE__ = true;
+  if (window.__OVERLAY_ONLY_PROCTOR_V4_ACTIVE__) return;
+  window.__OVERLAY_ONLY_PROCTOR_V4_ACTIVE__ = true;
 
-  // ปรับค่าเกณฑ์ได้ที่จุดเดียว (V3.1 — แก้ false positive ตอนเริ่มสอบ)
+  // ==================== ตั้งค่าหลัก (ปรับได้ที่จุดเดียว) ====================
   const CFG = {
-    TABLET_MIN_SIDE_PX: 600,
+    // ไม่ตรวจจับการย่อหน้าจอ / Resize / Split เล็กน้อย
+    ENABLE_MAJOR_SPLIT_SCREEN: false, // เปลี่ยนเป็น true ได้หากต้องการจับเฉพาะแบ่งจอครึ่งต่อครึ่ง (กว้างหาย > 28%)
+    MAJOR_SPLIT_WIDTH_PCT: 0.28,
 
-    // เกณฑ์เทียบ "การหดลงจากฐานจริงหลังหน้าสอบนิ่ง" (จับการย่อจอเล็กน้อยหลังเริ่มสอบ)
-    TABLET_WIDTH_LOST_PX: 14,
-    TABLET_HEIGHT_LOST_PX: 95,
-    TABLET_HEIGHT_SCROLL_PX: 145,
+    // จังหวะเวลากันแจ้งเตือนผิดพลาด (ms)
+    LAUNCH_GRACE_MS: 3500,        // รอหลังหน้าข้อสอบเปิดนิ่ง 3.5 วินาที (กัน modal/keyboard/fullscreen/MathJax)
+    FS_TRANSITION_GRACE_MS: 1600, // รอหลังเข้า/ออกโหมดเต็มหน้าจอ
+    ROTATION_GRACE_MS: 1800,      // รอหลังหมุนหน้าจอมือถือ/iPad
+    ACK_GRACE_MS: 1200,           // รอหลังกดรับทราบคำเตือน
+    SELECT_GRACE_MS: 8000,        // ผ่อนผันขณะเปิดเมนูเลือก <select> บน iOS/Android
 
-    PHONE_WIDTH_LOST_PX: 14,
-    PHONE_HEIGHT_LOST_PX: 120,
-    PHONE_HEIGHT_SCROLL_PX: 175,
-
-    DESKTOP_WIDTH_LOST_PX: 18,
-    DESKTOP_HEIGHT_LOST_PX: 80,
-
-    // เกณฑ์เทียบ "หน้าจอเต็ม" เฉพาะกรณีแอบเปิดแบ่งหน้าจอ/หน้าต่างลอยค้างไว้ก่อนกดเริ่มสอบ
-    // (เว้นระยะเผื่อแถบ URL/Tab/Bookmarks/Dynamic Island/Zoom 110%/LINE in-app browser/Dock/Notch)
-    TABLET_SCREEN_W_MIN_PX: 70,
-    TABLET_SCREEN_W_PCT: 0.12,
-    TABLET_SCREEN_H_MIN_PX: 255,
-    TABLET_SCREEN_H_MAX_PX: 310,
-    TABLET_SCREEN_H_PCT: 0.30,
-
-    PHONE_SCREEN_W_PORT_MIN_PX: 45,
-    PHONE_SCREEN_W_PORT_PCT: 0.12,
-    PHONE_SCREEN_W_LAND_MIN_PX: 150,
-    PHONE_SCREEN_W_LAND_PCT: 0.22,
-    PHONE_SCREEN_H_PORT_MIN_PX: 260,
-    PHONE_SCREEN_H_PORT_PCT: 0.34,
-    PHONE_SCREEN_H_LAND_MIN_PX: 165,
-    PHONE_SCREEN_H_LAND_PCT: 0.42,
-
-    DESKTOP_SCREEN_W_MIN_PX: 120,
-    DESKTOP_SCREEN_W_PCT: 0.15,
-    DESKTOP_SCREEN_H_MIN_PX: 140,
-    DESKTOP_SCREEN_H_PCT: 0.20,
-
-    // outerWidth/outerHeight (ใช้ outerHeight เฉพาะเมื่อ innerHeight หดตามจริง กัน quirk ของ Safari)
-    OUTER_WIDTH_LOST_PX: 14,
-    OUTER_HEIGHT_CONFIRM_PX: 90,
-    OUTER_HEIGHT_MIN_INNER_DROP_PX: 50,
-
-    // ตำแหน่งหน้าต่าง (จับเฉพาะเมื่อขยับพร้อมย่อจอ หรือลากหลุดไกลบนเดสก์ท็อป)
-    SCREEN_POS_SHIFT_WITH_SHRINK_PX: 40,
-    SCREEN_POS_SHIFT_DESKTOP_ONLY_PX: 140,
-
-    // กฎตรวจจับร่วม: ย่อจอเล็กน้อยพร้อมเสียโฟกัส/ปัดเรียกแอพ
-    COMBO_BLUR_WINDOW_MS: 2000,
-    COMBO_WIDTH_LOST_PX: 8,
-    COMBO_HEIGHT_LOST_PX: 36,
-
-    // visualViewport หดลงจากฐานจริงของ vvH (ไม่ใช่เทียบ raw innerHeight - vvH)
-    VV_DROP_TABLET_PX: 95,
-    VV_DROP_PHONE_PX: 120,
-
-    // จังหวะเวลา
-    SCROLL_URLBAR_WINDOW_MS: 1000,
-    ROTATION_GRACE_MS: 2000,
-    FS_TRANSITION_GRACE_MS: 1300,
-    LAUNCH_GRACE_MS: 3200,
-    ACK_GRACE_MS: 800,
-    BLUR_MIN_PEEK_MS: 140,
-    BLUR_CONFIRM_DELAY_MS: 65,
-    POLL_INTERVAL_MS: 200,
-    FREEZE_SUSPEND_MS: 3500
+    // เกณฑ์ตรวจจับการเปิดแอพซ้อนทับ / สลับแอพ
+    BLUR_CONFIRM_MS: 220,         // เสียโฟกัสนาน >= 220ms ถึงนับ (กันการกะพริบ 1-2 เฟรม)
+    FOCUS_POLL_INTERVAL_MS: 250,  // รอบเช็ก document.hasFocus()
+    FOCUS_LOST_CONSEC_TICKS: 2,   // ต้องหลุดโฟกัสติดกัน >= 2 รอบ (~500ms) กรณี poll
+    TAB_HIDDEN_CONFIRM_MS: 250,   // พับหน้าจอ/สลับแท็บนาน >= 250ms ถึงนับ
+    CURTAIN_SHOW_DELAY_MS: 180    // หน่วงม่านดำเล็กน้อยกันกะพริบตอนระบบจัดการ UI ภายใน
   };
 
-  let V3_SESSION_KEY = '';
-  let V3_SESSION_STARTED_AT = 0;
-  let V3_SETTLED = false;
+  // รหัสการย่อหน้าจอ/ขนาดหน้าต่างที่สั่งปิดถาวรตามความต้องการล่าสุด
+  const DISABLED_CODES = new Set([
+    'WINDOW_RESIZED',
+    'SPLIT_SCREEN',
+    'SPLIT_SCREEN_VERTICAL',
+    'WINDOW_MOVED',
+    'APP_OVERLAY_RESIZE',
+    'DOCKED_DEVTOOLS'
+  ]);
 
-  let V3_OVERLAY_LOCK = false;
-  let V3_OVERLAY_LOCK_REASON = '';
+  // รหัสหลุดโฟกัส/ซ้อนทับที่ให้ V4 เป็นคนคุมจุดเดียว (กัน listener เก่าซ้อนทับหรือยิงผิด)
+  const MANAGED_FOCUS_CODES = new Set([
+    'APP_OVERLAY_FOCUS_LOST',
+    'WINDOW_FOCUS_LOST',
+    'WINDOW_BLUR',
+    'POINTER_LEFT_WINDOW'
+  ]);
 
-  let V3_MAX_W = 0;
-  let V3_MAX_H = 0;
-  let V3_MAX_VV_H = 0;
-  let V3_MAX_OUTER_W = 0;
-  let V3_MAX_OUTER_H = 0;
-  let V3_BASE_SCREEN_X = null;
-  let V3_BASE_SCREEN_Y = null;
+  let V4_SESSION_KEY = '';
+  let V4_SESSION_STARTED_AT = 0;
+  let V4_HAD_FOCUS_ONCE = false;
 
-  let V3_LAST_ANGLE = null;
-  let V3_LAST_IS_LAND = null;
-  let V3_ROTATION_GRACE_UNTIL = 0;
-  let V3_FS_GRACE_UNTIL = 0;
-  let V3_LAST_ACK_GRACE_MS = 0;
+  let V4_OVERLAY_LOCK = false;
+  let V4_BLUR_STARTED_AT = 0;
+  let V4_HIDDEN_STARTED_AT = 0;
+  let V4_UNFOCUS_STREAK = 0;
 
-  let V3_LAST_SCROLL_Y = 0;
-  let V3_LAST_SCROLL_Y_CHANGE_MS = 0;
+  let V4_FS_GRACE_UNTIL = 0;
+  let V4_ROT_GRACE_UNTIL = 0;
+  let V4_ACK_GRACE_UNTIL = 0;
+  let V4_LAST_SELECT_MS = 0;
 
-  let V3_LAST_SELECT_MS = 0;
-  let V3_LAST_BLUR_MS = 0;
-  let V3_BLUR_STARTED_AT = 0;
-  let V3_LAST_CANCEL_MS = 0;
-  let V3_LAST_TICK_MS = 0;
-  let V3_PENDING_RESIZE_TIMER = null;
-  let V3_FAST_CHECK_TIMERS = [];
+  let V4_BLUR_TIMER = null;
+  let V4_CURTAIN_TIMER = null;
+  let V4_HIDDEN_TIMER = null;
 
-  function v3IsExamActive() {
+  function v4IsExamActive() {
     try {
       return typeof isExamActive === 'function' && Boolean(isExamActive()) && typeof EXAM_STATE !== 'undefined' && EXAM_STATE;
     } catch (_) {
@@ -120,743 +78,406 @@ MOBILE_V3_SCRIPT = r'''<script id="mobileOverlayProctorV3">
     }
   }
 
-  function v3IsSubmitting() {
+  function v4IsSubmitting() {
     return Boolean(typeof EXAM_STATE !== 'undefined' && EXAM_STATE && EXAM_STATE.isSubmitting);
   }
 
-  function v3IsFullscreenNow() {
-    return Boolean(document.fullscreenElement || document.webkitFullscreenElement);
-  }
-
-  function v3IsMobileOrTouch() {
+  function v4IsMobileOrTouch() {
     const ua = navigator.userAgent || '';
     const isIpadDesktopUA = navigator.platform === 'MacIntel' && (navigator.maxTouchPoints || 0) > 1;
     const isMobileUA = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(ua);
     return isIpadDesktopUA || isMobileUA;
   }
 
-  function v3IsTabletLike() {
-    const ua = navigator.userAgent || '';
-    const isIpad = /iPad/i.test(ua) || (navigator.platform === 'MacIntel' && (navigator.maxTouchPoints || 0) > 1);
-    const s = window.screen || {};
-    const minSide = Math.min(Number(s.width || s.availWidth || 0), Number(s.height || s.availHeight || 0));
-    return isIpad || (v3IsMobileOrTouch() && minSide >= CFG.TABLET_MIN_SIDE_PX);
-  }
-
-  function v3GetPhysicalAngle() {
+  function v4HasFocus() {
     try {
-      if (window.screen && window.screen.orientation && typeof window.screen.orientation.angle === 'number') {
-        return window.screen.orientation.angle;
-      }
-      if (typeof window.orientation === 'number') {
-        return window.orientation;
-      }
-    } catch (_) {}
-    return null;
-  }
-
-  function v3GetScreenPos() {
-    const sx = typeof window.screenX === 'number'
-      ? window.screenX
-      : (typeof window.screenLeft === 'number' ? window.screenLeft : null);
-    const sy = typeof window.screenY === 'number'
-      ? window.screenY
-      : (typeof window.screenTop === 'number' ? window.screenTop : null);
-    return { x: sx, y: sy };
-  }
-
-  function v3GetOrientedScreen() {
-    const s = window.screen || {};
-    const sw = Number(s.availWidth || s.width || 0);
-    const sh = Number(s.availHeight || s.height || 0);
-    if (!sw || !sh) return { w: 0, h: 0, isLand: window.innerWidth > window.innerHeight };
-
-    const angle = v3GetPhysicalAngle();
-    let isLand;
-    if (angle === 90 || angle === -90 || angle === 270) {
-      isLand = true;
-    } else if (angle === 0 || angle === 180) {
-      isLand = false;
-    } else {
-      isLand = window.innerWidth > window.innerHeight;
-    }
-
-    return {
-      w: isLand ? Math.max(sw, sh) : Math.min(sw, sh),
-      h: isLand ? Math.min(sw, sh) : Math.max(sw, sh),
-      isLand: isLand
-    };
-  }
-
-  function v3GetMetrics() {
-    const iw = Math.round(window.innerWidth || document.documentElement.clientWidth || 0);
-    const ih = Math.round(window.innerHeight || document.documentElement.clientHeight || 0);
-    const ow = Math.round(window.outerWidth || 0);
-    const oh = Math.round(window.outerHeight || 0);
-    const vv = window.visualViewport || null;
-    const scale = vv && typeof vv.scale === 'number' ? vv.scale : 1;
-    const isPinchZoomed = scale > 1.05;
-    const vvW = vv && vv.width ? Math.round(vv.width) : iw;
-    const vvH = vv && vv.height ? Math.round(vv.height) : ih;
-
-    const effW = (!isPinchZoomed && vv && vv.width) ? Math.min(iw, vvW) : iw;
-    const effH = (!isPinchZoomed && vv && vv.height) ? Math.min(ih, vvH) : ih;
-
-    return { iw, ih, ow, oh, vvW, vvH, effW, effH, isPinchZoomed, scale };
-  }
-
-  function v3GetLaunchAt() {
-    if (typeof EXAM_STATE !== 'undefined' && EXAM_STATE && EXAM_STATE.examLaunchedAtMs > 0) {
-      return EXAM_STATE.examLaunchedAtMs;
-    }
-    return V3_SESSION_STARTED_AT;
-  }
-
-  function v3IsInGraceWindow(now) {
-    const launchAt = v3GetLaunchAt();
-    if (launchAt && now - launchAt < CFG.LAUNCH_GRACE_MS) return 'launch';
-    if (now < V3_FS_GRACE_UNTIL) return 'fs';
-    if (now < V3_ROTATION_GRACE_UNTIL) return 'rot';
-    return '';
-  }
-
-  function v3IsNativeSelectGraceActive() {
-    if (document.hidden) return false;
-    const active = document.activeElement;
-    const activeIsSelect = Boolean(active && active.tagName === 'SELECT');
-    const recentSelect = V3_LAST_SELECT_MS > 0 && (Date.now() - V3_LAST_SELECT_MS < 6000);
-    return activeIsSelect && recentSelect;
-  }
-
-  function v3IsRecentScroll() {
-    return V3_LAST_SCROLL_Y_CHANGE_MS > 0 && (Date.now() - V3_LAST_SCROLL_Y_CHANGE_MS < CFG.SCROLL_URLBAR_WINDOW_MS);
-  }
-
-  function v3HasTextInputFocused() {
-    const el = document.activeElement;
-    if (!el) return false;
-    const tag = (el.tagName || '').toUpperCase();
-    return tag === 'INPUT' || tag === 'TEXTAREA' || Boolean(el.isContentEditable);
-  }
-
-  function v3ClearTransientSignals() {
-    V3_BLUR_STARTED_AT = 0;
-    V3_LAST_BLUR_MS = 0;
-    V3_LAST_CANCEL_MS = 0;
-  }
-
-  function v3ResetBaseline() {
-    if (document.hidden) return;
-    const m = v3GetMetrics();
-    if (m.effW <= 0 || m.effH <= 0) return;
-    const os = v3GetOrientedScreen();
-    const pos = v3GetScreenPos();
-    V3_MAX_W = m.effW;
-    V3_MAX_H = m.effH;
-    V3_MAX_VV_H = m.isPinchZoomed ? m.ih : m.vvH;
-    V3_MAX_OUTER_W = m.ow > 0 ? m.ow : 0;
-    V3_MAX_OUTER_H = m.oh > 0 ? m.oh : 0;
-    V3_BASE_SCREEN_X = pos.x;
-    V3_BASE_SCREEN_Y = pos.y;
-    V3_LAST_ANGLE = v3GetPhysicalAngle();
-    V3_LAST_IS_LAND = os.isLand;
-    V3_LAST_SCROLL_Y = window.scrollY || window.pageYOffset || 0;
-    if (typeof EXAM_STATE !== 'undefined' && EXAM_STATE) {
-      EXAM_STATE.initialWidth = m.effW;
-      EXAM_STATE.initialHeight = m.effH;
+      return typeof document.hasFocus === 'function' ? document.hasFocus() : true;
+    } catch (_) {
+      return true;
     }
   }
 
-  function v3EnsureSession() {
-    if (!v3IsExamActive()) {
-      V3_SESSION_KEY = '';
-      V3_SESSION_STARTED_AT = 0;
-      V3_SETTLED = false;
-      V3_LAST_TICK_MS = 0;
+  function v4ClearTimers() {
+    if (V4_BLUR_TIMER) { clearTimeout(V4_BLUR_TIMER); V4_BLUR_TIMER = null; }
+    if (V4_CURTAIN_TIMER) { clearTimeout(V4_CURTAIN_TIMER); V4_CURTAIN_TIMER = null; }
+    if (V4_HIDDEN_TIMER) { clearTimeout(V4_HIDDEN_TIMER); V4_HIDDEN_TIMER = null; }
+  }
+
+  function v4EnsureSession() {
+    if (!v4IsExamActive()) {
+      V4_SESSION_KEY = '';
+      V4_SESSION_STARTED_AT = 0;
+      V4_HAD_FOCUS_ONCE = false;
+      V4_OVERLAY_LOCK = false;
+      V4_BLUR_STARTED_AT = 0;
+      V4_HIDDEN_STARTED_AT = 0;
+      V4_UNFOCUS_STREAK = 0;
+      v4ClearTimers();
+      v4HideCurtain(true);
       return false;
     }
     const sid = (EXAM_STATE.session && EXAM_STATE.session.session_id) ? EXAM_STATE.session.session_id : 'active';
     const launchAt = EXAM_STATE.examLaunchedAtMs || 0;
     const key = sid + '|' + launchAt;
-    if (key !== V3_SESSION_KEY) {
-      V3_SESSION_KEY = key;
-      V3_SESSION_STARTED_AT = Date.now();
-      V3_SETTLED = false;
-      V3_OVERLAY_LOCK = false;
-      V3_OVERLAY_LOCK_REASON = '';
-      V3_LAST_TICK_MS = Date.now();
-      v3ClearTransientSignals();
-      v3ResetBaseline();
+    if (key !== V4_SESSION_KEY) {
+      V4_SESSION_KEY = key;
+      V4_SESSION_STARTED_AT = Date.now();
+      V4_HAD_FOCUS_ONCE = v4HasFocus();
+      V4_OVERLAY_LOCK = false;
+      V4_BLUR_STARTED_AT = 0;
+      V4_HIDDEN_STARTED_AT = 0;
+      V4_UNFOCUS_STREAK = 0;
+      v4ClearTimers();
     }
     return true;
   }
 
-  function v3CheckOrientationFlip() {
-    const angle = v3GetPhysicalAngle();
-    const os = v3GetOrientedScreen();
-    const m = v3GetMetrics();
-
-    const angleChanged = (angle !== null && V3_LAST_ANGLE !== null && angle !== V3_LAST_ANGLE);
-    const fallbackFlipped = (angle === null && V3_LAST_IS_LAND !== null && os.isLand !== V3_LAST_IS_LAND && m.effW > V3_MAX_W + 40);
-
-    if (angleChanged || fallbackFlipped) {
-      V3_LAST_ANGLE = angle;
-      V3_LAST_IS_LAND = os.isLand;
-      V3_ROTATION_GRACE_UNTIL = Date.now() + CFG.ROTATION_GRACE_MS;
-      v3ClearTransientSignals();
-      v3ResetBaseline();
-      return true;
-    }
-    if (V3_LAST_ANGLE === null && angle !== null) V3_LAST_ANGLE = angle;
-    if (V3_LAST_IS_LAND === null) V3_LAST_IS_LAND = os.isLand;
-    return false;
+  function v4GetGraceReason(now) {
+    const launchBase = Math.max(V4_SESSION_STARTED_AT || 0, (typeof EXAM_STATE !== 'undefined' && EXAM_STATE && EXAM_STATE.examLaunchedAtMs) ? EXAM_STATE.examLaunchedAtMs : 0);
+    if (launchBase > 0 && now - launchBase < CFG.LAUNCH_GRACE_MS) return 'launch';
+    if (now < V4_FS_GRACE_UNTIL) return 'fs';
+    if (now < V4_ROT_GRACE_UNTIL) return 'rot';
+    if (now < V4_ACK_GRACE_UNTIL) return 'ack';
+    return '';
   }
 
-  function v3BuildDiagText(code) {
-    const m = v3GetMetrics();
-    const os = v3GetOrientedScreen();
-    const pos = v3GetScreenPos();
-    const shiftX = (V3_BASE_SCREEN_X !== null && pos.x !== null) ? Math.abs(pos.x - V3_BASE_SCREEN_X) : 0;
-    const shiftY = (V3_BASE_SCREEN_Y !== null && pos.y !== null) ? Math.abs(pos.y - V3_BASE_SCREEN_Y) : 0;
-    const mode = v3IsMobileOrTouch() ? (v3IsTabletLike() ? 'tablet' : 'phone') : 'desktop';
-    const hasFocus = typeof document.hasFocus !== 'function' ? true : document.hasFocus();
-    return (
-      'code=' + (code || '-') +
-      ' | mode=' + mode + (os.isLand ? '-L' : '-P') +
-      ' | iw×ih=' + m.iw + '×' + m.ih +
-      ' | max=' + V3_MAX_W + '×' + V3_MAX_H +
-      ' | scr=' + os.w + '×' + os.h +
-      ' | out=' + m.ow + '×' + m.oh +
-      ' | vv=' + m.vvW + '×' + m.vvH + '(maxH=' + V3_MAX_VV_H + ')' +
-      ' | shift=' + shiftX + ',' + shiftY +
-      ' | focus=' + (hasFocus ? 'T' : 'F') +
-      ' | fs=' + (v3IsFullscreenNow() ? 'T' : 'F') +
-      ' | scrRecent=' + (v3IsRecentScroll() ? 'T' : 'F')
-    );
+  function v4IsNativeSelectOpen() {
+    if (document.hidden) return false;
+    const el = document.activeElement;
+    const isSel = Boolean(el && el.tagName === 'SELECT');
+    const recentSel = V4_LAST_SELECT_MS > 0 && (Date.now() - V4_LAST_SELECT_MS < CFG.SELECT_GRACE_MS);
+    return isSel && recentSel;
   }
 
-  function v3EnsureFocusCurtainDom() {
+  function v4EnsureCurtainDom() {
     let curtain = document.getElementById('focusLossCurtain');
-    if (!curtain) {
-      curtain = document.createElement('div');
-      curtain.id = 'focusLossCurtain';
-      curtain.className = 'hidden';
-      curtain.style.cssText = 'position:fixed;inset:0;z-index:2040;background:rgba(15,23,42,0.93);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;padding:18px;';
-      curtain.innerHTML =
-        '<div id="focusLossCurtainCard" style="max-width:460px;width:100%;background:#FFFFFF;border-radius:18px;padding:24px 20px;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,0.4);">' +
-          '<div style="font-size:2.4rem;line-height:1;margin-bottom:10px;">⚠️</div>' +
-          '<h5 style="font-weight:700;color:#B91C1C;margin:0 0 8px;">ระงับการแสดงข้อสอบชั่วคราว</h5>' +
-          '<p id="focusLossCurtainReason" style="font-size:0.95rem;color:#334155;margin:0 0 18px;line-height:1.55;">ตรวจพบการย่อหน้าจอหรือเปิดแอพซ้อนทับ กรุณาขยายกลับเต็มหน้าจอและปิดแอพซ้อนทับก่อนทำข้อสอบต่อ</p>' +
-          '<button type="button" id="btnResumeFromOverlay" style="background:#2563EB;color:#FFFFFF;border:none;border-radius:12px;padding:11px 22px;font-weight:600;font-size:0.96rem;width:100%;cursor:pointer;" onclick="acknowledgeFocusLossCurtain()">ยืนยันกลับมาทำข้อสอบต่อ</button>' +
-          '<div id="focusLossCurtainDiag" style="margin-top:12px;font-size:0.72rem;color:#64748B;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;word-break:break-all;line-height:1.45;"></div>' +
-        '</div>';
-      document.body.appendChild(curtain);
-    } else if (!document.getElementById('focusLossCurtainDiag')) {
-      const diag = document.createElement('div');
-      diag.id = 'focusLossCurtainDiag';
-      diag.style.cssText = 'margin-top:12px;font-size:0.72rem;color:#64748B;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;word-break:break-all;line-height:1.45;';
-      const card = curtain.firstElementChild || curtain;
-      card.appendChild(diag);
-    }
+    if (curtain) return curtain;
+
+    curtain = document.createElement('div');
+    curtain.id = 'focusLossCurtain';
+    curtain.className = 'hidden';
+    curtain.style.cssText = 'position:fixed;inset:0;z-index:2040;background:rgba(15,23,42,0.93);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;padding:18px;';
+    curtain.innerHTML =
+      '<div style="max-width:440px;width:100%;background:#FFFFFF;border-radius:18px;padding:24px 20px;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,0.4);">' +
+        '<div style="font-size:2.4rem;line-height:1;margin-bottom:10px;">⚠️</div>' +
+        '<h5 style="font-weight:700;color:#B91C1C;margin:0 0 8px;">ระงับการแสดงข้อสอบชั่วคราว</h5>' +
+        '<p id="focusLossCurtainReason" style="font-size:0.95rem;color:#334155;margin:0 0 18px;line-height:1.55;">ตรวจพบการเปิดแอพอื่นซ้อนทับหรือสลับออกจากหน้าข้อสอบ กรุณาปิดแอพซ้อนทับแล้วกดยืนยันกลับมาทำข้อสอบ</p>' +
+        '<button type="button" id="btnResumeFromOverlay" style="background:#2563EB;color:#FFFFFF;border:none;border-radius:12px;padding:11px 22px;font-weight:600;font-size:0.96rem;width:100%;cursor:pointer;" onclick="acknowledgeFocusLossCurtain()">ยืนยันกลับมาทำข้อสอบต่อ</button>' +
+        '<div id="focusLossCurtainDiag" style="margin-top:10px;font-size:0.72rem;color:#64748B;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;"></div>' +
+      '</div>';
+    document.body.appendChild(curtain);
     return curtain;
   }
 
-  function v3ShowCurtain(reasonText, code) {
-    if (!v3IsExamActive()) return;
-    const curtain = v3EnsureFocusCurtainDom();
+  function v4ShowCurtain(reasonText, code) {
+    if (!v4IsExamActive()) return;
+    const curtain = v4EnsureCurtainDom();
     const reasonEl = document.getElementById('focusLossCurtainReason');
-    if (reasonEl && reasonText) {
-      reasonEl.textContent = reasonText;
-    }
+    if (reasonEl && reasonText) reasonEl.textContent = reasonText;
     const diagEl = document.getElementById('focusLossCurtainDiag');
     if (diagEl) {
-      diagEl.textContent = v3BuildDiagText(code || 'LOCK');
+      diagEl.textContent = 'V4 | ' + (code || 'OVERLAY') + ' | focus=' + (v4HasFocus() ? 'T' : 'F') + ' | vis=' + (document.visibilityState || '-');
     }
-    V3_OVERLAY_LOCK = true;
-    if (reasonText) V3_OVERLAY_LOCK_REASON = reasonText;
+    V4_OVERLAY_LOCK = true;
     curtain.classList.remove('hidden');
   }
 
-  function v3HideCurtain(force) {
+  function v4HideCurtain(force) {
     const curtain = document.getElementById('focusLossCurtain');
-    if (!force && v3IsExamActive()) {
-      const anom = v3ComputeViewportAnomaly();
-      const hasFocus = typeof document.hasFocus !== 'function' ? true : document.hasFocus();
-      if (V3_OVERLAY_LOCK || anom.blockView || document.hidden || !hasFocus) {
-        return;
-      }
+    if (!force && v4IsExamActive()) {
+      if (V4_OVERLAY_LOCK || document.hidden || !v4HasFocus()) return;
     }
-    if (force) {
-      V3_OVERLAY_LOCK = false;
-      V3_OVERLAY_LOCK_REASON = '';
-    }
+    if (force) V4_OVERLAY_LOCK = false;
     if (curtain) curtain.classList.add('hidden');
   }
 
-  function v3ComputeViewportAnomaly() {
-    const now = Date.now();
-    const grace = v3IsInGraceWindow(now);
-    if (grace) {
-      return { violated: false, blockView: false, code: '', reason: '' };
-    }
-
-    const m = v3GetMetrics();
-    const os = v3GetOrientedScreen();
-    const pos = v3GetScreenPos();
-    const isMobile = v3IsMobileOrTouch();
-    const isTablet = v3IsTabletLike();
-    const scrollRecent = v3IsRecentScroll();
-    const inputFocused = v3HasTextInputFocused();
-    const isFs = v3IsFullscreenNow();
-
-    // อัปเดต baseline เฉพาะเมื่อหน้าต่างขยายใหญ่ขึ้น และรีเซ็ตพิกัด X/Y ตามเมื่อขยายจอ (กันติด WINDOW_MOVED ตอนขยายจอเต็ม)
-    if (!m.isPinchZoomed && V3_LAST_IS_LAND === os.isLand) {
-      let expanded = false;
-      if (m.effW > V3_MAX_W) { V3_MAX_W = m.effW; expanded = true; }
-      if (m.effH > V3_MAX_H) { V3_MAX_H = m.effH; expanded = true; }
-      if (m.vvH > V3_MAX_VV_H) { V3_MAX_VV_H = m.vvH; expanded = true; }
-      if (m.ow > 0 && m.ow > V3_MAX_OUTER_W) { V3_MAX_OUTER_W = m.ow; expanded = true; }
-      if (m.oh > 0 && m.oh > V3_MAX_OUTER_H) { V3_MAX_OUTER_H = m.oh; expanded = true; }
-      if (expanded || V3_BASE_SCREEN_X === null || V3_BASE_SCREEN_Y === null) {
-        if (pos.x !== null) V3_BASE_SCREEN_X = pos.x;
-        if (pos.y !== null) V3_BASE_SCREEN_Y = pos.y;
-      }
-    }
-
-    const wLostMax = Math.max(0, V3_MAX_W - m.effW);
-    const hLostMax = Math.max(0, V3_MAX_H - m.effH);
-    const vvDropMax = (!m.isPinchZoomed && !inputFocused && V3_MAX_VV_H > 0) ? Math.max(0, V3_MAX_VV_H - m.vvH) : 0;
-    const wLostScreen = os.w > 0 ? Math.max(0, os.w - m.effW) : 0;
-    const hLostScreen = os.h > 0 ? Math.max(0, os.h - m.effH) : 0;
-    const outerWLost = (V3_MAX_OUTER_W > 0 && m.ow > 0) ? Math.max(0, V3_MAX_OUTER_W - m.ow) : 0;
-    const outerHLost = (V3_MAX_OUTER_H > 0 && m.oh > 0) ? Math.max(0, V3_MAX_OUTER_H - m.oh) : 0;
-    const shiftX = (V3_BASE_SCREEN_X !== null && pos.x !== null) ? Math.abs(pos.x - V3_BASE_SCREEN_X) : 0;
-    const shiftY = (V3_BASE_SCREEN_Y !== null && pos.y !== null) ? Math.abs(pos.y - V3_BASE_SCREEN_Y) : 0;
-
-    const recentBlur = V3_LAST_BLUR_MS > 0 && (now - V3_LAST_BLUR_MS < CFG.COMBO_BLUR_WINDOW_MS);
-    const recentCancelNoScroll = !scrollRecent && V3_LAST_CANCEL_MS > 0 && (now - V3_LAST_CANCEL_MS < CFG.COMBO_BLUR_WINDOW_MS);
-
-    // 1) กฎพิเศษ: ย่อหน้าจอเพียงเล็กน้อยร่วมกับเสียโฟกัส/ปัดเรียกแอพซ้อนทับ
-    if ((recentBlur || recentCancelNoScroll) && (wLostMax >= CFG.COMBO_WIDTH_LOST_PX || (!scrollRecent && hLostMax >= CFG.COMBO_HEIGHT_LOST_PX))) {
-      return {
-        violated: true,
-        blockView: true,
-        code: 'APP_OVERLAY_RESIZE',
-        reason: 'ตรวจพบการย่อหน้าจอร่วมกับการสลับ/เปิดแอพซ้อนทับ (กว้างหาย ' + wLostMax + 'px, สูงหาย ' + hLostMax + 'px)'
-      };
-    }
-
-    // 2) ตำแหน่งหน้าต่างเลื่อน (เฉพาะตอนมีการย่อจอจริง หรือเลื่อนไกลผิดปกติบนเดสก์ท็อปที่ไม่ได้อยู่โหมดเต็มจอ)
-    const shrunkSlightly = (wLostMax >= 8 || hLostMax >= 16 || outerWLost >= 8 || outerHLost >= 16);
-    const movedWhileShrunk = (shiftX >= CFG.SCREEN_POS_SHIFT_WITH_SHRINK_PX || shiftY >= CFG.SCREEN_POS_SHIFT_WITH_SHRINK_PX) && shrunkSlightly;
-    const movedFarDesktop = !isMobile && !isFs && (shiftX >= CFG.SCREEN_POS_SHIFT_DESKTOP_ONLY_PX || shiftY >= CFG.SCREEN_POS_SHIFT_DESKTOP_ONLY_PX);
-    if (movedWhileShrunk || movedFarDesktop) {
-      return {
-        violated: true,
-        blockView: true,
-        code: 'WINDOW_MOVED',
-        reason: 'ตรวจพบการเลื่อนหรือย่อหน้าต่างเบราว์เซอร์แบบลอย (ขยับ X:' + shiftX + 'px, Y:' + shiftY + 'px)'
-      };
-    }
-
-    // 3) iPad / แท็บเล็ต
-    if (isMobile && isTablet) {
-      const wScreenLimit = os.w > 0 ? Math.max(CFG.TABLET_SCREEN_W_MIN_PX, Math.round(os.w * CFG.TABLET_SCREEN_W_PCT)) : 99999;
-      const hScreenLimit = os.h > 0 ? Math.min(CFG.TABLET_SCREEN_H_MAX_PX, Math.max(CFG.TABLET_SCREEN_H_MIN_PX, Math.round(os.h * CFG.TABLET_SCREEN_H_PCT))) : 99999;
-      const allowH = scrollRecent ? CFG.TABLET_HEIGHT_SCROLL_PX : CFG.TABLET_HEIGHT_LOST_PX;
-
-      if (wLostMax >= CFG.TABLET_WIDTH_LOST_PX || wLostScreen >= wScreenLimit || outerWLost >= CFG.OUTER_WIDTH_LOST_PX) {
-        const lost = Math.max(wLostMax, wLostScreen >= wScreenLimit ? wLostScreen : 0, outerWLost);
-        return {
-          violated: true,
-          blockView: true,
-          code: 'SPLIT_SCREEN',
-          reason: 'ตรวจพบการย่อความกว้างหรือแบ่งหน้าจอบน iPad/แท็บเล็ต (ความกว้างหาย ' + lost + 'px)'
-        };
-      }
-      if (!inputFocused && (
-        hLostMax >= allowH ||
-        hLostScreen >= hScreenLimit ||
-        (!scrollRecent && outerHLost >= CFG.OUTER_HEIGHT_CONFIRM_PX && hLostMax >= CFG.OUTER_HEIGHT_MIN_INNER_DROP_PX)
-      )) {
-        const lost = Math.max(hLostMax, hLostScreen >= hScreenLimit ? hLostScreen : 0, outerHLost >= CFG.OUTER_HEIGHT_CONFIRM_PX ? outerHLost : 0);
-        return {
-          violated: true,
-          blockView: true,
-          code: 'SPLIT_SCREEN_VERTICAL',
-          reason: 'ตรวจพบการย่อความสูงหน้าจอบน iPad/แท็บเล็ต (ความสูงหาย ' + lost + 'px)'
-        };
-      }
-      if (!scrollRecent && vvDropMax >= CFG.VV_DROP_TABLET_PX) {
-        return {
-          violated: true,
-          blockView: true,
-          code: 'APP_OVERLAY_RESIZE',
-          reason: 'ตรวจพบแถบหรือหน้าต่างซ้อนทับด้านบน/ล่างของพื้นที่สอบ (พื้นที่หาย ' + vvDropMax + 'px)'
-        };
-      }
-      return { violated: false, blockView: false, code: '', reason: '' };
-    }
-
-    // 4) โทรศัพท์มือถือ (iOS / Android / in-app browser)
-    if (isMobile) {
-      const wScreenLimit = os.w > 0
-        ? (os.isLand
-            ? Math.max(CFG.PHONE_SCREEN_W_LAND_MIN_PX, Math.round(os.w * CFG.PHONE_SCREEN_W_LAND_PCT))
-            : Math.max(CFG.PHONE_SCREEN_W_PORT_MIN_PX, Math.round(os.w * CFG.PHONE_SCREEN_W_PORT_PCT)))
-        : 99999;
-      const hScreenLimit = os.h > 0
-        ? (os.isLand
-            ? Math.max(CFG.PHONE_SCREEN_H_LAND_MIN_PX, Math.round(os.h * CFG.PHONE_SCREEN_H_LAND_PCT))
-            : Math.max(CFG.PHONE_SCREEN_H_PORT_MIN_PX, Math.round(os.h * CFG.PHONE_SCREEN_H_PORT_PCT)))
-        : 99999;
-      const allowH = scrollRecent ? CFG.PHONE_HEIGHT_SCROLL_PX : CFG.PHONE_HEIGHT_LOST_PX;
-
-      if (wLostMax >= CFG.PHONE_WIDTH_LOST_PX || wLostScreen >= wScreenLimit || outerWLost >= CFG.OUTER_WIDTH_LOST_PX) {
-        const lost = Math.max(wLostMax, wLostScreen >= wScreenLimit ? wLostScreen : 0, outerWLost);
-        return {
-          violated: true,
-          blockView: true,
-          code: 'SPLIT_SCREEN',
-          reason: 'ตรวจพบการย่อความกว้างหรือเปิดหน้าต่างคู่/ลอยบนมือถือ (ความกว้างหาย ' + lost + 'px)'
-        };
-      }
-      if (!inputFocused && (
-        hLostMax >= allowH ||
-        hLostScreen >= hScreenLimit ||
-        (!scrollRecent && outerHLost >= CFG.OUTER_HEIGHT_CONFIRM_PX && hLostMax >= CFG.OUTER_HEIGHT_MIN_INNER_DROP_PX)
-      )) {
-        const lost = Math.max(hLostMax, hLostScreen >= hScreenLimit ? hLostScreen : 0, outerHLost >= CFG.OUTER_HEIGHT_CONFIRM_PX ? outerHLost : 0);
-        return {
-          violated: true,
-          blockView: true,
-          code: 'SPLIT_SCREEN_VERTICAL',
-          reason: 'ตรวจพบการย่อความสูงหน้าจอบนมือถือ (ความสูงหาย ' + lost + 'px)'
-        };
-      }
-      if (!scrollRecent && vvDropMax >= CFG.VV_DROP_PHONE_PX) {
-        return {
-          violated: true,
-          blockView: true,
-          code: 'APP_OVERLAY_RESIZE',
-          reason: 'ตรวจพบหน้าต่างหรือแถบแอพซ้อนทับพื้นที่ทำข้อสอบ (พื้นที่หาย ' + vvDropMax + 'px)'
-        };
-      }
-      return { violated: false, blockView: false, code: '', reason: '' };
-    }
-
-    // 5) เดสก์ท็อป / แล็ปท็อป (เทียบกับฐานจริงเป็นหลัก ไม่ตัดแต้มจาก Menu Bar / Dock / Notch / Bookmarks)
-    const availW = window.screen ? Number(window.screen.availWidth || 0) : 0;
-    const availH = window.screen ? Number(window.screen.availHeight || 0) : 0;
-    const deskWLimit = availW > 0 ? Math.max(CFG.DESKTOP_SCREEN_W_MIN_PX, Math.round(availW * CFG.DESKTOP_SCREEN_W_PCT)) : 99999;
-    const deskHLimit = availH > 0 ? Math.max(CFG.DESKTOP_SCREEN_H_MIN_PX, Math.round(availH * CFG.DESKTOP_SCREEN_H_PCT)) : 99999;
-    const deskOuterWGap = (availW > 0 && m.ow > 0) ? Math.max(0, availW - m.ow) : 0;
-    const deskOuterHGap = (availH > 0 && m.oh > 0) ? Math.max(0, availH - m.oh) : 0;
-
-    if (wLostMax >= CFG.DESKTOP_WIDTH_LOST_PX || deskOuterWGap >= deskWLimit) {
-      return {
-        violated: true,
-        blockView: true,
-        code: 'SPLIT_SCREEN',
-        reason: 'ตรวจพบการย่อความกว้างหน้าต่างข้อสอบ (ความกว้างหาย ' + Math.max(wLostMax, deskOuterWGap >= deskWLimit ? deskOuterWGap : 0) + 'px)'
-      };
-    }
-    if (!inputFocused && (hLostMax >= CFG.DESKTOP_HEIGHT_LOST_PX || deskOuterHGap >= deskHLimit)) {
-      return {
-        violated: true,
-        blockView: true,
-        code: 'SPLIT_SCREEN_VERTICAL',
-        reason: 'ตรวจพบการย่อความสูงหน้าต่างข้อสอบ (ความสูงหาย ' + Math.max(hLostMax, deskOuterHGap >= deskHLimit ? deskOuterHGap : 0) + 'px)'
-      };
-    }
-
-    return { violated: false, blockView: false, code: '', reason: '' };
-  }
-
-  function v3LogViolation(code, label, opts) {
-    if (!v3IsExamActive() || v3IsSubmitting()) return;
-    if (typeof recordCheatViolation === 'function') {
-      recordCheatViolation(code, label, opts || {});
+  function v4EmitViolation(code, reasonLabel, isPolling) {
+    if (!v4IsExamActive() || v4IsSubmitting()) return;
+    if (typeof window.recordCheatViolation === 'function') {
+      window.recordCheatViolation(code, reasonLabel, { isPolling: Boolean(isPolling), __fromV4: true });
     }
   }
 
-  function v3RunTick(isPolling) {
-    if (!v3EnsureSession()) {
-      v3HideCurtain(true);
-      return;
+  // ==================== ครอบ recordCheatViolation เดิม ====================
+  const origRecordCheatViolation = typeof window.recordCheatViolation === 'function'
+    ? window.recordCheatViolation
+    : null;
+
+  if (origRecordCheatViolation && !origRecordCheatViolation.__v4Wrapped) {
+    const wrappedRecord = async function (reasonCode, reasonLabel, opts) {
+      const o = opts || {};
+
+      // 1) ปิดการแจ้งเตือนเรื่องย่อหน้าจอ / Resize / DevTools gap ทั้งหมด
+      if (DISABLED_CODES.has(reasonCode)) {
+        return;
+      }
+
+      // 2) รหัสหลุดโฟกัส/ซ้อนทับ ให้ผ่านเฉพาะจากตัวตรวจ V4 เท่านั้น (กัน listener เก่ายิงซ้อนหรือยิงผิด)
+      if (MANAGED_FOCUS_CODES.has(reasonCode) && !o.__fromV4) {
+        return;
+      }
+
+      // 3) กัน TAB_SWITCH จาก listener เก่าระหว่างช่วงเปิดหน้าสอบนิ่ง
+      if (reasonCode === 'TAB_SWITCH' && !o.__fromV4) {
+        if (!v4EnsureSession() || v4GetGraceReason(Date.now()) || !document.hidden) {
+          return;
+        }
+      }
+
+      const res = await origRecordCheatViolation.call(this, reasonCode, reasonLabel, o);
+
+      // แสดงรหัสเหตุการณ์เล็กๆ บนกล่องแจ้งเตือนเพื่อให้ตรวจสอบได้ทันทีหากมีกรณีพิเศษ
+      try {
+        const metaEl = document.getElementById('cheatModalMetaText');
+        if (metaEl && metaEl.textContent && !metaEl.textContent.includes('รหัส:')) {
+          metaEl.textContent = metaEl.textContent + ' · รหัส: ' + reasonCode + ' (V4)';
+        }
+      } catch (_) {}
+
+      return res;
+    };
+    wrappedRecord.__v4Wrapped = true;
+    window.recordCheatViolation = wrappedRecord;
+  }
+
+  // ==================== ตัวเลือกเสริม: แบ่งจอใหญ่ผิดปกติ (ค่าเริ่มต้นปิด) ====================
+  function v4CheckOptionalMajorSplit() {
+    if (!CFG.ENABLE_MAJOR_SPLIT_SCREEN) return;
+    if (!v4IsMobileOrTouch()) return;
+    const s = window.screen || {};
+    const sw = Number(s.availWidth || s.width || 0);
+    const sh = Number(s.availHeight || s.height || 0);
+    if (!sw || !sh) return;
+    const iw = window.innerWidth || 0;
+    const ih = window.innerHeight || 0;
+    const isLand = iw > ih;
+    const expectedW = isLand ? Math.max(sw, sh) : Math.min(sw, sh);
+    if (expectedW > 0 && (expectedW - iw) > Math.round(expectedW * CFG.MAJOR_SPLIT_WIDTH_PCT)) {
+      const msg = 'ตรวจพบการแบ่งหน้าจอขนาดใหญ่ (' + iw + '/' + expectedW + 'px)';
+      v4ShowCurtain(msg, 'MAJOR_SPLIT_SCREEN');
+      v4EmitViolation('APP_OVERLAY_FOCUS_LOST', msg, true);
     }
-    if (v3IsSubmitting()) return;
+  }
+
+  // ==================== ตัวตรวจหลัก (Overlay / Focus-Loss Only) ====================
+  function v4RunTick(isPolling) {
+    if (!v4EnsureSession() || v4IsSubmitting()) return;
 
     const now = Date.now();
-    const prevTick = V3_LAST_TICK_MS || now;
-    V3_LAST_TICK_MS = now;
+    const hasFocus = v4HasFocus();
 
-    if (v3CheckOrientationFlip()) return;
-
-    // ช่วงเปิดหน้าสอบ / เปลี่ยนโหมด Fullscreen / หมุนจอ ให้หน้าจอนิ่งและรีเซ็ตฐานสดใหม่
-    const grace = v3IsInGraceWindow(now);
-    if (grace) {
-      if (grace === 'launch' && !document.hidden) {
-        v3ResetBaseline();
-      }
-      v3ClearTransientSignals();
-      return;
-    }
-    if (!V3_SETTLED) {
-      V3_SETTLED = true;
-      if (!document.hidden) v3ResetBaseline();
+    if (hasFocus && !document.hidden) {
+      V4_HAD_FOCUS_ONCE = true;
+      V4_UNFOCUS_STREAK = 0;
     }
 
-    const hasFocus = typeof document.hasFocus !== 'function' ? true : document.hasFocus();
-    const selectGrace = v3IsNativeSelectGraceActive();
-    const ackGrace = V3_LAST_ACK_GRACE_MS > 0 && (now - V3_LAST_ACK_GRACE_MS < CFG.ACK_GRACE_MS);
-
-    // ตรวจการค้าง/ถูกแช่แข็งจาก App Switcher หรือ OS overlay
-    const tickGap = now - prevTick;
-    if (now - v3GetLaunchAt() > 5500 && tickGap >= CFG.FREEZE_SUSPEND_MS && !document.hidden) {
-      const anomNow = v3ComputeViewportAnomaly();
-      if (!hasFocus || anomNow.blockView || tickGap >= 5000) {
-        const msg = 'ตรวจพบหน้าข้อสอบถูกพักหรือถูกแอพอื่นบังการทำงานชั่วคราว (' + Math.round(tickGap / 100) / 10 + ' วินาที)';
-        v3ShowCurtain(msg, 'APP_OVERLAY_SUSPEND');
-        v3LogViolation('APP_OVERLAY_SUSPEND', msg, { isPolling: true });
-        return;
-      }
-    }
-
-    // ตรวจการเสียโฟกัส (Slide Over / Pop-up View / Control Center / Notification Center / Siri)
-    if (!document.hidden && !hasFocus && !selectGrace) {
-      const msg = v3IsMobileOrTouch()
-        ? 'ตรวจพบการเปิดแอพซ้อนทับหรือแตะออกนอกหน้าจอข้อสอบ (สูญเสียโฟกัส)'
-        : 'หน้าต่างข้อสอบสูญเสียโฟกัส (อาจเปิดโปรแกรมอื่นซ้อนทับ)';
-      const code = v3IsMobileOrTouch() ? 'APP_OVERLAY_FOCUS_LOST' : 'WINDOW_FOCUS_LOST';
-      v3ShowCurtain(msg, code);
-      v3LogViolation(code, msg, { isPolling: Boolean(isPolling) });
+    if (v4GetGraceReason(now)) {
+      V4_UNFOCUS_STREAK = 0;
       return;
     }
 
-    // ตรวจการย่อหน้าจอ (รวมถึงย่อเล็กน้อย) — ไม่ข้ามแม้กำลังเปิด select
-    if (!ackGrace) {
-      const anom = v3ComputeViewportAnomaly();
-      if (anom.violated) {
-        v3ShowCurtain(anom.reason, anom.code);
-        v3LogViolation(anom.code, anom.reason, { isPolling: Boolean(isPolling) });
-        return;
-      }
+    if (document.hidden) {
+      return; // จัดการผ่าน visibilitychange listener แล้ว
     }
 
-    if (V3_OVERLAY_LOCK) {
-      const curtain = v3EnsureFocusCurtainDom();
+    // ตรวจการหลุดโฟกัสจากแอพอื่นเปิดทับ (Slide Over, Pop-up View, Floating Window, Control Center, Notification Center, Siri ฯลฯ)
+    if (V4_HAD_FOCUS_ONCE && !hasFocus && !v4IsNativeSelectOpen()) {
+      V4_UNFOCUS_STREAK += 1;
+      if (!isPolling || V4_UNFOCUS_STREAK >= CFG.FOCUS_LOST_CONSEC_TICKS) {
+        const msg = v4IsMobileOrTouch()
+          ? 'ตรวจพบการเปิดแอพซ้อนทับหรือแตะออกนอกหน้าจอข้อสอบ'
+          : 'ตรวจพบการเปิดหน้าต่างโปรแกรมอื่นซ้อนทับหรือคลิกนอกหน้าข้อสอบ';
+        const code = v4IsMobileOrTouch() ? 'APP_OVERLAY_FOCUS_LOST' : 'WINDOW_FOCUS_LOST';
+        v4ShowCurtain(msg, code);
+        v4EmitViolation(code, msg, isPolling);
+      }
+      return;
+    }
+
+    v4CheckOptionalMajorSplit();
+
+    if (V4_OVERLAY_LOCK) {
+      const curtain = v4EnsureCurtainDom();
       if (curtain.classList.contains('hidden')) curtain.classList.remove('hidden');
     }
   }
 
-  function v3ScheduleFastChecks() {
-    V3_FAST_CHECK_TIMERS.forEach(function (t) { clearTimeout(t); });
-    V3_FAST_CHECK_TIMERS = [100, 280, 650].map(function (ms) {
-      return setTimeout(function () {
-        v3RunTick(false);
-      }, ms);
-    });
-  }
-
-  function v3HandleResize() {
-    if (!v3EnsureSession() || v3IsSubmitting()) return;
-    if (v3CheckOrientationFlip()) return;
-    if (v3IsInGraceWindow(Date.now())) {
-      if (!document.hidden) v3ResetBaseline();
-      return;
+  // ==================== ปิดตัวตรวจย่อหน้าจอเดิมทั้งหมด ====================
+  window.computeViewportAnomaly = function () {
+    return { violated: false, blockView: false, code: '', reason: '' };
+  };
+  window.checkStrictViewportAnomaly = function () { return; };
+  window.checkDockedDevToolsOrSidebar = function () { return false; };
+  window.isDockedDevToolsOpen = function () { return false; };
+  window.updateViewportBaseline = function () {
+    if (typeof EXAM_STATE !== 'undefined' && EXAM_STATE) {
+      EXAM_STATE.initialWidth = window.innerWidth;
+      EXAM_STATE.initialHeight = window.innerHeight;
     }
-    if (V3_PENDING_RESIZE_TIMER) clearTimeout(V3_PENDING_RESIZE_TIMER);
-    V3_PENDING_RESIZE_TIMER = setTimeout(function () {
-      V3_PENDING_RESIZE_TIMER = null;
-      v3RunTick(false);
-    }, 100);
-  }
-
-  // Override ฟังก์ชันส่วนกลางเดิม
-  window.computeViewportAnomaly = v3ComputeViewportAnomaly;
-  window.checkStrictViewportAnomaly = function () { return v3RunTick(false); };
-  window.runStrictProctorTick = function () { return v3RunTick(true); };
-  window.updateViewportBaseline = v3ResetBaseline;
-  window.showFocusLossCurtain = v3ShowCurtain;
-  window.hideFocusLossCurtain = function () { return v3HideCurtain(false); };
+  };
+  window.runStrictProctorTick = function () { return v4RunTick(true); };
+  window.showFocusLossCurtain = v4ShowCurtain;
+  window.hideFocusLossCurtain = function () { return v4HideCurtain(false); };
 
   window.acknowledgeFocusLossCurtain = function () {
-    if (!v3IsExamActive()) {
-      v3HideCurtain(true);
+    if (!v4IsExamActive()) {
+      v4HideCurtain(true);
       return;
     }
-    const hasFocus = typeof document.hasFocus !== 'function' ? true : document.hasFocus();
-    if (document.hidden || !hasFocus) {
-      v3ShowCurtain('กรุณาปิดแอพซ้อนทับและแตะกลับเข้าหน้าข้อสอบก่อนกดยืนยัน', 'NO_FOCUS');
+    if (document.hidden || !v4HasFocus()) {
+      v4ShowCurtain('กรุณาปิดแอพซ้อนทับและแตะกลับเข้าหน้าข้อสอบก่อนกดยืนยัน', 'NO_FOCUS');
       return;
     }
-    // ถ้าผู้ใช้ขยายหน้าต่างกลับมาเท่า/ใหญ่กว่าเดิมแล้ว ให้ซิงก์พิกัด X/Y เพื่อไม่ให้ติด WINDOW_MOVED
-    const m = v3GetMetrics();
-    const pos = v3GetScreenPos();
-    if (m.effW >= V3_MAX_W && m.effH >= V3_MAX_H && pos.x !== null && pos.y !== null) {
-      V3_BASE_SCREEN_X = pos.x;
-      V3_BASE_SCREEN_Y = pos.y;
-    }
-    const anom = v3ComputeViewportAnomaly();
-    if (anom.blockView) {
-      v3ShowCurtain(anom.reason + ' — กรุณาขยายกลับเต็มหน้าจอก่อนกดปุ่มนี้', anom.code);
-      return;
-    }
-    V3_LAST_ACK_GRACE_MS = Date.now();
-    v3ClearTransientSignals();
-    v3HideCurtain(true);
+    V4_ACK_GRACE_UNTIL = Date.now() + CFG.ACK_GRACE_MS;
+    V4_BLUR_STARTED_AT = 0;
+    V4_UNFOCUS_STREAK = 0;
+    v4ClearTimers();
+    v4HideCurtain(true);
   };
 
   const prevAckCheat = typeof window.acknowledgeCheatWarning === 'function' ? window.acknowledgeCheatWarning : null;
   window.acknowledgeCheatWarning = function () {
-    const anom = v3ComputeViewportAnomaly();
-    const hasFocus = typeof document.hasFocus !== 'function' ? true : document.hasFocus();
-    if (!anom.blockView && !document.hidden && hasFocus) {
-      V3_LAST_ACK_GRACE_MS = Date.now();
-      v3ClearTransientSignals();
-      v3HideCurtain(true);
+    V4_ACK_GRACE_UNTIL = Date.now() + CFG.ACK_GRACE_MS;
+    V4_BLUR_STARTED_AT = 0;
+    V4_UNFOCUS_STREAK = 0;
+    v4ClearTimers();
+    if (!document.hidden && v4HasFocus()) {
+      v4HideCurtain(true);
     }
     if (prevAckCheat) return prevAckCheat.apply(this, arguments);
   };
 
-  // Global Listeners
-  document.addEventListener('pointerdown', function (e) {
-    if (e.target && typeof e.target.closest === 'function' && e.target.closest('select')) {
-      V3_LAST_SELECT_MS = Date.now();
-    }
-  }, true);
-
-  document.addEventListener('touchstart', function (e) {
-    if (e.target && typeof e.target.closest === 'function' && e.target.closest('select')) {
-      V3_LAST_SELECT_MS = Date.now();
-    }
-  }, true);
+  // ==================== Event Listeners สำหรับการเปิดหน้าจอซ้อนทับ ====================
+  // จับการโต้ตอบแรกเพื่อยืนยันว่าผู้ใช้โฟกัสหน้าสอบแล้ว
+  ['pointerdown', 'touchstart', 'click', 'keydown'].forEach(function (evtName) {
+    document.addEventListener(evtName, function (e) {
+      if (v4IsExamActive() && v4HasFocus() && !document.hidden) {
+        V4_HAD_FOCUS_ONCE = true;
+      }
+      if ((evtName === 'pointerdown' || evtName === 'touchstart') && e.target && typeof e.target.closest === 'function' && e.target.closest('select')) {
+        V4_LAST_SELECT_MS = Date.now();
+      }
+    }, { capture: true, passive: true });
+  });
 
   document.addEventListener('focusin', function (e) {
+    if (v4IsExamActive() && v4HasFocus() && !document.hidden) {
+      V4_HAD_FOCUS_ONCE = true;
+    }
     if (e.target && e.target.tagName === 'SELECT') {
-      V3_LAST_SELECT_MS = Date.now();
+      V4_LAST_SELECT_MS = Date.now();
     }
   }, true);
 
-  document.addEventListener('scroll', function () {
-    const curY = window.scrollY || window.pageYOffset || (document.documentElement ? document.documentElement.scrollTop : 0) || 0;
-    if (Math.abs(curY - V3_LAST_SCROLL_Y) >= 4) {
-      V3_LAST_SCROLL_Y = curY;
-      V3_LAST_SCROLL_Y_CHANGE_MS = Date.now();
-    }
-  }, { passive: true, capture: true });
-
-  const onFsTransition = function () {
-    V3_FS_GRACE_UNTIL = Date.now() + CFG.FS_TRANSITION_GRACE_MS;
-    v3ClearTransientSignals();
-    setTimeout(function () {
-      if (v3IsExamActive() && !document.hidden) {
-        v3ResetBaseline();
-      }
-    }, 350);
+  // ผ่อนผันช่วงเปลี่ยนโหมด Fullscreen และหมุนหน้าจอ
+  const onFsChange = function () {
+    V4_FS_GRACE_UNTIL = Date.now() + CFG.FS_TRANSITION_GRACE_MS;
+    V4_BLUR_STARTED_AT = 0;
+    V4_UNFOCUS_STREAK = 0;
+    v4ClearTimers();
   };
-  document.addEventListener('fullscreenchange', onFsTransition, true);
-  document.addEventListener('webkitfullscreenchange', onFsTransition, true);
+  document.addEventListener('fullscreenchange', onFsChange, true);
+  document.addEventListener('webkitfullscreenchange', onFsChange, true);
 
-  window.addEventListener('blur', function () {
-    if (!v3EnsureSession() || v3IsSubmitting() || document.hidden) return;
-    if (v3IsNativeSelectGraceActive()) return;
-    const now = Date.now();
-    if (v3IsInGraceWindow(now)) return;
-
-    V3_BLUR_STARTED_AT = now;
-    V3_LAST_BLUR_MS = now;
-    const msg = v3IsMobileOrTouch()
-      ? 'ตรวจพบการแตะสลับไปแอพซ้อนทับหรือแถบระบบ (Control Center / Slide Over / Pop-up)'
-      : 'ตรวจพบการสลับโฟกัสออกจากหน้าต่างข้อสอบ';
-    const code = v3IsMobileOrTouch() ? 'APP_OVERLAY_FOCUS_LOST' : 'WINDOW_BLUR';
-    v3ShowCurtain(msg, code);
-
-    setTimeout(function () {
-      if (!v3IsExamActive() || v3IsSubmitting() || document.hidden || v3IsNativeSelectGraceActive()) return;
-      if (v3IsInGraceWindow(Date.now())) return;
-      if (typeof document.hasFocus === 'function' && document.hasFocus()) return;
-      v3LogViolation(code, msg, { isPolling: false });
-    }, CFG.BLUR_CONFIRM_DELAY_MS);
+  window.addEventListener('orientationchange', function () {
+    V4_ROT_GRACE_UNTIL = Date.now() + CFG.ROTATION_GRACE_MS;
+    V4_BLUR_STARTED_AT = 0;
+    V4_UNFOCUS_STREAK = 0;
+    v4ClearTimers();
   }, true);
 
+  // จับ blur (เปิดแอพซ้อนทับ, Control Center, Notification Center, Slide Over, Pop-up View)
+  window.addEventListener('blur', function () {
+    if (!v4EnsureSession() || v4IsSubmitting() || document.hidden) return;
+    const now = Date.now();
+    if (!V4_HAD_FOCUS_ONCE || v4GetGraceReason(now) || v4IsNativeSelectOpen()) return;
+
+    V4_BLUR_STARTED_AT = now;
+
+    if (V4_CURTAIN_TIMER) clearTimeout(V4_CURTAIN_TIMER);
+    V4_CURTAIN_TIMER = setTimeout(function () {
+      V4_CURTAIN_TIMER = null;
+      if (!v4IsExamActive() || v4IsSubmitting() || document.hidden || v4HasFocus()) return;
+      if (v4GetGraceReason(Date.now()) || v4IsNativeSelectOpen()) return;
+      const msg = v4IsMobileOrTouch()
+        ? 'ตรวจพบการเปิดแอพซ้อนทับหรือแถบระบบทับหน้าข้อสอบ'
+        : 'ตรวจพบการเปิดหน้าต่างอื่นซ้อนทับหรือสลับโฟกัสออกจากข้อสอบ';
+      v4ShowCurtain(msg, v4IsMobileOrTouch() ? 'APP_OVERLAY_FOCUS_LOST' : 'WINDOW_BLUR');
+    }, CFG.CURTAIN_SHOW_DELAY_MS);
+
+    if (V4_BLUR_TIMER) clearTimeout(V4_BLUR_TIMER);
+    V4_BLUR_TIMER = setTimeout(function () {
+      V4_BLUR_TIMER = null;
+      if (!v4IsExamActive() || v4IsSubmitting() || document.hidden || v4HasFocus()) return;
+      if (v4GetGraceReason(Date.now()) || v4IsNativeSelectOpen()) return;
+      const msg = v4IsMobileOrTouch()
+        ? 'ตรวจพบการเปิดแอพซ้อนทับหรือแถบระบบทับหน้าข้อสอบ'
+        : 'ตรวจพบการเปิดหน้าต่างอื่นซ้อนทับหรือสลับโฟกัสออกจากข้อสอบ';
+      const code = v4IsMobileOrTouch() ? 'APP_OVERLAY_FOCUS_LOST' : 'WINDOW_BLUR';
+      v4ShowCurtain(msg, code);
+      v4EmitViolation(code, msg, false);
+    }, CFG.BLUR_CONFIRM_MS);
+  }, true);
+
+  // จับกรณีแตะแอพซ้อนทับแวบเดียว (>= 220ms) แล้วรีบแตะกลับเข้าข้อสอบ
   window.addEventListener('focus', function () {
-    if (!v3EnsureSession() || v3IsSubmitting()) return;
-    const blurAt = V3_BLUR_STARTED_AT;
-    V3_BLUR_STARTED_AT = 0;
+    if (!v4EnsureSession() || v4IsSubmitting()) return;
+    const blurAt = V4_BLUR_STARTED_AT;
+    V4_BLUR_STARTED_AT = 0;
+    V4_UNFOCUS_STREAK = 0;
+    V4_HAD_FOCUS_ONCE = true;
+    v4ClearTimers();
 
-    if (v3IsInGraceWindow(Date.now())) {
-      v3ClearTransientSignals();
-      return;
-    }
+    if (v4GetGraceReason(Date.now()) || v4IsNativeSelectOpen()) return;
 
-    if (blurAt > 0 && !document.hidden && !v3IsNativeSelectGraceActive()) {
+    if (blurAt > 0 && !document.hidden) {
       const dur = Date.now() - blurAt;
-      if (dur >= CFG.BLUR_MIN_PEEK_MS) {
-        const msg = 'ตรวจพบการเปิดแอพซ้อนทับหรือสลับหน้าจอชั่วคราว (' + (Math.round(dur / 100) / 10) + ' วินาที)';
-        const code = v3IsMobileOrTouch() ? 'APP_OVERLAY_FOCUS_LOST' : 'WINDOW_BLUR';
-        v3ShowCurtain(msg, code);
-        v3LogViolation(code, msg, { isPolling: false });
+      if (dur >= CFG.BLUR_CONFIRM_MS) {
+        const msg = 'ตรวจพบการเปิดแอพซ้อนทับหรือสลับออกจากข้อสอบ (' + (Math.round(dur / 100) / 10) + ' วินาที)';
+        const code = v4IsMobileOrTouch() ? 'APP_OVERLAY_FOCUS_LOST' : 'WINDOW_BLUR';
+        v4ShowCurtain(msg, code);
+        v4EmitViolation(code, msg, false);
       }
     }
-    v3ScheduleFastChecks();
   }, true);
 
-  document.addEventListener('touchcancel', function () {
-    if (!v3IsExamActive() || v3IsSubmitting()) return;
-    if (v3IsInGraceWindow(Date.now())) return;
-    V3_LAST_CANCEL_MS = Date.now();
-    v3ScheduleFastChecks();
-  }, true);
-
-  document.addEventListener('pointercancel', function () {
-    if (!v3IsExamActive() || v3IsSubmitting()) return;
-    if (v3IsInGraceWindow(Date.now())) return;
-    V3_LAST_CANCEL_MS = Date.now();
-    v3ScheduleFastChecks();
-  }, true);
-
+  // จับการพับหน้าจอ / สลับแท็บ / สลับแอพ
   document.addEventListener('visibilitychange', function () {
-    if (!v3EnsureSession() || v3IsSubmitting()) return;
+    if (!v4EnsureSession() || v4IsSubmitting()) return;
     if (document.hidden) {
-      V3_LAST_BLUR_MS = Date.now();
-      v3ShowCurtain('ตรวจพบการสลับออกจากหน้าข้อสอบหรือพับหน้าต่างเบราว์เซอร์', 'TAB_SWITCH');
+      if (v4GetGraceReason(Date.now())) return;
+      V4_HIDDEN_STARTED_AT = Date.now();
+      v4ShowCurtain('ตรวจพบการสลับแท็บ พับหน้าจอ หรือสลับไปแอพอื่น', 'TAB_SWITCH');
+      if (V4_HIDDEN_TIMER) clearTimeout(V4_HIDDEN_TIMER);
+      V4_HIDDEN_TIMER = setTimeout(function () {
+        V4_HIDDEN_TIMER = null;
+        if (!v4IsExamActive() || v4IsSubmitting() || !document.hidden) return;
+        if (v4GetGraceReason(Date.now())) return;
+        v4EmitViolation('TAB_SWITCH', 'สลับแท็บเบราว์เซอร์ พับหน้าจอ หรือสลับไปใช้งานแอปพลิเคชันอื่น', false);
+      }, CFG.TAB_HIDDEN_CONFIRM_MS);
     } else {
-      v3ScheduleFastChecks();
+      const hiddenAt = V4_HIDDEN_STARTED_AT;
+      V4_HIDDEN_STARTED_AT = 0;
+      if (V4_HIDDEN_TIMER) { clearTimeout(V4_HIDDEN_TIMER); V4_HIDDEN_TIMER = null; }
+      if (hiddenAt > 0 && !v4GetGraceReason(Date.now()) && (Date.now() - hiddenAt >= CFG.TAB_HIDDEN_CONFIRM_MS)) {
+        v4EmitViolation('TAB_SWITCH', 'สลับแท็บเบราว์เซอร์ พับหน้าจอ หรือสลับไปใช้งานแอปพลิเคชันอื่น', false);
+      }
     }
   }, true);
 
   window.addEventListener('pagehide', function () {
-    if (!v3IsExamActive() || v3IsSubmitting()) return;
-    V3_LAST_BLUR_MS = Date.now();
-    v3ShowCurtain('ตรวจพบการออกจากหน้าข้อสอบหรือสลับแอพ', 'PAGE_HIDE');
+    if (!v4EnsureSession() || v4IsSubmitting() || v4GetGraceReason(Date.now())) return;
+    v4ShowCurtain('ตรวจพบการสลับออกจากหน้าข้อสอบ', 'PAGE_HIDE');
   }, true);
 
-  document.addEventListener('freeze', function () {
-    if (!v3IsExamActive() || v3IsSubmitting()) return;
-    V3_LAST_BLUR_MS = Date.now();
-    v3ShowCurtain('ตรวจพบหน้าข้อสอบถูกระบบพักการทำงานชั่วคราว', 'PAGE_FREEZE');
-  }, true);
-
-  window.addEventListener('resize', v3HandleResize, true);
-  window.addEventListener('orientationchange', function () {
-    V3_ROTATION_GRACE_UNTIL = Date.now() + CFG.ROTATION_GRACE_MS;
-    v3ClearTransientSignals();
-    setTimeout(function () {
-      if (!document.hidden) v3ResetBaseline();
-    }, 550);
-  }, true);
-
-  if (window.visualViewport && typeof window.visualViewport.addEventListener === 'function') {
-    window.visualViewport.addEventListener('resize', v3HandleResize);
-  }
-
+  // เริ่ม polling เบาๆ สำหรับจับ hasFocus() ค้าง false
   setInterval(function () {
-    v3RunTick(true);
-  }, CFG.POLL_INTERVAL_MS);
+    v4RunTick(true);
+  }, CFG.FOCUS_POLL_INTERVAL_MS);
+
+  try { console.info('[Proctor V4] Overlay-only mode active (resize detection disabled).'); } catch (_) {}
 })();
-</script>'''
+</script>"""
 
 
 def main():
@@ -865,22 +486,32 @@ def main():
 
     content = SRC_FILE.read_text(encoding="utf-8-sig")
 
-    existing_pat = re.compile(
-        rf'<script\s+id="{re.escape(SCRIPT_TAG_ID)}"\s*>[\s\S]*?</script>',
+    # ลบสคริปต์ V3 / V3.1 เดิมออกก่อน (ถ้ามี) เพื่อไม่ให้ตีกัน
+    old_pat = re.compile(
+        rf'\n?<script\s+id="{re.escape(OLD_TAG_ID)}"\s*>[\s\S]*?</script>\n?',
         re.IGNORECASE,
     )
-    if existing_pat.search(content):
-        content = existing_pat.sub(lambda _: MOBILE_V3_SCRIPT, content, count=1)
-        print(f"[OK] อัปเดตบล็อก {SCRIPT_TAG_ID} เป็น V3.1 เรียบร้อย")
-    else:
-        body_match = list(re.finditer(r"</body>", content, re.IGNORECASE))
-        if not body_match:
-            raise RuntimeError(f"ไม่พบแท็ก </body> ในไฟล์ {SRC_FILE}")
-        pos = body_match[-1].start()
-        content = content[:pos] + "\n" + MOBILE_V3_SCRIPT + "\n" + content[pos:]
-        print(f"[OK] แทรกบล็อก {SCRIPT_TAG_ID} (V3.1) ก่อน </body> เรียบร้อย")
+    if old_pat.search(content):
+        content = old_pat.sub("\n", content)
+        print(f"[CLEAN] ลบบล็อก {OLD_TAG_ID} เดิมออกแล้ว")
 
-    assert content.count(f'id="{SCRIPT_TAG_ID}"') == 1, "พบ id สคริปต์ซ้ำผิดปกติ"
+    # อัปเดตหรือแทรกบล็อก V4
+    new_pat = re.compile(
+        rf'<script\s+id="{re.escape(NEW_TAG_ID)}"\s*>[\s\S]*?</script>',
+        re.IGNORECASE,
+    )
+    if new_pat.search(content):
+        content = new_pat.sub(lambda _: OVERLAY_V4_SCRIPT, content, count=1)
+        print(f"[OK] อัปเดตบล็อก {NEW_TAG_ID} เป็นเวอร์ชันล่าสุดแล้ว")
+    else:
+        body_matches = list(re.finditer(r"</body>", content, re.IGNORECASE))
+        if not body_matches:
+            raise RuntimeError(f"ไม่พบแท็ก </body> ในไฟล์ {SRC_FILE}")
+        pos = body_matches[-1].start()
+        content = content[:pos] + "\n" + OVERLAY_V4_SCRIPT + "\n" + content[pos:]
+        print(f"[OK] แทรกบล็อก {NEW_TAG_ID} ก่อน </body> เรียบร้อย")
+
+    assert content.count(f'id="{NEW_TAG_ID}"') == 1, "พบ id สคริปต์ซ้ำผิดปกติ"
 
     OUT_FILE.write_text(content, encoding="utf-8")
     print(f"สำเร็จ! สร้างไฟล์ใหม่: {OUT_FILE} (จาก {SRC_FILE})")
