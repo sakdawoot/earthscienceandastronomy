@@ -412,6 +412,12 @@ Deno.serve(async (req: Request) => {
           shuffle_choices: se.shuffle_choices,
           show_score: se.show_score,
           show_answers: se.show_answers,
+          // --- เพิ่มเฉพาะ 4 บรรทัดนี้ (บังคับแปลงชนิดข้อมูลให้ TypeScript ชัดเจน) ---
+          pdf_mode: String(se.pdf_mode || 'none'),
+          max_pdf_files: Number(se.max_pdf_files) || 0,
+          max_pdf_size_mb: Number(se.max_pdf_size_mb) || 20,
+          teacher_pdfs: Array.isArray(se.teacher_pdfs) ? se.teacher_pdfs : [],
+          // -------------------------------------------------------------------
           status: se.status,
           created_at: se.created_at,
         };
