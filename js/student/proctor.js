@@ -635,10 +635,10 @@ function updateProctorBadge() {
     DESKTOP_SCREEN_W_LIMIT_PX: 40,
     DESKTOP_SCREEN_H_LIMIT_PX: 165, // เผื่อ Tab bar + URL bar + Bookmarks bar บน Mac/Windows
 
-    TABLET_MAX_W_SHRINK_PX: 24,
-    TABLET_MAX_H_SHRINK_PX: 105,    // เผื่อแถบ Safari หด/ขยายตอนเลื่อนอ่านโจทย์
-    TABLET_SCREEN_W_LIMIT_PX: 36,
-    TABLET_SCREEN_H_LIMIT_PX: 230,  // เผื่อแถบสถานะ + Tab + Favorites bar บน iPad
+    TABLET_MAX_W_SHRINK_PX: 12,     // ลดจาก 24: กันบีบความกว้างโดยไม่กระทบการเลื่อน/คีย์บอร์ด
+    TABLET_MAX_H_SHRINK_PX: 72,     // ลดจาก 105: เผื่อแถบ Safari หด–ขยายตอนเลื่อนอ่านโจทย์
+    TABLET_SCREEN_W_LIMIT_PX: 20,   // ลดจาก 36: กันเปิด Stage Manager/ย่อข้าง/Windowed Apps ไว้ก่อนเริ่มสอบ
+    TABLET_SCREEN_H_LIMIT_PX: 180,  // ลดจาก 230: เผื่อแถบสถานะ + Tab + Favorites bar บน iPad
 
     PHONE_MAX_W_SHRINK_PX: 20,
     PHONE_MAX_H_SHRINK_PX: 140,     // เผื่อแถบ URL ด้านบน+ล่างบน iPhone/Android/LINE
@@ -688,6 +688,7 @@ function updateProctorBadge() {
   let V6_MAX_W = 0;
   let V6_MAX_H = 0;
   let V6_LAST_IS_LAND = null;
+  let V6_LAST_PHYSICAL_ORIENT = '';
 
   let V6_BLUR_STARTED_AT = 0;
   let V6_HIDDEN_STARTED_AT = 0;
@@ -743,13 +744,40 @@ function updateProctorBadge() {
     return minSide >= CFG.TABLET_MIN_SIDE_PX ? 'tablet' : 'phone';
   }
 
+  function v6GetPhysicalOrientation() {
+    try {
+      if (window.screen && window.screen.orientation && window.screen.orientation.type) {
+        return String(window.screen.orientation.type).indexOf('landscape') === 0 ? 'landscape' : 'portrait';
+      }
+      if (typeof window.orientation === 'number') {
+        return Math.abs(window.orientation) === 90 ? 'landscape' : 'portrait';
+      }
+    } catch (_) {}
+    return '';
+  }
+
+  function v6DidRealOrientationChange(info) {
+    if (!v6IsMobileOrTouch()) return false;
+    const phys = v6GetPhysicalOrientation();
+    if (phys) {
+      // ถ้าระบบรายงานทิศทางตัวเครื่องได้ ต้องหมุนเครื่องจริงเท่านั้น (การบีบ Split View / Stage Manager / Windowed Apps ไม่ทำให้ค่านี้เปลี่ยน)
+      return Boolean(V6_LAST_PHYSICAL_ORIENT && phys !== V6_LAST_PHYSICAL_ORIENT);
+    }
+    return (
+      V6_LAST_IS_LAND !== null &&
+      info.isLand !== V6_LAST_IS_LAND &&
+      (info.osW === 0 || Math.abs(info.iw - info.osW) <= Math.max(80, Math.round(info.osW * 0.1)))
+    );
+  }
+
   function v6GetScreenOriented() {
     const s = window.screen || {};
     const sw = Number(s.availWidth || s.width || 0);
     const sh = Number(s.availHeight || s.height || 0);
     const iw = window.innerWidth || 0;
     const ih = window.innerHeight || 0;
-    const isLand = iw > ih;
+    const phys = v6IsMobileOrTouch() ? v6GetPhysicalOrientation() : '';
+    const isLand = phys ? (phys === 'landscape') : (iw > ih);
     const osW = (sw && sh) ? (isLand ? Math.max(sw, sh) : Math.min(sw, sh)) : 0;
     const osH = (sw && sh) ? (isLand ? Math.min(sw, sh) : Math.max(sw, sh)) : 0;
     return { sw, sh, iw, ih, isLand, osW, osH };
@@ -841,9 +869,11 @@ function updateProctorBadge() {
   function v6ResetBaseline(iw, ih) {
     const w = iw || window.innerWidth || 0;
     const h = ih || window.innerHeight || 0;
+    const phys = v6IsMobileOrTouch() ? v6GetPhysicalOrientation() : '';
     V6_MAX_W = w;
     V6_MAX_H = h;
-    V6_LAST_IS_LAND = w > h;
+    V6_LAST_IS_LAND = phys ? (phys === 'landscape') : (w > h);
+    V6_LAST_PHYSICAL_ORIENT = phys;
     if (typeof EXAM_STATE !== 'undefined' && EXAM_STATE) {
       EXAM_STATE.initialWidth = w;
       EXAM_STATE.initialHeight = h;
@@ -851,7 +881,7 @@ function updateProctorBadge() {
       EXAM_STATE.maxKnownHeight = h;
       EXAM_STATE.lastWidth = w;
       EXAM_STATE.lastHeight = h;
-      EXAM_STATE.lastIsLandscape = w > h;
+      EXAM_STATE.lastIsLandscape = V6_LAST_IS_LAND;
     }
   }
 
@@ -874,6 +904,7 @@ function updateProctorBadge() {
       V6_MAX_W = 0;
       V6_MAX_H = 0;
       V6_LAST_IS_LAND = null;
+      V6_LAST_PHYSICAL_ORIENT = '';
       V6_BLUR_STARTED_AT = 0;
       V6_HIDDEN_STARTED_AT = 0;
       V6_UNFOCUS_STREAK = 0;
@@ -966,12 +997,10 @@ function updateProctorBadge() {
     const { iw, ih, isLand, osW, osH } = info;
     if (!iw || !ih) return { violated: false, code: '', reason: '' };
 
-    if (v6IsMobileOrTouch() && V6_LAST_IS_LAND !== null && isLand !== V6_LAST_IS_LAND) {
-      if (osW === 0 || Math.abs(iw - osW) <= Math.max(120, Math.round(osW * 0.24))) {
-        V6_ROT_GRACE_UNTIL = Date.now() + CFG.ROTATION_GRACE_MS;
-        v6ResetBaseline(iw, ih);
-        return { violated: false, code: '', reason: '' };
-      }
+    if (v6DidRealOrientationChange(info)) {
+      V6_ROT_GRACE_UNTIL = Date.now() + CFG.ROTATION_GRACE_MS;
+      v6ResetBaseline(iw, ih);
+      return { violated: false, code: '', reason: '' };
     }
 
     if (v6IsPinchZoomed()) {
@@ -1084,7 +1113,7 @@ function updateProctorBadge() {
         try {
           const metaEl = document.getElementById('cheatModalMetaText');
           if (metaEl && metaEl.textContent && !metaEl.textContent.includes('รหัส:')) {
-            metaEl.textContent = metaEl.textContent + ' · รหัส: ' + reasonCode + ' (V6)';
+            metaEl.textContent = metaEl.textContent + ' · รหัส: ' + reasonCode + ' (V6.2)';
           }
         } catch (_) {}
 
@@ -1140,7 +1169,7 @@ function updateProctorBadge() {
     const activeTag = document.activeElement ? document.activeElement.tagName : '-';
 
     hud.textContent =
-      `[PROCTOR V6 DEBUG] active=${v6IsExamActive()} mode=${mode} strikes=${strikes}\n` +
+      `[PROCTOR V6.2 DEBUG] active=${v6IsExamActive()} mode=${mode} phys=${v6GetPhysicalOrientation() || '-'} strikes=${strikes}\n` +
       `inner=${info.iw}x${info.ih} max=${maxW}x${maxH} avail=${info.osW}x${info.osH}\n` +
       `lostMax=${wLostMax}/${lim.wMax}w ${hLostMax}/${lim.hMax}h | lostScr=${wLostScr}/${lim.wScr}w ${hLostScr}/${lim.hScr}h\n` +
       `hasFocus=${v6HasFocus()} hidden=${document.hidden} vis=${document.visibilityState} el=${activeTag}\n` +
@@ -1174,7 +1203,7 @@ function updateProctorBadge() {
     const resizeGrace = v6GetResizeGrace(now);
 
     if (resizeGrace && hasFocus && !document.hidden && !v6IsPinchZoomed()) {
-      if (v6IsMobileOrTouch() && V6_LAST_IS_LAND !== null && info.isLand !== V6_LAST_IS_LAND) {
+      if (v6DidRealOrientationChange(info)) {
         v6ResetBaseline(info.iw, info.ih);
       } else if (focusGrace === 'launch') {
         v6ExpandBaseline(info.iw, info.ih);
@@ -1369,7 +1398,7 @@ function updateProctorBadge() {
     const now = Date.now();
     if (v6GetResizeGrace(now)) {
       const info = v6GetScreenOriented();
-      if (v6IsMobileOrTouch() && V6_LAST_IS_LAND !== null && info.isLand !== V6_LAST_IS_LAND) {
+      if (v6DidRealOrientationChange(info)) {
         v6ResetBaseline(info.iw, info.ih);
       } else if (v6GetFocusGrace(now) === 'launch' && !v6IsPinchZoomed()) {
         v6ExpandBaseline(info.iw, info.ih);
@@ -1515,6 +1544,6 @@ function updateProctorBadge() {
   }
   setInterval(v6PollLoop, CFG.FOCUS_POLL_INTERVAL_MS);
 
-  try { console.info('[Proctor V6.1] Strict shrink + fast overlay/focus detection active (modal-safe blur/focus, no curtains).'); } catch (_) {}
+  try { console.info('[Proctor V6.2] Strict iPad shrink + physical orientation guard + modal-safe blur/focus active (no curtains).'); } catch (_) {}
 })();
 // #endregion
