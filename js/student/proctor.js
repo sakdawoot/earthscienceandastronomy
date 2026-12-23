@@ -657,6 +657,7 @@ function updateProctorBadge() {
     ACK_RESIZE_GRACE_MS: 1200,      // พักเฉพาะเช็กขนาดจอหลังกดรับทราบ (ให้เวลาขยายจอกลับ)
     ROTATION_GRACE_MS: 1800,        // พักหลังหมุนหน้าจอมือถือ/iPad
     KEYBOARD_CLOSE_GRACE_MS: 800,
+    MODAL_FOCUS_GRACE_MS: 450,      // พักเฉพาะ blur/focus ช่วงแอนิเมชันเปิด-ปิด Modal ภายในหน้าสอบ
     SELECT_GRACE_MS: 6000,
     RESIZE_DEBOUNCE_MS: 180,
 
@@ -697,6 +698,7 @@ function updateProctorBadge() {
   let V6_ACK_RESIZE_GRACE_UNTIL = 0;
   let V6_ROT_GRACE_UNTIL = 0;
   let V6_KB_CLOSE_GRACE_UNTIL = 0;
+  let V6_MODAL_FOCUS_GRACE_UNTIL = 0;
   let V6_LAST_SELECT_MS = 0;
 
   let V6_BLUR_TIMER = null;
@@ -876,6 +878,7 @@ function updateProctorBadge() {
       V6_HIDDEN_STARTED_AT = 0;
       V6_UNFOCUS_STREAK = 0;
       V6_SHRINK_STREAK = 0;
+      V6_MODAL_FOCUS_GRACE_UNTIL = 0;
       v6ClearTimers();
       document.body.classList.remove('v6-cheat-modal-open');
       return false;
@@ -892,6 +895,7 @@ function updateProctorBadge() {
       V6_HIDDEN_STARTED_AT = 0;
       V6_UNFOCUS_STREAK = 0;
       V6_SHRINK_STREAK = 0;
+      V6_MODAL_FOCUS_GRACE_UNTIL = 0;
       v6ClearTimers();
       v6LogEvent('session started ' + window.innerWidth + 'x' + window.innerHeight);
     }
@@ -915,6 +919,21 @@ function updateProctorBadge() {
     if (now < V6_FS_RESIZE_GRACE_UNTIL) return 'fs';
     if (now < V6_ACK_RESIZE_GRACE_UNTIL) return 'ack';
     return '';
+  }
+
+  // พักเฉพาะการตรวจโฟกัส/blur ช่วงเปลี่ยนแอนิเมชัน Modal (ไม่ปิดการตรวจ TAB_SWITCH)
+  function v6IsInModalFocusGrace(now) {
+    return now < V6_MODAL_FOCUS_GRACE_UNTIL;
+  }
+
+  function v6GrantModalFocusGrace() {
+    V6_MODAL_FOCUS_GRACE_UNTIL = Date.now() + CFG.MODAL_FOCUS_GRACE_MS;
+    V6_BLUR_STARTED_AT = 0;
+    V6_UNFOCUS_STREAK = 0;
+    if (V6_BLUR_TIMER) {
+      clearTimeout(V6_BLUR_TIMER);
+      V6_BLUR_TIMER = null;
+    }
   }
 
   function v6GetLimits(mode, isLand) {
@@ -1125,7 +1144,7 @@ function updateProctorBadge() {
       `inner=${info.iw}x${info.ih} max=${maxW}x${maxH} avail=${info.osW}x${info.osH}\n` +
       `lostMax=${wLostMax}/${lim.wMax}w ${hLostMax}/${lim.hMax}h | lostScr=${wLostScr}/${lim.wScr}w ${hLostScr}/${lim.hScr}h\n` +
       `hasFocus=${v6HasFocus()} hidden=${document.hidden} vis=${document.visibilityState} el=${activeTag}\n` +
-      `grace(focus/resize)=${v6GetFocusGrace(now) || '-'}/${v6GetResizeGrace(now) || '-'}\n` +
+      `grace(focus/modal/resize)=${v6GetFocusGrace(now) || '-'}/${v6IsInModalFocusGrace(now) ? 'modal' : '-'}/${v6GetResizeGrace(now) || '-'}\n` +
       `last: ${V6_LAST_EVENT_TEXT}`;
   }
 
@@ -1165,7 +1184,7 @@ function updateProctorBadge() {
     if (document.hidden) return;
 
     // 1) ตรวจการเปิดแอพซ้อนทับ / เสียโฟกัส (ไม่ถูกหยุดโดย Fullscreen grace!)
-    if (!focusGrace && V6_HAD_FOCUS_ONCE && !hasFocus && !v6IsNativeSelectOpen()) {
+    if (!focusGrace && !v6IsInModalFocusGrace(now) && V6_HAD_FOCUS_ONCE && !hasFocus && !v6IsNativeSelectOpen()) {
       V6_UNFOCUS_STREAK += 1;
       if (!isPolling || V6_UNFOCUS_STREAK >= CFG.FOCUS_LOST_CONSEC_TICKS) {
         const msg = v6IsMobileOrTouch()
@@ -1253,14 +1272,26 @@ function updateProctorBadge() {
   };
 
   function v6BindModalEvents() {
+    // คงการสลับคลาส v6-cheat-modal-open ให้ #cheatWarningModal เพื่อไม่กระทบ CSS เดิม
     const warnModalEl = document.getElementById('cheatWarningModal');
-    if (!warnModalEl || warnModalEl.__v6Bound) return;
-    warnModalEl.__v6Bound = true;
-    warnModalEl.addEventListener('show.bs.modal', function () {
-      document.body.classList.add('v6-cheat-modal-open');
-    });
-    warnModalEl.addEventListener('hidden.bs.modal', function () {
-      document.body.classList.remove('v6-cheat-modal-open');
+    if (warnModalEl && !warnModalEl.__v6WarnClassBound) {
+      warnModalEl.__v6WarnClassBound = true;
+      warnModalEl.addEventListener('show.bs.modal', function () {
+        document.body.classList.add('v6-cheat-modal-open');
+      });
+      warnModalEl.addEventListener('hidden.bs.modal', function () {
+        document.body.classList.remove('v6-cheat-modal-open');
+      });
+    }
+
+    // ให้ช่วงพักโฟกัสสั้น ๆ 450 ms ตอนแอนิเมชันเปิด/ปิด Modal (กันมือถือยิง window blur หลอก)
+    ['confirmSubmitModal', 'cheatWarningModal', 'antiCheatPolicyModal', 'examRulesModal', 'startRulesModal', 'submitResultModal', 'resultReviewModal'].forEach(function (id) {
+      const el = document.getElementById(id);
+      if (!el || el.__v6GraceBound) return;
+      el.__v6GraceBound = true;
+      ['show.bs.modal', 'shown.bs.modal', 'hide.bs.modal', 'hidden.bs.modal'].forEach(function (evt) {
+        el.addEventListener(evt, v6GrantModalFocusGrace);
+      });
     });
   }
   if (document.readyState === 'loading') {
@@ -1361,48 +1392,63 @@ function updateProctorBadge() {
     window.visualViewport.addEventListener('resize', function () { onAnyResize('vv.resize'); });
   }
 
-  // จับ blur ทันที (100ms) และไม่ถูกบล็อกโดย Fullscreen grace
-  window.addEventListener('blur', function () {
+  // จับ blur เฉพาะระดับหน้าต่างจริง (e.target === window) ไม่จับการเปลี่ยนโฟกัสระหว่างปุ่ม/Modal
+  window.addEventListener('blur', function (e) {
+    if (e && e.target !== window) return;
     if (!v6EnsureSession() || v6IsSubmitting()) return;
-    v6LogEvent('event: blur (hasFocus=' + v6HasFocus() + ', hidden=' + document.hidden + ')');
+    v6LogEvent('event: window blur (hasFocus=' + v6HasFocus() + ', hidden=' + document.hidden + ')');
     if (document.hidden) return;
     const now = Date.now();
-    if (!V6_HAD_FOCUS_ONCE || v6GetFocusGrace(now) || v6IsNativeSelectOpen()) return;
+    if (!V6_HAD_FOCUS_ONCE || v6GetFocusGrace(now) || v6IsInModalFocusGrace(now) || v6IsNativeSelectOpen()) return;
 
     V6_BLUR_STARTED_AT = now;
     if (V6_BLUR_TIMER) clearTimeout(V6_BLUR_TIMER);
     V6_BLUR_TIMER = setTimeout(function () {
       V6_BLUR_TIMER = null;
-      if (!v6IsExamActive() || v6IsSubmitting() || document.hidden || v6HasFocus()) return;
-      if (v6GetFocusGrace(Date.now()) || v6IsNativeSelectOpen()) return;
+      if (!v6IsExamActive() || v6IsSubmitting() || document.hidden) {
+        V6_BLUR_STARTED_AT = 0;
+        return;
+      }
+      // หากยังมีโฟกัสอยู่หน้าข้อสอบ ให้ล้างเวลาค้างทันที กันไปเด้งตอนโฟกัสครั้งถัดไป
+      if (v6HasFocus()) {
+        V6_BLUR_STARTED_AT = 0;
+        return;
+      }
+      const checkNow = Date.now();
+      if (v6GetFocusGrace(checkNow) || v6IsInModalFocusGrace(checkNow) || v6IsNativeSelectOpen()) {
+        V6_BLUR_STARTED_AT = 0;
+        return;
+      }
       const msg = v6IsMobileOrTouch()
         ? 'ตรวจพบการเปิดแอพซ้อนทับหรือแถบระบบทับหน้าข้อสอบ'
         : 'ตรวจพบการเปิดหน้าต่างอื่นซ้อนทับหรือสลับโฟกัสออกจากข้อสอบ';
       const code = v6IsMobileOrTouch() ? 'APP_OVERLAY_FOCUS_LOST' : 'WINDOW_BLUR';
       v6EmitViolation(code, msg, false);
     }, CFG.BLUR_CONFIRM_MS);
-  }, true);
+  }, false);
 
-  // จับกรณีแตะแอพซ้อนทับแวบเดียว (>= 100ms) แล้วรีบกลับ
-  window.addEventListener('focus', function () {
+  // จับกรณีแตะแอพซ้อนทับแวบเดียว (>= 100ms) แล้วรีบกลับ เฉพาะเมื่อหน้าต่างหลักได้โฟกัสกลับจริง
+  window.addEventListener('focus', function (e) {
+    if (e && e.target !== window) return;
     if (!v6EnsureSession() || v6IsSubmitting()) return;
     const blurAt = V6_BLUR_STARTED_AT;
     V6_BLUR_STARTED_AT = 0;
     V6_UNFOCUS_STREAK = 0;
     V6_HAD_FOCUS_ONCE = true;
     if (V6_BLUR_TIMER) { clearTimeout(V6_BLUR_TIMER); V6_BLUR_TIMER = null; }
-    v6LogEvent('event: focus');
+    v6LogEvent('event: window focus');
 
-    if (v6GetFocusGrace(Date.now()) || v6IsNativeSelectOpen()) return;
+    const now = Date.now();
+    if (v6GetFocusGrace(now) || v6IsInModalFocusGrace(now) || v6IsNativeSelectOpen()) return;
     if (blurAt > 0 && !document.hidden) {
-      const dur = Date.now() - blurAt;
+      const dur = now - blurAt;
       if (dur >= CFG.BLUR_CONFIRM_MS) {
         const msg = 'ตรวจพบการเปิดแอพซ้อนทับหรือสลับออกจากข้อสอบ (' + (Math.round(dur / 100) / 10) + ' วินาที)';
         const code = v6IsMobileOrTouch() ? 'APP_OVERLAY_FOCUS_LOST' : 'WINDOW_BLUR';
         v6EmitViolation(code, msg, false);
       }
     }
-  }, true);
+  }, false);
 
   // จับ mouseleave บนคอมพิวเตอร์เมื่อหลุดโฟกัส
   document.documentElement.addEventListener('mouseleave', function () {
@@ -1410,8 +1456,9 @@ function updateProctorBadge() {
     if (V6_LEAVE_TIMER) clearTimeout(V6_LEAVE_TIMER);
     V6_LEAVE_TIMER = setTimeout(function () {
       V6_LEAVE_TIMER = null;
+      const now = Date.now();
       if (!v6IsExamActive() || v6IsSubmitting() || document.hidden) return;
-      if (v6GetFocusGrace(Date.now())) return;
+      if (v6GetFocusGrace(now) || v6IsInModalFocusGrace(now)) return;
       if (!v6HasFocus()) {
         v6EmitViolation('POINTER_LEFT_WINDOW', 'เลื่อนเมาส์ออกนอกพื้นที่หน้าต่างสอบไปใช้งานโปรแกรมอื่น', false);
       }
@@ -1468,6 +1515,6 @@ function updateProctorBadge() {
   }
   setInterval(v6PollLoop, CFG.FOCUS_POLL_INTERVAL_MS);
 
-  try { console.info('[Proctor V6] Strict shrink + fast overlay/focus detection active (no curtains).'); } catch (_) {}
+  try { console.info('[Proctor V6.1] Strict shrink + fast overlay/focus detection active (modal-safe blur/focus, no curtains).'); } catch (_) {}
 })();
 // #endregion
