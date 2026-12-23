@@ -1,0 +1,3236 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>CASIO ClassWiz fx-991CW | Classroom Scientific Calculator Simulator</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;500;600;700&family=Orbitron:wght@600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --lcd-base: #e8ede7;
+      --lcd-sel: #c7cfc6;
+      --lcd-mid: #68736a;
+      --lcd-ink: #141915;
+      --lcd-contrast: 1;
+      --bg-page: radial-gradient(circle at 18% 15%, #1e293b 0%, #0f172a 55%, #070b14 100%);
+      --panel-bg: rgba(15, 23, 42, 0.92);
+      --panel-border: rgba(71, 85, 105, 0.75);
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+    }
+
+    body.light-theme {
+      --bg-page: radial-gradient(circle at 18% 15%, #f1f5f9 0%, #e2e8f0 55%, #cbd5e1 100%);
+      --panel-bg: rgba(255, 255, 255, 0.94);
+      --panel-border: rgba(148, 163, 184, 0.6);
+      --text-main: #0f172a;
+      --text-muted: #475569;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    body {
+      font-family: 'Inter', 'Noto Sans Thai', sans-serif;
+      background: var(--bg-page);
+      color: var(--text-main);
+      min-height: 100vh;
+      overflow-x: hidden;
+      transition: background 0.25s ease, color 0.25s ease;
+    }
+
+    /* Authentic Casio ClassWiz fx-991CW Matte Obsidian Chassis with Micro-Dot Texture */
+    .cw-chassis {
+      background-color: #1a1d24;
+      background-image:
+        radial-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 0),
+        linear-gradient(155deg, #282c36 0%, #191c23 45%, #111318 100%);
+      background-size: 6px 6px, 100% 100%;
+      border-radius: 26px 26px 36px 36px;
+      box-shadow:
+        0 30px 70px -14px rgba(0, 0, 0, 0.8),
+        0 0 0 1px rgba(255, 255, 255, 0.1),
+        inset 0 2px 3px rgba(255, 255, 255, 0.14),
+        inset 0 -8px 16px rgba(0, 0, 0, 0.72);
+      position: relative;
+    }
+
+    .cw-top-bezel {
+      background: linear-gradient(180deg, #2d323e 0%, #1d212a 100%);
+      border-radius: 18px 18px 14px 14px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 4px 10px rgba(0, 0, 0, 0.45);
+    }
+
+    /* Solar Strip */
+    .cw-solar {
+      background: linear-gradient(180deg, #2a1d1b 0%, #3d2824 52%, #221614 100%);
+      border: 1.5px solid #4b5563;
+      border-radius: 5px;
+      box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.85);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      overflow: hidden;
+      cursor: pointer;
+    }
+    .cw-solar > div {
+      border-right: 1px solid rgba(200, 145, 125, 0.24);
+    }
+    .cw-solar > div:last-child { border-right: none; }
+
+    /* 4-Level Grayscale High-Resolution ClassWiz LCD */
+    .cw-lcd-frame {
+      background: #0d1015;
+      border-radius: 12px;
+      padding: 6px;
+      box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.9), 0 1px 0 rgba(255, 255, 255, 0.09);
+    }
+
+    .cw-lcd {
+      background: var(--lcd-base);
+      color: var(--lcd-ink);
+      font-family: 'JetBrains Mono', 'Noto Sans Thai', monospace;
+      border-radius: 7px;
+      box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.24), inset 0 0 0 1px rgba(20, 25, 21, 0.22);
+      filter: contrast(var(--lcd-contrast));
+      transition: filter 0.18s ease, opacity 0.18s ease;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .cw-lcd::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(to right, rgba(20, 25, 21, 0.025) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(20, 25, 21, 0.025) 1px, transparent 1px);
+      background-size: 2px 2px;
+      pointer-events: none;
+    }
+
+    .lcd-badge {
+      font-size: 8.5px;
+      font-weight: 800;
+      line-height: 1;
+      padding: 1.5px 3px;
+      border-radius: 2px;
+      letter-spacing: -0.02em;
+    }
+    .lcd-badge.on { background: var(--lcd-ink); color: var(--lcd-base); }
+    .lcd-badge.mid { background: var(--lcd-sel); color: var(--lcd-ink); }
+    .lcd-badge.off { color: rgba(20, 25, 21, 0.18); }
+
+    @keyframes cwBlink {
+      0%, 49% { opacity: 1; }
+      50%, 100% { opacity: 0; }
+    }
+    .cw-cursor {
+      display: inline-block;
+      width: 2px;
+      height: 1.15em;
+      background: var(--lcd-ink);
+      vertical-align: middle;
+      animation: cwBlink 1s infinite;
+      margin: 0 1px;
+    }
+
+    /* Natural Textbook Display Math Primitives */
+    .math-frac {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      vertical-align: middle;
+      margin: 0 2px;
+      font-size: 0.8em;
+      line-height: 1.05;
+    }
+    .math-frac > span:first-child {
+      border-bottom: 1.5px solid var(--lcd-ink);
+      padding: 0 3px 1px;
+      min-width: 11px;
+      text-align: center;
+    }
+    .math-frac > span:last-child {
+      padding: 1px 3px 0;
+      min-width: 11px;
+      text-align: center;
+    }
+    .math-sup { font-size: 0.72em; vertical-align: super; line-height: 0; }
+    .math-sub { font-size: 0.72em; vertical-align: sub; line-height: 0; }
+
+    /* Authentic fx-991CW Circular-Pill Keys */
+    .key-cell {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+    }
+
+    .key-shift-lbl {
+      font-size: 8.5px;
+      font-weight: 700;
+      color: #f5b942;
+      min-height: 12px;
+      line-height: 1.05;
+      margin-bottom: 2px;
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+      text-align: center;
+    }
+
+    .cw-btn {
+      width: 100%;
+      border-radius: 999px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.06s ease, box-shadow 0.06s ease, filter 0.1s ease;
+      position: relative;
+    }
+
+    .cw-btn:active, .cw-btn.pressed {
+      transform: translateY(2px);
+    }
+
+    /* Dark Charcoal Pill Function Keys */
+    .btn-cw-dark {
+      height: 27px;
+      font-size: 10.5px;
+      color: #f1f5f9;
+      background: linear-gradient(180deg, #353b48 0%, #22262f 100%);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      box-shadow: 0 3px 0 #090b0f, 0 4px 6px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+    }
+    .btn-cw-dark:active, .btn-cw-dark.pressed {
+      box-shadow: 0 1px 0 #090b0f, 0 1px 2px rgba(0, 0, 0, 0.45);
+    }
+
+    /* Top Control Pill Keys (ON, HOME, SETTINGS, BACK, PAGE) */
+    .btn-cw-top {
+      height: 25px;
+      font-size: 9px;
+      font-weight: 800;
+      color: #e2e8f0;
+      background: linear-gradient(180deg, #434a59 0%, #2c313c 100%);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 2.5px 0 #0b0d12, 0 3px 5px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+    }
+    .btn-cw-top:active, .btn-cw-top.pressed {
+      box-shadow: 0 1px 0 #0b0d12;
+    }
+
+    /* Light Ivory Rounded Numeric Keys (Signature CW Style) */
+    .btn-cw-num {
+      height: 33px;
+      border-radius: 16px;
+      font-size: 15px;
+      font-weight: 800;
+      color: #111827;
+      background: linear-gradient(180deg, #f8fafc 0%, #e2e8f0 100%);
+      border: 1px solid rgba(255, 255, 255, 0.8);
+      box-shadow: 0 3px 0 #64748b, 0 4px 7px rgba(0, 0, 0, 0.42), inset 0 1px 0 #ffffff;
+    }
+    .btn-cw-num:active, .btn-cw-num.pressed {
+      box-shadow: 0 1px 0 #64748b;
+    }
+
+    /* Gray Operator Keys */
+    .btn-cw-op {
+      height: 33px;
+      border-radius: 16px;
+      font-size: 15px;
+      font-weight: 800;
+      color: #0f172a;
+      background: linear-gradient(180deg, #cbd5e1 0%, #94a3b8 100%);
+      border: 1px solid rgba(255, 255, 255, 0.5);
+      box-shadow: 0 3px 0 #334155, 0 4px 7px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.7);
+    }
+
+    /* Blue/Cyan Accent DEL & AC & EXE */
+    .btn-cw-ac {
+      height: 33px;
+      border-radius: 16px;
+      font-size: 12px;
+      font-weight: 800;
+      color: #ffffff;
+      background: linear-gradient(180deg, #3b82f6 0%, #1d4ed8 100%);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      box-shadow: 0 3px 0 #1e3a8a, 0 4px 7px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+    }
+
+    .btn-cw-exe {
+      height: 33px;
+      border-radius: 16px;
+      font-size: 13px;
+      font-weight: 800;
+      color: #0f172a;
+      background: linear-gradient(180deg, #fbbf24 0%, #d97706 100%);
+      border: 1px solid rgba(255, 255, 255, 0.4);
+      box-shadow: 0 3px 0 #78350f, 0 4px 7px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+    }
+
+    /* Central Circular D-Pad with OK Center */
+    .cw-dpad {
+      width: 84px;
+      height: 84px;
+      border-radius: 999px;
+      background: linear-gradient(145deg, #3b4252 0%, #1e222b 100%);
+      border: 1.5px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 4px 0 #090b0f, 0 6px 12px rgba(0, 0, 0, 0.6), inset 0 1px 2px rgba(255, 255, 255, 0.2);
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .dpad-dir {
+      position: absolute;
+      color: #cbd5e1;
+      font-size: 9px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: color 0.1s ease, transform 0.08s ease;
+    }
+    .dpad-dir:hover { color: #ffffff; }
+    .dpad-dir:active { transform: scale(0.85); color: #fbbf24; }
+
+    .dpad-ok {
+      width: 34px;
+      height: 34px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, #4b5563 0%, #1f2937 100%);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      color: #f8fafc;
+      font-size: 9.5px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+    }
+    .dpad-ok:active { transform: scale(0.92); }
+
+    /* Classroom Panel Styling */
+    .lab-panel {
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      backdrop-filter: blur(12px);
+    }
+
+    .custom-scroll::-webkit-scrollbar { width: 5px; height: 5px; }
+    .custom-scroll::-webkit-scrollbar-track { background: transparent; }
+    .custom-scroll::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.45); border-radius: 999px; }
+
+    @media (max-width: 400px) {
+      .key-shift-lbl { font-size: 7.5px; min-height: 10px; }
+      .btn-cw-dark { height: 25px; font-size: 9.5px; }
+      .btn-cw-num, .btn-cw-op, .btn-cw-ac, .btn-cw-exe { height: 30px; font-size: 13.5px; }
+      .cw-dpad { width: 76px; height: 76px; }
+      .dpad-ok { width: 30px; height: 30px; }
+    }
+  </style>
+</head>
+<body class="flex flex-col items-center justify-start lg:justify-center p-2 sm:p-4 lg:p-5">
+
+  <!-- Top Classroom Toolbar -->
+  <header class="w-full max-w-6xl flex flex-wrap items-center justify-between gap-2 mb-3 px-1">
+    <div class="flex items-center gap-2.5">
+      <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-400 to-orange-600 flex items-center justify-center font-extrabold text-slate-950 text-xs shadow-lg">
+        CW
+      </div>
+      <div>
+        <h1 class="text-sm sm:text-base font-extrabold tracking-tight leading-tight">
+          CASIO <span class="text-amber-400">ClassWiz fx-991CW</span> Simulator
+        </h1>
+        <p class="text-[11px] opacity-75 hidden sm:block">
+          14 Apps • 4-Level Grayscale LCD • QR Grapher • ฟิสิกส์ ดาราศาสตร์ คณิตศาสตร์ สถิติ
+        </p>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-1.5 sm:gap-2">
+      <!-- QR Visual Grapher Quick Button -->
+      <button onclick="openQRGrapher()" title="เปิดกราฟ ClassWiz QR Visual Grapher"
+        class="px-2.5 py-1.5 rounded-lg bg-emerald-500/90 hover:bg-emerald-400 text-slate-950 font-bold text-xs flex items-center gap-1.5 shadow transition">
+        <span>📊</span>
+        <span>QR Graph</span>
+      </button>
+
+      <!-- Sound Toggle -->
+      <button onclick="toggleSound()" title="เปิด/ปิดเสียงกดปุ่ม"
+        class="px-2.5 py-1.5 rounded-lg bg-slate-800/80 hover:bg-slate-700 border border-slate-600/60 text-xs font-medium text-slate-100 flex items-center gap-1 transition">
+        <span id="soundIcon">🔊</span>
+      </button>
+
+      <!-- Dark / Light Ambient Toggle -->
+      <button onclick="toggleTheme()" title="สลับธีมพื้นหลังห้องเรียน (มืด/สว่าง)"
+        class="px-2.5 py-1.5 rounded-lg bg-slate-800/80 hover:bg-slate-700 border border-slate-600/60 text-xs font-medium text-slate-100 flex items-center gap-1 transition">
+        <span id="themeIcon">🌙</span>
+      </button>
+
+      <!-- Toggle Thai Classroom Hub -->
+      <button onclick="toggleLabPanel()"
+        class="px-3 py-1.5 rounded-lg bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-bold text-xs shadow flex items-center gap-1.5 transition">
+        <span>📚</span>
+        <span class="hidden sm:inline">คู่มือ & ค่าคงที่</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="w-full max-w-6xl flex flex-col lg:flex-row items-center lg:items-start justify-center gap-5">
+
+    <!-- ==================== CASIO CLASSWIZ fx-991CW CHASSIS ==================== -->
+    <section aria-label="Casio ClassWiz fx-991CW Calculator"
+      class="cw-chassis w-full max-w-[395px] sm:max-w-[415px] p-3.5 sm:p-4 shrink-0">
+
+      <!-- Brushed Top Bezel: Logo, Branding, Solar Strip & 4-Tone LCD -->
+      <div class="cw-top-bezel p-2.5 mb-3">
+        <div class="flex items-start justify-between px-1 mb-2">
+          <div>
+            <div class="flex items-baseline gap-2">
+              <span style="font-family: 'Orbitron', sans-serif;" class="text-white font-extrabold tracking-wider text-base sm:text-lg">CASIO</span>
+              <span class="text-slate-300 font-semibold italic text-xs sm:text-sm">fx-991CW</span>
+            </div>
+            <div class="text-[9px] font-extrabold tracking-[0.22em] text-amber-400 mt-0.5">CLASSWIZ</div>
+          </div>
+
+          <div class="flex flex-col items-end">
+            <div id="cwSolar" class="cw-solar w-24 sm:w-28 h-5" title="แผงโซลาร์เซลล์ Two-Way Power (ลองแตะหรือชี้เพื่อทดสอบการหรี่แสงจอ)">
+              <div></div><div></div><div></div><div></div>
+            </div>
+            <span class="text-[7.5px] font-bold tracking-widest text-slate-400 mt-1">TWO WAY POWER</span>
+          </div>
+        </div>
+
+        <!-- 4-Level Grayscale High-Resolution LCD -->
+        <div class="cw-lcd-frame">
+          <div id="cwLcd" class="cw-lcd w-full h-[142px] sm:h-[150px] p-2 flex flex-col justify-between">
+            <!-- Status Bar -->
+            <div class="flex items-center justify-between border-b border-[#141915]/20 pb-1 gap-1 overflow-hidden">
+              <div class="flex items-center gap-1">
+                <span id="st-S" class="lcd-badge off">S</span>
+                <span id="st-ANGLE" class="lcd-badge on">D</span>
+                <span id="st-FMT" class="lcd-badge off">FIX</span>
+                <span id="st-IO" class="lcd-badge mid">Math</span>
+                <span id="st-STO" class="lcd-badge off">STO</span>
+              </div>
+              <div class="flex items-center gap-1">
+                <span id="st-APP" class="lcd-badge mid uppercase">CALC</span>
+                <span id="st-QR" class="lcd-badge on cursor-pointer" onclick="openQRGrapher()" title="เปิดกราฟ QR">QR</span>
+                <span id="st-SCROLL" class="lcd-badge off">▲▼</span>
+              </div>
+            </div>
+
+            <!-- Dynamic LCD Body -->
+            <div id="lcdBody" class="flex-1 flex flex-col justify-between overflow-hidden pt-1 relative">
+              <!-- Rendered by JS -->
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== TOP CONTROL CLUSTER (ON, HOME, D-PAD+OK, SETTINGS, BACK, PAGE) ==================== -->
+      <div class="grid grid-cols-5 items-center gap-1.5 mb-2.5 px-0.5">
+        <!-- Col 1: ON & HOME -->
+        <div class="flex flex-col gap-2">
+          <button data-key="ON" onclick="pressKey('ON')" class="cw-btn btn-cw-top text-emerald-300">ON</button>
+          <button data-key="HOME" onclick="pressKey('HOME')" class="cw-btn btn-cw-top text-amber-300">HOME</button>
+        </div>
+
+        <!-- Col 2: Page Up & BACK -->
+        <div class="flex flex-col gap-2">
+          <button data-key="PGUP" onclick="pressKey('PGUP')" class="cw-btn btn-cw-top text-[10px]">⇞</button>
+          <button data-key="BACK" onclick="pressKey('BACK')" class="cw-btn btn-cw-top">BACK</button>
+        </div>
+
+        <!-- Col 3: Central Circular 4-Way D-Pad + OK -->
+        <div class="flex items-center justify-center">
+          <div class="cw-dpad">
+            <button data-key="UP" onclick="pressKey('UP')" aria-label="Up" class="dpad-dir top-1 left-1/2 -translate-x-1/2 w-8 h-5">▲</button>
+            <button data-key="DOWN" onclick="pressKey('DOWN')" aria-label="Down" class="dpad-dir bottom-1 left-1/2 -translate-x-1/2 w-8 h-5">▼</button>
+            <button data-key="LEFT" onclick="pressKey('LEFT')" aria-label="Left" class="dpad-dir left-1 top-1/2 -translate-y-1/2 w-5 h-8">◀</button>
+            <button data-key="RIGHT" onclick="pressKey('RIGHT')" aria-label="Right" class="dpad-dir right-1 top-1/2 -translate-y-1/2 w-5 h-8">▶</button>
+            <button data-key="OK" onclick="pressKey('OK')" class="dpad-ok">OK</button>
+          </div>
+        </div>
+
+        <!-- Col 4: Page Down & SETTINGS -->
+        <div class="flex flex-col gap-2">
+          <button data-key="PGDN" onclick="pressKey('PGDN')" class="cw-btn btn-cw-top text-[10px]">⇟</button>
+          <button data-key="SETTINGS" onclick="pressKey('SETTINGS')" class="cw-btn btn-cw-top text-[8px]">SETTINGS</button>
+        </div>
+
+        <!-- Col 5: CATALOG & TOOLS -->
+        <div class="flex flex-col gap-2">
+          <button data-key="CATALOG" onclick="pressKey('CATALOG')" class="cw-btn btn-cw-top text-sky-300 text-[8px]">CATALOG</button>
+          <button data-key="TOOLS" onclick="pressKey('TOOLS')" class="cw-btn btn-cw-top text-rose-300 text-[8px]">TOOLS</button>
+        </div>
+      </div>
+
+      <!-- ==================== SIGNATURE CW FUNCTION KEYS (6 cols x 3 rows) ==================== -->
+      <div class="grid grid-cols-6 gap-x-1.5 gap-y-1 mb-2.5">
+        <!-- Row 1 -->
+        <div class="key-cell">
+          <div class="key-shift-lbl">SHIFT</div>
+          <button data-key="SHIFT" onclick="pressKey('SHIFT')" class="cw-btn btn-cw-dark text-amber-300 font-extrabold text-[9.5px]">SHIFT</button>
+        </div>
+        <div class="key-cell">
+          <div class="key-shift-lbl">STO</div>
+          <button data-key="VARIABLE" onclick="pressKey('VARIABLE')" class="cw-btn btn-cw-dark text-[9px]">VAR</button>
+        </div>
+        <div class="key-cell">
+          <div class="key-shift-lbl">QR</div>
+          <button data-key="XVAR" onclick="pressKey('XVAR')" class="cw-btn btn-cw-dark italic font-serif text-sm">x</button>
+        </div>
+        <div class="key-cell">
+          <div class="key-shift-lbl">a b/c</div>
+          <button data-key="FRAC" onclick="pressKey('FRAC')" class="cw-btn btn-cw-dark">■/□</button>
+        </div>
+        <div class="key-cell">
+          <div class="key-shift-lbl">ˣ√■</div>
+          <button data-key="SQRT" onclick="pressKey('SQRT')" class="cw-btn btn-cw-dark">√■</button>
+        </div>
+        <div class="key-cell">
+          <div class="key-shift-lbl">x⁻¹</div>
+          <button data-key="X2" onclick="pressKey('X2')" class="cw-btn btn-cw-dark">x²</button>
+        </div>
+
+        <!-- Row 2 -->
+        <div class="key-cell">
+          <div class="key-shift-lbl">10ˣ</div>
+          <button data-key="POW" onclick="pressKey('POW')" class="cw-btn btn-cw-dark">x<span class="text-[8px] mb-1">■</span></button>
+        </div>
+        <div class="key-cell">
+          <div class="key-shift-lbl">eˣ</div>
+          <button data-key="LOGAB" onclick="pressKey('LOGAB')" class="cw-btn btn-cw-dark">log<span class="text-[7px] mt-1">□</span>■</button>
+        </div>
+        <div class="key-cell">
+          <div class="key-shift-lbl">∠</div>
+          <button data-key="LN" onclick="pressKey('LN')" class="cw-btn btn-cw-dark">ln</button>
+        </div>
+        <div class="key-cell">
+          <div class="key-shift-lbl">sin⁻¹</div>
+          <button data-key="SIN" onclick="pressKey('SIN')" class="cw-btn btn-cw-dark">sin</button>
+        </div>
+        <div class="key-cell">
+          <div class="key-shift-lbl">cos⁻¹</div>
+          <button data-key="COS" onclick="pressKey('COS')" class="cw-btn btn-cw-dark">cos</button>
+        </div>
+        <div class="key-cell">
+          <div class="key-shift-lbl">tan⁻¹</div>
+          <button data-key="TAN" onclick="pressKey('TAN')" class="cw-btn btn-cw-dark">tan</button>
+        </div>
+
+        <!-- Row 3 -->
+        <div class="key-cell">
+          <div class="key-shift-lbl">° ’ ”</div>
+          <button data-key="NEG" onclick="pressKey('NEG')" class="cw-btn btn-cw-dark">(-)</button>
+        </div>
+        <div class="key-cell">
+          <div class="key-shift-lbl">%</div>
+          <button data-key="LPAREN" onclick="pressKey('LPAREN')" class="cw-btn btn-cw-dark">(</button>
+        </div>
+        <div class="key-cell">
+          <div class="key-shift-lbl">,</div>
+          <button data-key="RPAREN" onclick="pressKey('RPAREN')" class="cw-btn btn-cw-dark">)</button>
+        </div>
+        <div class="key-cell">
+          <div class="key-shift-lbl">=</div>
+          <button data-key="COMMA" onclick="pressKey('COMMA')" class="cw-btn btn-cw-dark">,</button>
+        </div>
+        <div class="key-cell">
+          <div class="key-shift-lbl">PreAns</div>
+          <button data-key="ANS" onclick="pressKey('ANS')" class="cw-btn btn-cw-dark text-[9.5px]">Ans</button>
+        </div>
+        <div class="key-cell">
+          <div class="key-shift-lbl">i</div>
+          <button data-key="IMAG" onclick="pressKey('IMAG')" class="cw-btn btn-cw-dark italic">i</button>
+        </div>
+      </div>
+
+      <!-- ==================== LIGHT IVORY ROUNDED NUMERIC PAD (5 cols x 4 rows) ==================== -->
+      <div class="grid grid-cols-5 gap-x-2 gap-y-1.5">
+        <!-- Row 1 -->
+        <div class="key-cell">
+          <div class="key-shift-lbl">π</div>
+          <button data-key="7" onclick="pressKey('7')" class="cw-btn btn-cw-num">7</button>
+        </div>
+        <div class="key-cell">
+          <div class="key-shift-lbl">e</div>
+          <button data-key="8" onclick="pressKey('8')" class="cw-btn btn-cw-num">8</button>
+        </div>
+        <div class="key-cell">
+          <div class="key-shift-lbl">!</div>
+          <button data-key="9" onclick="pressKey('9')" class="cw-btn btn-cw-num">9</button>
+        </div>
+        <div class="key-cell">
+          <div class="key-shift-lbl">INS</div>
+          <button data-key="DEL" onclick="pressKey('DEL')" class="cw-btn btn-cw-ac">DEL</button>
+        </div>
+        <div class="key-cell">
+          <div class="key-shift-lbl">OFF</div>
+          <button data-key="AC" onclick="pressKey('AC')" class="cw-btn btn-cw-ac">AC</button>
+        </div>
+
+        <!-- Row 2 -->
+        <div class="key-cell">
+          <div class="key-shift-lbl">∫dx</div>
+          <button data-key="4" onclick="pressKey('4')" class="cw-btn btn-cw-num">4</button>
+        </div>
+        <div class="key-cell">
+          <div class="key-shift-lbl">d/dx</div>
+          <button data-key="5" onclick="pressKey('5')" class="cw-btn btn-cw-num">5</button>
+        </div>
+        <div class="key-cell">
+          <div class="key-shift-lbl">Σ</div>
+          <button data-key="6" onclick="pressKey('6')" class="cw-btn btn-cw-num">6</button>
+        </div>
+        <div class="key-cell">
+          <div class="key-shift-lbl">nPr</div>
+          <button data-key="MUL" onclick="pressKey('MUL')" class="cw-btn btn-cw-op">×</button>
+        </div>
+        <div class="key-cell">
+          <div class="key-shift-lbl">nCr</div>
+          <button data-key="DIV" onclick="pressKey('DIV')" class="cw-btn btn-cw-op">÷</button>
+        </div>
+
+        <!-- Row 3 -->
+        <div class="key-cell">
+          <div class="key-shift-lbl">Pol</div>
+          <button data-key="1" onclick="pressKey('1')" class="cw-btn btn-cw-num">1</button>
+        </div>
+        <div class="key-cell">
+          <div class="key-shift-lbl">Rec</div>
+          <button data-key="2" onclick="pressKey('2')" class="cw-btn btn-cw-num">2</button>
+        </div>
+        <div class="key-cell">
+          <div class="key-shift-lbl">Abs</div>
+          <button data-key="3" onclick="pressKey('3')" class="cw-btn btn-cw-num">3</button>
+        </div>
+        <div class="key-cell">
+          <div class="key-shift-lbl">CONST</div>
+          <button data-key="ADD" onclick="pressKey('ADD')" class="cw-btn btn-cw-op">+</button>
+        </div>
+        <div class="key-cell">
+          <div class="key-shift-lbl">CONV</div>
+          <button data-key="SUB" onclick="pressKey('SUB')" class="cw-btn btn-cw-op">−</button>
+        </div>
+
+        <!-- Row 4 -->
+        <div class="key-cell">
+          <div class="key-shift-lbl">Ran#</div>
+          <button data-key="0" onclick="pressKey('0')" class="cw-btn btn-cw-num">0</button>
+        </div>
+        <div class="key-cell">
+          <div class="key-shift-lbl">RanInt</div>
+          <button data-key="DOT" onclick="pressKey('DOT')" class="cw-btn btn-cw-num">•</button>
+        </div>
+        <div class="key-cell">
+          <div class="key-shift-lbl">π</div>
+          <button data-key="EXP" onclick="pressKey('EXP')" class="cw-btn btn-cw-num text-xs">×10<span class="text-[9px] mb-1">x</span></button>
+        </div>
+        <div class="key-cell">
+          <div class="key-shift-lbl">ENG</div>
+          <button data-key="FORMAT" onclick="pressKey('FORMAT')" class="cw-btn btn-cw-op text-[9.5px] font-extrabold">FORMAT</button>
+        </div>
+        <div class="key-cell">
+          <div class="key-shift-lbl">≈</div>
+          <button data-key="EXE" onclick="pressKey('EXE')" class="cw-btn btn-cw-exe">EXE</button>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ==================== THAI CLASSROOM REFERENCE & LAB PANEL ==================== -->
+    <aside id="labPanel" class="lab-panel w-full lg:w-[480px] rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[84vh]">
+      <!-- Panel Header -->
+      <div class="p-3.5 border-b border-slate-700/60 flex items-center justify-between">
+        <div>
+          <h2 class="text-sm font-bold text-amber-400 flex items-center gap-1.5">
+            <span>🎓</span> ศูนย์การเรียนรู้ฟิสิกส์ ดาราศาสตร์ คณิตฯ สถิติ
+          </h2>
+          <p class="text-[11px] opacity-75">คลิกเพื่อแทรกค่าคงที่ แปลงหน่วย หรือโหลดโจทย์ลงเครื่องคิดเลขทันที</p>
+        </div>
+        <button onclick="toggleLabPanel()" class="opacity-70 hover:opacity-100 p-1.5 rounded-lg text-xs">✕</button>
+      </div>
+
+      <!-- 4 Tabs -->
+      <div class="grid grid-cols-4 p-1.5 gap-1 border-b border-slate-700/50 text-[11px] font-bold">
+        <button id="ltab-const" onclick="switchLabTab('const')" class="py-1.5 px-1 rounded-lg bg-amber-500 text-slate-950 transition">ค่าคงที่ (55)</button>
+        <button id="ltab-conv" onclick="switchLabTab('conv')" class="py-1.5 px-1 rounded-lg opacity-75 hover:opacity-100 transition">แปลงหน่วย (40)</button>
+        <button id="ltab-demos" onclick="switchLabTab('demos')" class="py-1.5 px-1 rounded-lg opacity-75 hover:opacity-100 transition">โจทย์ห้องเรียน</button>
+        <button id="ltab-guide" onclick="switchLabTab('guide')" class="py-1.5 px-1 rounded-lg opacity-75 hover:opacity-100 transition">คู่มือ CW</button>
+      </div>
+
+      <!-- Search Box -->
+      <div id="labSearchWrap" class="p-2.5 border-b border-slate-700/50">
+        <input id="labSearch" type="text" oninput="renderLabContent()"
+          placeholder="ค้นหา เช่น ความเร็วแสง, G, 1 AU, pc, มวลอาทิตย์, eV..."
+          class="w-full px-3 py-1.5 rounded-lg bg-slate-800/80 border border-slate-600/60 text-xs text-slate-100 placeholder-slate-400 focus:outline-none focus:border-amber-400" />
+      </div>
+
+      <!-- Scrollable Content -->
+      <div id="labContent" class="p-3 overflow-y-auto custom-scroll space-y-2 flex-1 text-xs">
+        <!-- Populated by JS -->
+      </div>
+    </aside>
+
+  </main>
+
+  <!-- ==================== CLASSWIZ QR VISUAL GRAPHER MODAL ==================== -->
+  <div id="qrModal" class="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 hidden items-center justify-center p-3 sm:p-5">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-2xl w-full p-4 sm:p-5 shadow-2xl flex flex-col gap-3">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-sm sm:text-base font-bold text-emerald-400 flex items-center gap-2">
+            <span>📊</span> ClassWiz QR Visual Grapher
+          </h3>
+          <p id="qrSubtitle" class="text-[11px] text-slate-400">แสดงกราฟฟังก์ชัน การถดถอย หรือการแจกแจงความน่าจะเป็นแบบโต้ตอบ</p>
+        </div>
+        <button onclick="closeQRGrapher()" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs">ปิด ✕</button>
+      </div>
+
+      <div class="relative bg-slate-950 rounded-xl border border-slate-800 overflow-hidden">
+        <canvas id="qrCanvas" class="w-full h-[280px] sm:h-[320px] block"></canvas>
+        <div id="qrHoverInfo" class="absolute top-2 right-2 px-2.5 py-1 rounded-lg bg-slate-900/90 border border-slate-700 text-[11px] font-mono text-amber-300 pointer-events-none hidden"></div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
+        <span id="qrLegend">ชี้เมาส์หรือแตะบนกราฟเพื่ออ่านพิกัด (x, y)</span>
+        <div class="flex gap-2">
+          <button onclick="zoomQR(0.75)" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold">ซูมเข้า +</button>
+          <button onclick="zoomQR(1.35)" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold">ซูมออก −</button>
+          <button onclick="resetQRZoom()" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200">รีเซ็ต</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification (No alert() used anywhere) -->
+  <div id="toastBox" class="fixed bottom-4 left-1/2 -translate-x-1/2 bg-slate-900 border border-amber-400/70 text-slate-100 px-4 py-2 rounded-xl shadow-2xl text-xs font-medium opacity-0 pointer-events-none transition-opacity duration-200 z-50"></div>
+
+  <script>
+    /* ============================================================================
+       1. DATA: 47 CODATA SCIENTIFIC CONSTANTS + 8 ASTRONOMY EXTRAS + 40 CONVERSIONS
+       ============================================================================ */
+    const CONSTANTS_CW = [
+      // Universal
+      { sym: 'h', name: 'ค่าคงที่พลังค์ (Planck constant)', val: 6.62607015e-34, unit: 'J·s', cat: 'Universal' },
+      { sym: 'ℏ', name: 'ค่าคงที่พลังค์ลดรูป (Reduced Planck)', val: 1.054571817e-34, unit: 'J·s', cat: 'Universal' },
+      { sym: 'c0', name: 'ความเร็วแสงในสุญญากาศ (Speed of light)', val: 299792458, unit: 'm/s', cat: 'Universal' },
+      { sym: 'ε0', name: 'สภาพยอมทางไฟฟ้าสุญญากาศ', val: 8.8541878128e-12, unit: 'F/m', cat: 'Universal' },
+      { sym: 'μ0', name: 'สภาพซึมซาบแม่เหล็กสุญญากาศ', val: 1.25663706212e-6, unit: 'N/A²', cat: 'Universal' },
+      { sym: 'Z0', name: 'อิมพีแดนซ์สุญญากาศ', val: 376.730313668, unit: 'Ω', cat: 'Universal' },
+      { sym: 'G', name: 'ค่าคงที่โน้มถ่วงสากล (Newtonian G)', val: 6.67430e-11, unit: 'm³/(kg·s²)', cat: 'Universal' },
+      { sym: 'lP', name: 'ความยาวพลังค์ (Planck length)', val: 1.616255e-35, unit: 'm', cat: 'Universal' },
+      { sym: 'tP', name: 'เวลาพลังค์ (Planck time)', val: 5.391247e-44, unit: 's', cat: 'Universal' },
+      // Electromagnetic
+      { sym: 'μN', name: 'นิวเคลียร์แมกนีตอน', val: 5.0507837461e-27, unit: 'J/T', cat: 'Electromagnetic' },
+      { sym: 'μB', name: 'โบร์แมกนีตอน', val: 9.2740100783e-24, unit: 'J/T', cat: 'Electromagnetic' },
+      { sym: 'e', name: 'ประจุมูลฐาน (Elementary charge)', val: 1.602176634e-19, unit: 'C', cat: 'Electromagnetic' },
+      { sym: 'Φ0', name: 'ควอนตัมฟลักซ์แม่เหล็ก', val: 2.067833848e-15, unit: 'Wb', cat: 'Electromagnetic' },
+      { sym: 'G0', name: 'ควอนตัมความนำไฟฟ้า', val: 7.748091729e-5, unit: 'S', cat: 'Electromagnetic' },
+      { sym: 'KJ', name: 'ค่าคงที่โจเซฟสัน (Josephson)', val: 483597.8484e9, unit: 'Hz/V', cat: 'Electromagnetic' },
+      { sym: 'RK', name: 'ค่าคงที่ฟอนคลิตซิง (von Klitzing)', val: 25812.80745, unit: 'Ω', cat: 'Electromagnetic' },
+      // Atomic & Nuclear
+      { sym: 'mp', name: 'มวลโปรตอน (Proton mass)', val: 1.67262192369e-27, unit: 'kg', cat: 'Atomic & Nuclear' },
+      { sym: 'mn', name: 'มวลนิวตรอน (Neutron mass)', val: 1.67492749804e-27, unit: 'kg', cat: 'Atomic & Nuclear' },
+      { sym: 'me', name: 'มวลอิเล็กตรอน (Electron mass)', val: 9.1093837015e-31, unit: 'kg', cat: 'Atomic & Nuclear' },
+      { sym: 'mμ', name: 'มวลมิวออน (Muon mass)', val: 1.883531627e-28, unit: 'kg', cat: 'Atomic & Nuclear' },
+      { sym: 'a0', name: 'รัศมีโบร์ (Bohr radius)', val: 5.29177210903e-11, unit: 'm', cat: 'Atomic & Nuclear' },
+      { sym: 'α', name: 'ค่าคงที่โครงสร้างละเอียด', val: 7.2973525693e-3, unit: '', cat: 'Atomic & Nuclear' },
+      { sym: 're', name: 'รัศมีอิเล็กตรอนคลาสสิก', val: 2.8179403262e-15, unit: 'm', cat: 'Atomic & Nuclear' },
+      { sym: 'λc', name: 'ความยาวคลื่นคอมป์ตันอิเล็กตรอน', val: 2.42631023867e-12, unit: 'm', cat: 'Atomic & Nuclear' },
+      { sym: 'γp', name: 'อัตราส่วนไจโรแมกเนติกโปรตอน', val: 2.6752218744e8, unit: 's⁻¹·T⁻¹', cat: 'Atomic & Nuclear' },
+      { sym: 'λcp', name: 'ความยาวคลื่นคอมป์ตันโปรตอน', val: 1.32140985539e-15, unit: 'm', cat: 'Atomic & Nuclear' },
+      { sym: 'λcn', name: 'ความยาวคลื่นคอมป์ตันนิวตรอน', val: 1.31959090581e-15, unit: 'm', cat: 'Atomic & Nuclear' },
+      { sym: 'R∞', name: 'ค่าคงที่ริดเบิร์ก (Rydberg)', val: 10973731.56816, unit: 'm⁻¹', cat: 'Atomic & Nuclear' },
+      { sym: 'μp', name: 'โมเมนต์แม่เหล็กโปรตอน', val: 1.41060679736e-26, unit: 'J/T', cat: 'Atomic & Nuclear' },
+      { sym: 'μe', name: 'โมเมนต์แม่เหล็กอิเล็กตรอน', val: -9.2847647043e-24, unit: 'J/T', cat: 'Atomic & Nuclear' },
+      { sym: 'μn', name: 'โมเมนต์แม่เหล็กนิวตรอน', val: -9.6623651e-27, unit: 'J/T', cat: 'Atomic & Nuclear' },
+      { sym: 'μμ', name: 'โมเมนต์แม่เหล็กมิวออน', val: -4.49044830e-26, unit: 'J/T', cat: 'Atomic & Nuclear' },
+      // Physico-Chemical
+      { sym: 'u', name: 'หน่วยมวลอะตอม (Atomic mass unit)', val: 1.66053906660e-27, unit: 'kg', cat: 'Physico-Chem' },
+      { sym: 'F', name: 'ค่าคงที่ฟาราเดย์ (Faraday)', val: 96485.33212, unit: 'C/mol', cat: 'Physico-Chem' },
+      { sym: 'NA', name: 'เลขอาโวกาโดร (Avogadro)', val: 6.02214076e23, unit: 'mol⁻¹', cat: 'Physico-Chem' },
+      { sym: 'k', name: 'ค่าคงที่โบลต์ซมันน์ (Boltzmann)', val: 1.380649e-23, unit: 'J/K', cat: 'Physico-Chem' },
+      { sym: 'Vm', name: 'ปริมาตรแก๊สอุดมคติต่อโมล (STP)', val: 0.02271095464, unit: 'm³/mol', cat: 'Physico-Chem' },
+      { sym: 'R', name: 'ค่าคงที่แก๊สอุดมคติ (Molar gas)', val: 8.314462618, unit: 'J/(mol·K)', cat: 'Physico-Chem' },
+      { sym: 'c1', name: 'ค่าคงที่การแผ่รังสีที่ 1', val: 3.741771852e-16, unit: 'W·m²', cat: 'Physico-Chem' },
+      { sym: 'c2', name: 'ค่าคงที่การแผ่รังสีที่ 2', val: 0.01438776877, unit: 'm·K', cat: 'Physico-Chem' },
+      { sym: 'σ', name: 'ค่าคงที่สเตฟาน-โบลต์ซมันน์', val: 5.670374419e-8, unit: 'W/(m²·K⁴)', cat: 'Physico-Chem' },
+      { sym: 'b', name: 'ค่าคงที่กฎการกระจัดของวีน (Wien)', val: 2.897771955e-3, unit: 'm·K', cat: 'Physico-Chem' },
+      // Adopted Values
+      { sym: 'g', name: 'ความเร่งโน้มถ่วงมาตรฐานโลก', val: 9.80665, unit: 'm/s²', cat: 'Adopted' },
+      { sym: 'atm', name: 'ความดันบรรยากาศมาตรฐาน', val: 101325, unit: 'Pa', cat: 'Adopted' },
+      { sym: 'RK-90', name: 'ค่าคงที่ฟอนคลิตซิง (1990)', val: 25812.807, unit: 'Ω', cat: 'Adopted' },
+      { sym: 'KJ-90', name: 'ค่าคงที่โจเซฟสัน (1990)', val: 483597.9e9, unit: 'Hz/V', cat: 'Adopted' },
+      { sym: 't0', name: 'ศูนย์องศาเซลเซียสในเคลวิน', val: 273.15, unit: 'K', cat: 'Adopted' },
+      // ค่าคงที่ดาราศาสตร์เสริม (Astronomy Classroom Extras)
+      { sym: 'AU', name: '1 หน่วยดาราศาสตร์ (Astronomical Unit)', val: 1.495978707e11, unit: 'm', cat: 'ค่าคงที่ดาราศาสตร์เสริม' },
+      { sym: 'ly', name: '1 ปีแสง (Light-year)', val: 9.46073047258e15, unit: 'm', cat: 'ค่าคงที่ดาราศาสตร์เสริม' },
+      { sym: 'pc', name: '1 พาร์เซก (Parsec)', val: 3.08567758149e16, unit: 'm', cat: 'ค่าคงที่ดาราศาสตร์เสริม' },
+      { sym: 'M☉', name: 'มวลดวงอาทิตย์ (Solar mass)', val: 1.98847e30, unit: 'kg', cat: 'ค่าคงที่ดาราศาสตร์เสริม' },
+      { sym: 'R☉', name: 'รัศมีดวงอาทิตย์ (Solar radius)', val: 6.957e8, unit: 'm', cat: 'ค่าคงที่ดาราศาสตร์เสริม' },
+      { sym: 'M⊕', name: 'มวลโลก (Earth mass)', val: 5.9722e24, unit: 'kg', cat: 'ค่าคงที่ดาราศาสตร์เสริม' },
+      { sym: 'R⊕', name: 'รัศมีโลกเฉลี่ย (Earth radius)', val: 6.371e6, unit: 'm', cat: 'ค่าคงที่ดาราศาสตร์เสริม' },
+      { sym: 'H0', name: 'ค่าคงที่ฮับเบิล (Hubble constant)', val: 70, unit: 'km/(s·Mpc)', cat: 'ค่าคงที่ดาราศาสตร์เสริม' }
+    ];
+
+    const CONVERSIONS_CW = [
+      { label: 'in▶cm', factor: 2.54, desc: 'นิ้ว เป็น เซนติเมตร', cat: 'Length' },
+      { label: 'cm▶in', factor: 1 / 2.54, desc: 'เซนติเมตร เป็น นิ้ว', cat: 'Length' },
+      { label: 'ft▶m', factor: 0.3048, desc: 'ฟุต เป็น เมตร', cat: 'Length' },
+      { label: 'm▶ft', factor: 1 / 0.3048, desc: 'เมตร เป็น ฟุต', cat: 'Length' },
+      { label: 'yd▶m', factor: 0.9144, desc: 'หลา เป็น เมตร', cat: 'Length' },
+      { label: 'm▶yd', factor: 1 / 0.9144, desc: 'เมตร เป็น หลา', cat: 'Length' },
+      { label: 'mile▶km', factor: 1.609344, desc: 'ไมล์ เป็น กิโลเมตร', cat: 'Length' },
+      { label: 'km▶mile', factor: 1 / 1.609344, desc: 'กิโลเมตร เป็น ไมล์', cat: 'Length' },
+      { label: 'n mile▶m', factor: 1852, desc: 'ไมล์ทะเล เป็น เมตร', cat: 'Length' },
+      { label: 'm▶n mile', factor: 1 / 1852, desc: 'เมตร เป็น ไมล์ทะเล', cat: 'Length' },
+      { label: 'pc▶km', factor: 3.08567758149e13, desc: 'พาร์เซก เป็น กิโลเมตร', cat: 'Astronomy' },
+      { label: 'km▶pc', factor: 1 / 3.08567758149e13, desc: 'กิโลเมตร เป็น พาร์เซก', cat: 'Astronomy' },
+      { label: 'ly▶AU', factor: 63241.077, desc: 'ปีแสง เป็น หน่วยดาราศาสตร์ (AU)', cat: 'Astronomy' },
+      { label: 'pc▶ly', factor: 3.26156378, desc: 'พาร์เซก เป็น ปีแสง', cat: 'Astronomy' },
+      { label: 'acre▶m²', factor: 4046.8564224, desc: 'เอเคอร์ เป็น ตารางเมตร', cat: 'Area' },
+      { label: 'm²▶acre', factor: 1 / 4046.8564224, desc: 'ตารางเมตร เป็น เอเคอร์', cat: 'Area' },
+      { label: 'gal(US)▶L', factor: 3.785411784, desc: 'แกลลอน (US) เป็น ลิตร', cat: 'Volume' },
+      { label: 'L▶gal(US)', factor: 1 / 3.785411784, desc: 'ลิตร เป็น แกลลอน (US)', cat: 'Volume' },
+      { label: 'gal(UK)▶L', factor: 4.54609, desc: 'แกลลอน (UK) เป็น ลิตร', cat: 'Volume' },
+      { label: 'L▶gal(UK)', factor: 1 / 4.54609, desc: 'ลิตร เป็น แกลลอน (UK)', cat: 'Volume' },
+      { label: 'km/h▶m/s', factor: 1 / 3.6, desc: 'กม./ชม. เป็น เมตร/วินาที', cat: 'Velocity' },
+      { label: 'm/s▶km/h', factor: 3.6, desc: 'เมตร/วินาที เป็น กม./ชม.', cat: 'Velocity' },
+      { label: 'oz▶g', factor: 28.349523125, desc: 'ออนซ์ เป็น กรัม', cat: 'Mass' },
+      { label: 'g▶oz', factor: 1 / 28.349523125, desc: 'กรัม เป็น ออนซ์', cat: 'Mass' },
+      { label: 'lb▶kg', factor: 0.45359237, desc: 'ปอนด์ เป็น กิโลกรัม', cat: 'Mass' },
+      { label: 'kg▶lb', factor: 1 / 0.45359237, desc: 'กิโลกรัม เป็น ปอนด์', cat: 'Mass' },
+      { label: 'atm▶Pa', factor: 101325, desc: 'บรรยากาศ (atm) เป็น ปาสคาล', cat: 'Pressure' },
+      { label: 'Pa▶atm', factor: 1 / 101325, desc: 'ปาสคาล เป็น บรรยากาศ', cat: 'Pressure' },
+      { label: 'mmHg▶Pa', factor: 133.322387415, desc: 'มิลลิเมตรปรอท เป็น ปาสคาล', cat: 'Pressure' },
+      { label: 'Pa▶mmHg', factor: 1 / 133.322387415, desc: 'ปาสคาล เป็น มิลลิเมตรปรอท', cat: 'Pressure' },
+      { label: 'hp▶kW', factor: 0.74569987158, desc: 'แรงม้า (hp) เป็น กิโลวัตต์', cat: 'Power' },
+      { label: 'kW▶hp', factor: 1 / 0.74569987158, desc: 'กิโลวัตต์ เป็น แรงม้า', cat: 'Power' },
+      { label: 'J▶cal', factor: 1 / 4.1868, desc: 'จูล เป็น แคลอรี', cat: 'Energy' },
+      { label: 'cal▶J', factor: 4.1868, desc: 'แคลอรี เป็น จูล', cat: 'Energy' },
+      { label: 'eV▶J', factor: 1.602176634e-19, desc: 'อิเล็กตรอนโวลต์ เป็น จูล', cat: 'Energy' },
+      { label: 'J▶eV', factor: 1 / 1.602176634e-19, desc: 'จูล เป็น อิเล็กตรอนโวลต์', cat: 'Energy' },
+      { label: '°F▶°C', type: 'F2C', desc: 'ฟาเรนไฮต์ เป็น เซลเซียส', cat: 'Temp' },
+      { label: '°C▶°F', type: 'C2F', desc: 'เซลเซียส เป็น ฟาเรนไฮต์', cat: 'Temp' },
+      { label: '°C▶K', type: 'C2K', desc: 'เซลเซียส เป็น เคลวิน', cat: 'Temp' },
+      { label: 'K▶°C', type: 'K2C', desc: 'เคลวิน เป็น เซลเซียส', cat: 'Temp' }
+    ];
+
+    /* ============================================================================
+       2. 14 HOME APPS DEFINITION
+       ============================================================================ */
+    const HOME_APPS = [
+      { id: 'CALC', name: 'Calculate', icon: '±×' },
+      { id: 'STAT', name: 'Statistics', icon: '📊' },
+      { id: 'DIST', name: 'Distribution', icon: '🔔' },
+      { id: 'SHEET', name: 'Spreadsheet', icon: '⊞' },
+      { id: 'TABLE', name: 'Table', icon: 'x|y' },
+      { id: 'EQN', name: 'Equation', icon: 'x=0' },
+      { id: 'INEQ', name: 'Inequality', icon: 'x>0' },
+      { id: 'CMPLX', name: 'Complex', icon: 'a+bi' },
+      { id: 'BASE', name: 'Base-N', icon: '01H' },
+      { id: 'MAT', name: 'Matrix', icon: '[M]' },
+      { id: 'VCT', name: 'Vector', icon: '→v' },
+      { id: 'RATIO', name: 'Ratio', icon: 'a:b' },
+      { id: 'MBOX', name: 'Math Box', icon: '🎲' },
+      { id: 'VERIFY', name: 'Verify', icon: 'T/F' }
+    ];
+
+    /* ============================================================================
+       3. CALCULATOR STATE
+       ============================================================================ */
+    const state = {
+      powerOn: true,
+      shift: false,
+      stoPending: false,
+      app: 'CALC',
+      angleUnit: 'DEG',    // DEG | RAD | GRA
+      ioMode: 'Math',      // Math | Line
+      numFormat: 'Norm1',  // Norm1 | Norm2 | Fix | Sci
+      fixDigits: 3,
+      sciDigits: 3,
+      fracPref: 'd/c',     // d/c | ab/c
+      cmplxPref: 'a+bi',   // a+bi | r∠θ
+      contrast: 1.0,
+
+      // Expression & History
+      tokens: [],
+      cursor: 0,
+      history: [],
+      histIdx: -1,
+      lastRaw: 0,
+      lastDisplay: '0',
+      isResultShown: false,
+      engShift: 0,
+
+      // Variables (A-F, x, y, z, Ans, PreAns)
+      vars: { A: 0, B: 0, C: 0, D: 0, E: 0, F: 0, x: 0, y: 0, z: 0, Ans: 0, PreAns: 0 },
+
+      // Overlay View ('NONE' | 'HOME' | 'LIST' | 'PROMPT' | 'VAR_MGR' | 'STAT_EDIT' | 'SHEET_EDIT' | 'TABLE_VIEW' | 'EQN_EDIT' | 'MULTI_RES' | 'MAT_EDIT' | 'VCT_EDIT' | 'MBOX_RES' | 'ERROR')
+      view: 'NONE',
+      homeIdx: 0,
+      listStack: [],
+      listCursor: 0,
+      promptCfg: null,
+      errorMsg: '',
+
+      // BASE-N
+      baseMode: 'DEC',
+
+      // STAT
+      statMode: '1-VAR', // 1-VAR | LINEAR | QUAD | LOG | EXP_E | EXP_AB | POWER | INV
+      statRows: [
+        { x: '1', y: '2.1', f: '1' },
+        { x: '2', y: '3.9', f: '1' },
+        { x: '3', y: '6.2', f: '1' },
+        { x: '4', y: '8.0', f: '1' }
+      ],
+      statCur: { r: 0, c: 0 },
+
+      // SPREADSHEET (A1:E10)
+      sheet: Array.from({ length: 10 }, () => Array(5).fill('')),
+      sheetCur: { r: 0, c: 0 },
+
+      // TABLE
+      tableCfg: { fx: 'x^2-2x-3', gx: '', start: -2, end: 4, step: 1 },
+      tableRows: [],
+      tableCur: 0,
+
+      // EQN & INEQ
+      eqnKind: 'POLY', // SIMUL | POLY | INEQ
+      eqnDeg: 2,
+      ineqOp: '>',
+      eqnCoeffs: ['1', '-3', '2'],
+      eqnCur: 0,
+      multiRes: [],
+      multiIdx: 0,
+
+      // MATRIX (up to 4x4)
+      matrices: {
+        MatA: [[1, 2], [3, 4]],
+        MatB: [[2, 0], [1, 3]],
+        MatC: [[1, 0, 0], [0, 1, 0], [0, 0, 1]],
+        MatD: [[0, 0], [0, 0]],
+        MatAns: [[0, 0], [0, 0]]
+      },
+      activeMat: 'MatA',
+      matCur: { r: 0, c: 0 },
+
+      // VECTOR (2D/3D)
+      vectors: {
+        VctA: [1, 2, 3],
+        VctB: [4, -1, 2],
+        VctC: [1, 0, 0],
+        VctD: [0, 1, 0],
+        VctAns: [0, 0, 0]
+      },
+      activeVct: 'VctA',
+      vctCur: 0,
+
+      // DIST & MATH BOX (for QR visualization)
+      lastDist: null,
+      lastMBox: null
+    };
+
+    let soundOn = true;
+    let audioCtx = null;
+
+    /* ============================================================================
+       4. SOUND & TOAST HELPERS
+       ============================================================================ */
+    function playClick(accent = false) {
+      if (!soundOn) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(accent ? 880 : 620, audioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(160, audioCtx.currentTime + 0.024);
+        gain.gain.setValueAtTime(0.055, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.025);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.026);
+      } catch (e) {}
+    }
+
+    function toggleSound() {
+      soundOn = !soundOn;
+      document.getElementById('soundIcon').textContent = soundOn ? '🔊' : '🔇';
+      showToast(soundOn ? 'เปิดเสียงกดปุ่มแล้ว' : 'ปิดเสียงกดปุ่มแล้ว');
+    }
+
+    function toggleTheme() {
+      document.body.classList.toggle('light-theme');
+      const isLight = document.body.classList.contains('light-theme');
+      document.getElementById('themeIcon').textContent = isLight ? '☀️' : '🌙';
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toastBox');
+      el.textContent = msg;
+      el.classList.remove('opacity-0');
+      clearTimeout(window._toastT);
+      window._toastT = setTimeout(() => el.classList.add('opacity-0'), 2300);
+    }
+
+    /* ============================================================================
+       5. COMPLEX NUMBER ENGINE
+       ============================================================================ */
+    class Complex {
+      constructor(re = 0, im = 0) {
+        this.re = Math.abs(re) < 1e-13 ? 0 : re;
+        this.im = Math.abs(im) < 1e-13 ? 0 : im;
+      }
+      static fromPolar(r, thRad) { return new Complex(r * Math.cos(thRad), r * Math.sin(thRad)); }
+      add(b) { return new Complex(this.re + b.re, this.im + b.im); }
+      sub(b) { return new Complex(this.re - b.re, this.im - b.im); }
+      mul(b) { return new Complex(this.re * b.re - this.im * b.im, this.re * b.im + this.im * b.re); }
+      div(b) {
+        const d = b.re * b.re + b.im * b.im;
+        if (d === 0) throw new Error('Math ERROR');
+        return new Complex((this.re * b.re + this.im * b.im) / d, (this.im * b.re - this.re * b.im) / d);
+      }
+      pow(n) {
+        if (this.im === 0 && n.im === 0 && (this.re >= 0 || Number.isInteger(n.re))) {
+          return new Complex(Math.pow(this.re, n.re), 0);
+        }
+        const r = this.abs(), th = this.arg();
+        if (r === 0) return new Complex(0, 0);
+        const lnR = Math.log(r);
+        return Complex.fromPolar(Math.exp(n.re * lnR - n.im * th), n.re * th + n.im * lnR);
+      }
+      abs() { return Math.hypot(this.re, this.im); }
+      arg() { return Math.atan2(this.im, this.re); }
+      conj() { return new Complex(this.re, -this.im); }
+      sqrt() { return Complex.fromPolar(Math.sqrt(this.abs()), this.arg() / 2); }
+    }
+
+    /* ============================================================================
+       6. NUMBER FORMATTING, EXACT FRACTIONS, PRIME FACTORIZATION, DMS, ENG
+       ============================================================================ */
+    function gcd(a, b) {
+      a = Math.abs(Math.round(a)); b = Math.abs(Math.round(b));
+      while (b) [a, b] = [b, a % b];
+      return a || 1;
+    }
+    function lcm(a, b) {
+      if (a === 0 || b === 0) return 0;
+      return Math.abs(Math.round(a) * Math.round(b)) / gcd(a, b);
+    }
+
+    function toRational(x, maxDen = 5000) {
+      if (!Number.isFinite(x) || Math.abs(x) > 1e7) return null;
+      const sign = x < 0 ? -1 : 1;
+      x = Math.abs(x);
+      let h1 = 1, h2 = 0, k1 = 0, k2 = 1, b = x;
+      do {
+        const a = Math.floor(b);
+        let t = h1; h1 = a * h1 + h2; h2 = t;
+        t = k1; k1 = a * k1 + k2; k2 = t;
+        if (Math.abs(b - a) < 1e-12) break;
+        b = 1 / (b - a);
+      } while (Math.abs(x - h1 / k1) > 1e-10 && k1 <= maxDen);
+      if (k1 <= maxDen && Math.abs(x - h1 / k1) < 1e-9) return { n: sign * h1, d: k1 };
+      return null;
+    }
+
+    function primeFactorize(n) {
+      n = Math.round(n);
+      if (n < 2 || n > 1e10) return String(n);
+      const factors = [];
+      let d = 2, rem = n;
+      while (d * d <= rem) {
+        let cnt = 0;
+        while (rem % d === 0) { rem /= d; cnt++; }
+        if (cnt > 0) factors.push(cnt > 1 ? `${d}^(${cnt})` : `${d}`);
+        d += d === 2 ? 1 : 2;
+      }
+      if (rem > 1) factors.push(`${rem}`);
+      return factors.join('×');
+    }
+
+    function toSexagesimal(val) {
+      const sign = val < 0 ? '-' : '';
+      val = Math.abs(val);
+      const deg = Math.floor(val);
+      const minF = (val - deg) * 60;
+      const min = Math.floor(minF);
+      const sec = Number(((minF - min) * 60).toFixed(2));
+      return `${sign}${deg}°${min}'${sec}"`;
+    }
+
+    function toEngNotation(val, shift = 0) {
+      if (val === 0) return '0';
+      const exp = Math.floor(Math.log10(Math.abs(val)));
+      const engExp = Math.floor(exp / 3) * 3 + shift * 3;
+      const mant = val / Math.pow(10, engExp);
+      return `${Number(mant.toPrecision(8))}×10^(${engExp})`;
+    }
+
+    function fmtNum(num) {
+      if (!Number.isFinite(num)) return 'Math ERROR';
+      if (Math.abs(num) < 1e-13) num = 0;
+      if (state.numFormat === 'Fix') return num.toFixed(state.fixDigits);
+      if (state.numFormat === 'Sci') return num.toExponential(state.sciDigits).replace('e+', '×10^(').replace('e', '×10^(') + ')';
+      const abs = Math.abs(num);
+      const low = state.numFormat === 'Norm2' ? 1e-9 : 1e-3;
+      if (abs !== 0 && (abs >= 1e10 || abs < low)) {
+        const [m, e] = num.toExponential(9).split('e');
+        return `${parseFloat(m)}×10^(${parseInt(e, 10)})`;
+      }
+      return Number(num.toPrecision(10)).toString();
+    }
+
+    function fmtStandard(val) {
+      if (val instanceof Complex) {
+        if (state.cmplxPref === 'r∠θ') return `${fmtNum(val.abs())}∠${fmtNum(fromRad(val.arg()))}`;
+        const re = fmtNum(val.re), imA = Math.abs(val.im);
+        const imS = imA === 1 ? '' : fmtNum(imA);
+        if (val.im === 0) return re;
+        if (val.re === 0) return `${val.im < 0 ? '-' : ''}${imS}i`;
+        return `${re}${val.im < 0 ? '-' : '+'}${imS}i`;
+      }
+      if (typeof val === 'string') return val;
+      if (!Number.isFinite(val)) return 'Math ERROR';
+      if (Math.abs(val) < 1e-13) return '0';
+
+      // Exact Fraction
+      const rat = toRational(val, 2000);
+      if (rat && rat.d > 1) {
+        if (state.fracPref === 'ab/c' && Math.abs(rat.n) > rat.d) {
+          const w = Math.trunc(rat.n / rat.d), r = Math.abs(rat.n % rat.d);
+          return `${w}⌟${r}⌟${rat.d}`;
+        }
+        return `${rat.n}/${rat.d}`;
+      }
+      // Exact Pi Multiple
+      const piR = toRational(val / Math.PI, 180);
+      if (piR && Math.abs(piR.n) <= 180 && Math.abs(val) > 1e-8) {
+        const nS = piR.n === 1 ? 'π' : piR.n === -1 ? '-π' : `${piR.n}π`;
+        return piR.d === 1 ? nS : `${nS}/${piR.d}`;
+      }
+      // Exact Surd
+      if (Math.abs(val) < 500 && (!rat || rat.d === 1)) {
+        const sqR = toRational(val * val, 200);
+        if (sqR && sqR.n > 0 && sqR.n <= 1500) {
+          let rad = sqR.n * sqR.d, coeff = 1;
+          for (let f = Math.floor(Math.sqrt(rad)); f >= 2; f--) {
+            if (rad % (f * f) === 0) { coeff *= f; rad /= f * f; }
+          }
+          if (rad > 1) {
+            const g = gcd(coeff, sqR.d);
+            const cTop = coeff / g, dBot = sqR.d / g;
+            const sign = val < 0 ? '-' : '';
+            const top = `${sign}${cTop === 1 ? '' : cTop}√(${rad})`;
+            return dBot === 1 ? top : `${top}/${dBot}`;
+          }
+        }
+      }
+      return fmtNum(val);
+    }
+
+    function toRad(x) { return state.angleUnit === 'DEG' ? x * Math.PI / 180 : state.angleUnit === 'GRA' ? x * Math.PI / 200 : x; }
+    function fromRad(r) { return state.angleUnit === 'DEG' ? r * 180 / Math.PI : state.angleUnit === 'GRA' ? r * 200 / Math.PI : r; }
+
+    function factorial(n) {
+      if (n < 0 || !Number.isInteger(n) || n > 170) throw new Error('Math ERROR');
+      let r = 1; for (let i = 2; i <= n; i++) r *= i;
+      return r;
+    }
+    function nPr(n, r) {
+      if (n < 0 || r < 0 || r > n || !Number.isInteger(n) || !Number.isInteger(r)) throw new Error('Math ERROR');
+      return factorial(n) / factorial(n - r);
+    }
+    function nCr(n, r) {
+      if (n < 0 || r < 0 || r > n || !Number.isInteger(n) || !Number.isInteger(r)) throw new Error('Math ERROR');
+      return factorial(n) / (factorial(r) * factorial(n - r));
+    }
+
+    /* ============================================================================
+       7. EXPRESSION PARSER & EVALUATOR (ALL APPS)
+       ============================================================================ */
+    function splitArgs(str) {
+      const out = []; let d = 0, cur = '';
+      for (const ch of str) {
+        if (ch === '(') d++; else if (ch === ')') d--;
+        if (ch === ',' && d === 0) { out.push(cur); cur = ''; } else cur += ch;
+      }
+      out.push(cur);
+      return out;
+    }
+
+    function extractBal(s, idx) {
+      if (s[idx] !== '(') return null;
+      let d = 0;
+      for (let i = idx; i < s.length; i++) {
+        if (s[i] === '(') d++;
+        else if (s[i] === ')') { d--; if (d === 0) return s.slice(idx, i + 1); }
+      }
+      return s.slice(idx) + ')'.repeat(d);
+    }
+
+    function evalExpr(rawExpr, extraVars = {}) {
+      let expr = String(rawExpr || '').trim();
+      if (!expr) return 0;
+
+      if (state.app === 'BASE') return evalBaseN(expr);
+      if (state.app === 'MAT' && /Mat[A-D]|MatAns|Det\(|Trn\(|Identity\(/.test(expr)) return evalMatrixExpr(expr);
+      if (state.app === 'VCT' && /Vct[A-D]|VctAns|DotP\(|UnitV\(|Angle\(/.test(expr)) return evalVectorExpr(expr);
+      if (state.app === 'VERIFY' && /(=|≠|≥|≤|>|<)/.test(expr)) return evalVerify(expr, extraVars);
+
+      // Pol / Rec
+      if (expr.startsWith('Pol(') && expr.endsWith(')')) {
+        const a = splitArgs(expr.slice(4, -1));
+        if (a.length !== 2) throw new Error('Syntax ERROR');
+        const x = Number(evalExpr(a[0], extraVars)), y = Number(evalExpr(a[1], extraVars));
+        const r = Math.hypot(x, y), th = fromRad(Math.atan2(y, x));
+        state.vars.x = r; state.vars.y = th;
+        return `r=${fmtNum(r)}, θ=${fmtNum(th)}`;
+      }
+      if (expr.startsWith('Rec(') && expr.endsWith(')')) {
+        const a = splitArgs(expr.slice(4, -1));
+        if (a.length !== 2) throw new Error('Syntax ERROR');
+        const r = Number(evalExpr(a[0], extraVars)), th = toRad(Number(evalExpr(a[1], extraVars)));
+        const x = r * Math.cos(th), y = r * Math.sin(th);
+        state.vars.x = x; state.vars.y = y;
+        return `x=${fmtNum(x)}, y=${fmtNum(y)}`;
+      }
+
+      // Calculus & Summation/Product
+      expr = expandCalculus(expr, extraVars);
+
+      // log_(a)(b) & ˣ√(n)(x)
+      expr = expandTwoArg(expr, 'log_(', 'logBase');
+      expr = expandTwoArg(expr, 'ˣ√(', 'nthRoot');
+
+      // Constants #[sym:val] & Conversions @[label]
+      expr = expr.replace(/#\[([^:\]]+):([^\]]+)\]/g, '($2)');
+      expr = expandConv(expr);
+
+      // Fractions & DMS
+      expr = expr.replace(/(\d+)⌟(\d+)⌟(\d+)/g, '($1+($2/$3))').replace(/⌟/g, '/');
+      expr = expr.replace(/(\d+(?:\.\d+)?)°(\d+(?:\.\d+)?)°(\d+(?:\.\d+)?)°/g, '($1+($2)/60+($3)/3600)');
+      expr = expr.replace(/(\d+(?:\.\d+)?)°(\d+(?:\.\d+)?)°/g, '($1+($2)/60)');
+      expr = expr.replace(/(\d+(?:\.\d+)?)°/g, '($1)');
+
+      // Auto-balance parens
+      let open = 0;
+      for (const ch of expr) { if (ch === '(') open++; else if (ch === ')') open--; }
+      if (open < 0) throw new Error('Syntax ERROR');
+      expr += ')'.repeat(open);
+
+      const env = { ...state.vars, ...extraVars };
+
+      // Complex Mode or 'i' / '∠'
+      if (state.app === 'CMPLX' || /[i∠]|Arg\(|Conjg\(|ReP\(|ImP\(/.test(expr)) {
+        return evalComplex(expr, env);
+      }
+
+      let js = expr
+        .replace(/×10\^/g, '*10^')
+        .replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-')
+        .replace(/π/g, '(Math.PI)').replace(/\be\b/g, '(Math.E)')
+        .replace(/\bPreAns\b/g, `(${env.PreAns ?? 0})`)
+        .replace(/\bAns\b/g, `(${env.Ans ?? 0})`)
+        .replace(/\bRan#/g, 'Math.random()')
+        .replace(/\bRanInt\(/g, '_ranInt(')
+        .replace(/\bGCD\(/g, 'gcd(')
+        .replace(/\bLCM\(/g, 'lcm(')
+        .replace(/\bAbs\(/g, 'Math.abs(')
+        .replace(/\bsin⁻¹\(/g, '_asin(').replace(/\bcos⁻¹\(/g, '_acos(').replace(/\btan⁻¹\(/g, '_atan(')
+        .replace(/\bsinh⁻¹\(/g, 'Math.asinh(').replace(/\bcosh⁻¹\(/g, 'Math.acosh(').replace(/\btanh⁻¹\(/g, 'Math.atanh(')
+        .replace(/\bsinh\(/g, 'Math.sinh(').replace(/\bcosh\(/g, 'Math.cosh(').replace(/\btanh\(/g, 'Math.tanh(')
+        .replace(/\bsin\(/g, '_sin(').replace(/\bcos\(/g, '_cos(').replace(/\btan\(/g, '_tan(')
+        .replace(/\blog\(/g, 'Math.log10(').replace(/\bln\(/g, 'Math.log(')
+        .replace(/√\(/g, 'Math.sqrt(')
+        .replace(/10\^\(/g, 'Math.pow(10,').replace(/e\^\(/g, 'Math.exp(');
+
+      js = js.replace(/\b([A-Fxyz])\b/g, (_, v) => `(${env[v] ?? 0})`);
+
+      // Implicit multiplication: 2(3), (2)(3), 2sin(30), 2Math.PI
+      js = js
+        .replace(/(\d|\))(\()/g, '$1*$2')
+        .replace(/(\d|\))(_sin|_cos|_tan|_asin|_acos|_atan|Math\.|logBase|nthRoot|_ranInt|gcd|lcm)/g, '$1*$2')
+        .replace(/(\))(\d)/g, '$1*$2');
+
+      // Postfix !, ², ⁻¹
+      js = applyPostfix(js);
+      js = js.replace(/(\d+(?:\.\d+)?|\([^()]+\))𝐏(\d+(?:\.\d+)?|\([^()]+\))/g, 'nPr($1,$2)');
+      js = js.replace(/(\d+(?:\.\d+)?|\([^()]+\))𝐂(\d+(?:\.\d+)?|\([^()]+\))/g, 'nCr($1,$2)');
+      js = js.replace(/\^/g, '**');
+
+      const _sin = x => { const s = Math.sin(toRad(x)); return Math.abs(s) < 1e-14 ? 0 : s; };
+      const _cos = x => { const c = Math.cos(toRad(x)); return Math.abs(c) < 1e-14 ? 0 : c; };
+      const _tan = x => { const c = _cos(x); if (Math.abs(c) < 1e-14) throw new Error('Math ERROR'); return _sin(x) / c; };
+      const _asin = x => { if (x < -1 || x > 1) throw new Error('Math ERROR'); return fromRad(Math.asin(x)); };
+      const _acos = x => { if (x < -1 || x > 1) throw new Error('Math ERROR'); return fromRad(Math.acos(x)); };
+      const _atan = x => fromRad(Math.atan(x));
+      const logBase = (a, b) => { if (a <= 0 || a === 1 || b <= 0) throw new Error('Math ERROR'); return Math.log(b) / Math.log(a); };
+      const nthRoot = (n, x) => { if (n === 0) throw new Error('Math ERROR'); return x < 0 && n % 2 === 1 ? -Math.pow(-x, 1 / n) : Math.pow(x, 1 / n); };
+      const _ranInt = (a, b) => { a = Math.ceil(a); b = Math.floor(b); return Math.floor(Math.random() * (b - a + 1)) + a; };
+
+      const fn = new Function('_sin', '_cos', '_tan', '_asin', '_acos', '_atan', 'logBase', 'nthRoot', 'factorial', 'nPr', 'nCr', 'gcd', 'lcm', '_ranInt', `return (${js});`);
+      const res = fn(_sin, _cos, _tan, _asin, _acos, _atan, logBase, nthRoot, factorial, nPr, nCr, gcd, lcm, _ranInt);
+      if (typeof res !== 'number' || !Number.isFinite(res)) throw new Error('Math ERROR');
+      return res;
+    }
+
+    function applyPostfix(s) {
+      let chg = true;
+      while (chg) {
+        chg = false;
+        const m = s.match(/(\([^()]+\)|\d+(?:\.\d+)?)(!|²|⁻¹)/);
+        if (m) {
+          chg = true;
+          const b = m[1], op = m[2];
+          const rep = op === '!' ? `factorial(${b})` : op === '²' ? `((${b})**2)` : `(1/(${b}))`;
+          s = s.slice(0, m.index) + rep + s.slice(m.index + m[0].length);
+        }
+      }
+      return s;
+    }
+
+    function expandTwoArg(expr, prefix, fnName) {
+      let s = expr, idx;
+      while ((idx = s.indexOf(prefix)) !== -1) {
+        const p1 = extractBal(s, idx + prefix.length - 1);
+        const next = idx + prefix.length - 1 + p1.length;
+        if (s[next] !== '(') throw new Error('Syntax ERROR');
+        const p2 = extractBal(s, next);
+        s = s.slice(0, idx) + `${fnName}(${p1.slice(1, -1)},${p2.slice(1, -1)})` + s.slice(next + p2.length);
+      }
+      return s;
+    }
+
+    function expandConv(expr) {
+      let s = expr, m;
+      while ((m = s.match(/@\[([^\]]+)\]/))) {
+        const conv = CONVERSIONS_CW.find(c => c.label === m[1]);
+        if (!conv) throw new Error('Syntax ERROR');
+        const L = s.slice(0, m.index), R = s.slice(m.index + m[0].length);
+        if (conv.type === 'F2C') s = `(((${L})-32)*5/9)${R}`;
+        else if (conv.type === 'C2F') s = `(((${L})*9/5)+32)${R}`;
+        else if (conv.type === 'C2K') s = `((${L})+273.15)${R}`;
+        else if (conv.type === 'K2C') s = `((${L})-273.15)${R}`;
+        else s = `((${L})*(${conv.factor}))${R}`;
+      }
+      return s;
+    }
+
+    function expandCalculus(expr, extra) {
+      let s = expr, idx;
+      // Definite Integral ∫(f, a, b) - 100-segment Simpson's Rule
+      while ((idx = s.indexOf('∫(')) !== -1) {
+        const blk = extractBal(s, idx + 1);
+        const args = splitArgs(blk.slice(1, -1));
+        if (args.length < 3) throw new Error('Syntax ERROR');
+        const f = args[0], a = Number(evalExpr(args[1], extra)), b = Number(evalExpr(args[2], extra));
+        const n = 100, h = (b - a) / n;
+        let sum = Number(evalExpr(f, { ...extra, x: a })) + Number(evalExpr(f, { ...extra, x: b }));
+        for (let i = 1; i < n; i++) sum += (i % 2 === 0 ? 2 : 4) * Number(evalExpr(f, { ...extra, x: a + i * h }));
+        s = s.slice(0, idx) + `(${(h / 3) * sum})` + s.slice(idx + 1 + blk.length);
+      }
+      // Numerical Derivative d/dx(f, a)
+      while ((idx = s.indexOf('d/dx(')) !== -1) {
+        const blk = extractBal(s, idx + 4);
+        const args = splitArgs(blk.slice(1, -1));
+        if (args.length < 2) throw new Error('Syntax ERROR');
+        const f = args[0], a = Number(evalExpr(args[1], extra)), h = 1e-6;
+        const d = (Number(evalExpr(f, { ...extra, x: a + h })) - Number(evalExpr(f, { ...extra, x: a - h }))) / (2 * h);
+        s = s.slice(0, idx) + `(${d})` + s.slice(idx + 4 + blk.length);
+      }
+      // Summation Σ(f, a, b)
+      while ((idx = s.indexOf('Σ(')) !== -1) {
+        const blk = extractBal(s, idx + 1);
+        const args = splitArgs(blk.slice(1, -1));
+        if (args.length < 3) throw new Error('Syntax ERROR');
+        const f = args[0], a = Math.round(evalExpr(args[1], extra)), b = Math.round(evalExpr(args[2], extra));
+        let sum = 0; for (let k = a; k <= b; k++) sum += Number(evalExpr(f, { ...extra, x: k }));
+        s = s.slice(0, idx) + `(${sum})` + s.slice(idx + 1 + blk.length);
+      }
+      // Product Π(f, a, b)
+      while ((idx = s.indexOf('Π(')) !== -1) {
+        const blk = extractBal(s, idx + 1);
+        const args = splitArgs(blk.slice(1, -1));
+        if (args.length < 3) throw new Error('Syntax ERROR');
+        const f = args[0], a = Math.round(evalExpr(args[1], extra)), b = Math.round(evalExpr(args[2], extra));
+        let prod = 1; for (let k = a; k <= b; k++) prod *= Number(evalExpr(f, { ...extra, x: k }));
+        s = s.slice(0, idx) + `(${prod})` + s.slice(idx + 1 + blk.length);
+      }
+      return s;
+    }
+
+    function evalVerify(expr, extra) {
+      const m = expr.match(/^(.+?)(=|≠|≥|≤|>|<)(.+)$/);
+      if (!m) throw new Error('Syntax ERROR');
+      const L = Number(evalExpr(m[1], extra)), R = Number(evalExpr(m[3], extra)), op = m[2];
+      const eq = Math.abs(L - R) < 1e-9;
+      let ok = false;
+      if (op === '=') ok = eq;
+      else if (op === '≠') ok = !eq;
+      else if (op === '>') ok = L > R && !eq;
+      else if (op === '<') ok = L < R && !eq;
+      else if (op === '≥') ok = L > R || eq;
+      else if (op === '≤') ok = L < R || eq;
+      return ok ? 'TRUE' : 'FALSE';
+    }
+
+    /* ============================================================================
+       8. COMPLEX, BASE-N, MATRIX, VECTOR EVALUATORS
+       ============================================================================ */
+    function evalComplex(expr, env) {
+      let s = expr.replace(/×10\^/g, 'e').replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-')
+        .replace(/π/g, `(${Math.PI})`).replace(/\be\b/g, `(${Math.E})`)
+        .replace(/\bAns\b/g, `(${env.Ans instanceof Complex ? `${env.Ans.re}+${env.Ans.im}i` : env.Ans})`)
+        .replace(/\b([A-Fxyz])\b/g, (_, v) => {
+          const val = env[v] ?? 0;
+          return val instanceof Complex ? `(${val.re}+${val.im}i)` : `(${val})`;
+        });
+
+      const toks = []; let i = 0;
+      while (i < s.length) {
+        if (/\s/.test(s[i])) { i++; continue; }
+        if (/[0-9.]/.test(s[i])) {
+          let ns = '';
+          while (i < s.length && /[0-9.eE+-]/.test(s[i])) {
+            if ((s[i] === '+' || s[i] === '-') && !/[eE]/.test(s[i - 1])) break;
+            ns += s[i++];
+          }
+          if (s[i] === 'i') { i++; toks.push(new Complex(0, parseFloat(ns))); }
+          else toks.push(new Complex(parseFloat(ns), 0));
+          continue;
+        }
+        if (s[i] === 'i') { i++; toks.push(new Complex(0, 1)); continue; }
+        const fm = s.slice(i).match(/^(Arg|Conjg|Abs|ReP|ImP|√)\(/);
+        if (fm) { toks.push(fm[1]); i += fm[1].length; continue; }
+        if ('+-*/^∠()'.includes(s[i])) { toks.push(s[i++]); continue; }
+        throw new Error('Syntax ERROR');
+      }
+
+      const exp = [];
+      for (let k = 0; k < toks.length; k++) {
+        const c = toks[k], p = exp[exp.length - 1];
+        if (p !== undefined) {
+          const pv = p instanceof Complex || p === ')';
+          const cv = c instanceof Complex || c === '(' || (typeof c === 'string' && !'+-*/^∠)'.includes(c));
+          if (pv && cv) exp.push('*');
+        }
+        if (c === '-' && (k === 0 || '+-*/^∠('.includes(toks[k - 1]))) {
+          exp.push(new Complex(0, 0), '-');
+        } else exp.push(c);
+      }
+
+      const prec = { '+': 1, '-': 1, '*': 2, '/': 2, '^': 3, '∠': 4 };
+      const out = [], ops = [];
+      for (const t of exp) {
+        if (t instanceof Complex) out.push(t);
+        else if (t === '(' || (typeof t === 'string' && !'+-*/^∠)'.includes(t))) ops.push(t);
+        else if (t === ')') {
+          while (ops.length && ops[ops.length - 1] !== '(') out.push(ops.pop());
+          ops.pop();
+          if (ops.length && !'+-*/^∠('.includes(ops[ops.length - 1])) out.push(ops.pop());
+        } else {
+          while (ops.length && ops[ops.length - 1] !== '(' && prec[ops[ops.length - 1]] >= prec[t]) out.push(ops.pop());
+          ops.push(t);
+        }
+      }
+      while (ops.length) out.push(ops.pop());
+
+      const st = [];
+      for (const t of out) {
+        if (t instanceof Complex) { st.push(t); continue; }
+        if (t === 'Arg') st.push(new Complex(fromRad(st.pop().arg()), 0));
+        else if (t === 'Conjg') st.push(st.pop().conj());
+        else if (t === 'Abs') st.push(new Complex(st.pop().abs(), 0));
+        else if (t === 'ReP') st.push(new Complex(st.pop().re, 0));
+        else if (t === 'ImP') st.push(new Complex(st.pop().im, 0));
+        else if (t === '√') st.push(st.pop().sqrt());
+        else {
+          const b = st.pop(), a = st.pop();
+          if (!a || !b) throw new Error('Syntax ERROR');
+          if (t === '+') st.push(a.add(b));
+          else if (t === '-') st.push(a.sub(b));
+          else if (t === '*') st.push(a.mul(b));
+          else if (t === '/') st.push(a.div(b));
+          else if (t === '^') st.push(a.pow(b));
+          else if (t === '∠') st.push(Complex.fromPolar(a.re, toRad(b.re)));
+        }
+      }
+      if (st.length !== 1) throw new Error('Syntax ERROR');
+      return st[0];
+    }
+
+    function evalBaseN(expr) {
+      const rMap = { DEC: 10, HEX: 16, BIN: 2, OCT: 8 };
+      const rad = rMap[state.baseMode];
+      let js = expr.replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-')
+        .replace(/\bxnor\b/g, '^~').replace(/\band\b/g, '&').replace(/\bor\b/g, '|').replace(/\bxor\b/g, '^')
+        .replace(/\bNot\(/g, '~(').replace(/\bNeg\(/g, '-(');
+      js = js.replace(/\b([0-9A-Fa-f]+)\b/g, m => {
+        const v = parseInt(m, rad);
+        if (Number.isNaN(v)) throw new Error('Syntax ERROR');
+        return `(${v | 0})`;
+      });
+      return Math.trunc(new Function(`return (${js});`)()) | 0;
+    }
+
+    function fmtBaseN(val) {
+      const v = val | 0, u = v >>> 0;
+      if (state.baseMode === 'DEC') return v.toString(10);
+      if (state.baseMode === 'HEX') return u.toString(16).toUpperCase() + ' H';
+      if (state.baseMode === 'BIN') return u.toString(2).slice(-16) + ' b';
+      return u.toString(8) + ' o';
+    }
+
+    function matDet(M) {
+      const n = M.length;
+      if (n !== M[0].length) throw new Error('Dimension ERROR');
+      if (n === 1) return M[0][0];
+      if (n === 2) return M[0][0] * M[1][1] - M[0][1] * M[1][0];
+      let det = 0;
+      for (let c = 0; c < n; c++) {
+        const sub = M.slice(1).map(r => r.filter((_, j) => j !== c));
+        det += (c % 2 === 0 ? 1 : -1) * M[0][c] * matDet(sub);
+      }
+      return det;
+    }
+
+    function matInv(M) {
+      const n = M.length;
+      if (n !== M[0].length) throw new Error('Dimension ERROR');
+      const d = matDet(M);
+      if (Math.abs(d) < 1e-12) throw new Error('Math ERROR');
+      if (n === 1) return [[1 / d]];
+      const cof = Array.from({ length: n }, (_, r) =>
+        Array.from({ length: n }, (_, c) => {
+          const sub = M.filter((_, i) => i !== r).map(row => row.filter((_, j) => j !== c));
+          return (((r + c) % 2 === 0 ? 1 : -1) * matDet(sub)) / d;
+        })
+      );
+      return cof[0].map((_, c) => cof.map(r => r[c]));
+    }
+
+    function evalMatrixExpr(expr) {
+      if (expr.startsWith('Det(')) return matDet(state.matrices[expr.slice(4).replace(')', '').trim()]);
+      if (expr.startsWith('Trn(')) {
+        const M = state.matrices[expr.slice(4).replace(')', '').trim()];
+        const res = M[0].map((_, c) => M.map(r => r[c]));
+        state.matrices.MatAns = res;
+        return fmtMat(res);
+      }
+      if (expr.startsWith('Identity(')) {
+        const n = Math.min(4, Math.max(1, parseInt(expr.slice(9)) || 2));
+        const res = Array.from({ length: n }, (_, i) => Array.from({ length: n }, (_, j) => (i === j ? 1 : 0)));
+        state.matrices.MatAns = res;
+        return fmtMat(res);
+      }
+      if (expr.endsWith('⁻¹')) {
+        const res = matInv(state.matrices[expr.slice(0, -2).trim()]);
+        state.matrices.MatAns = res;
+        return fmtMat(res);
+      }
+      const bm = expr.match(/^(Mat[A-D]|MatAns)\s*([+\-−×])\s*(Mat[A-D]|MatAns)$/);
+      if (bm) {
+        const A = state.matrices[bm[1]], B = state.matrices[bm[3]], op = bm[2];
+        let res;
+        if (op === '+' || op === '-' || op === '−') {
+          if (A.length !== B.length || A[0].length !== B[0].length) throw new Error('Dimension ERROR');
+          res = A.map((r, i) => r.map((v, j) => op === '+' ? v + B[i][j] : v - B[i][j]));
+        } else {
+          if (A[0].length !== B.length) throw new Error('Dimension ERROR');
+          res = Array.from({ length: A.length }, (_, i) =>
+            Array.from({ length: B[0].length }, (_, j) => A[i].reduce((s, _, k) => s + A[i][k] * B[k][j], 0))
+          );
+        }
+        state.matrices.MatAns = res;
+        return fmtMat(res);
+      }
+      if (state.matrices[expr]) return fmtMat(state.matrices[expr]);
+      throw new Error('Syntax ERROR');
+    }
+    function fmtMat(M) { return '[' + M.map(r => '[' + r.map(v => fmtNum(v)).join(' ') + ']').join('') + ']'; }
+
+    function evalVectorExpr(expr) {
+      if (expr.startsWith('Abs(')) return Math.hypot(...state.vectors[expr.slice(4).replace(')', '').trim()]);
+      if (expr.startsWith('UnitV(')) {
+        const V = state.vectors[expr.slice(6).replace(')', '').trim()];
+        const m = Math.hypot(...V); if (m === 0) throw new Error('Math ERROR');
+        const res = V.map(v => v / m);
+        state.vectors.VctAns = res;
+        return `[${res.map(v => fmtNum(v)).join(', ')}]`;
+      }
+      if (expr.startsWith('DotP(') || expr.startsWith('Angle(')) {
+        const isAng = expr.startsWith('Angle(');
+        const args = splitArgs(expr.slice(isAng ? 6 : 5).replace(/\)$/, ''));
+        const A = state.vectors[args[0].trim()], B = state.vectors[args[1].trim()];
+        if (!A || !B || A.length !== B.length) throw new Error('Dimension ERROR');
+        const dot = A.reduce((s, v, i) => s + v * B[i], 0);
+        if (!isAng) return dot;
+        const cosT = Math.max(-1, Math.min(1, dot / (Math.hypot(...A) * Math.hypot(...B))));
+        return fromRad(Math.acos(cosT));
+      }
+      const bm = expr.match(/^(Vct[A-D]|VctAns)\s*([+\-−×])\s*(Vct[A-D]|VctAns)$/);
+      if (bm) {
+        const A = state.vectors[bm[1]], B = state.vectors[bm[3]], op = bm[2];
+        if (A.length !== B.length) throw new Error('Dimension ERROR');
+        let res;
+        if (op === '+' || op === '-' || op === '−') res = A.map((v, i) => op === '+' ? v + B[i] : v - B[i]);
+        else {
+          if (A.length !== 3) throw new Error('Dimension ERROR');
+          res = [A[1] * B[2] - A[2] * B[1], A[2] * B[0] - A[0] * B[2], A[0] * B[1] - A[1] * B[0]];
+        }
+        state.vectors.VctAns = res;
+        return `[${res.map(v => fmtNum(v)).join(', ')}]`;
+      }
+      if (state.vectors[expr]) return `[${state.vectors[expr].map(v => fmtNum(v)).join(', ')}]`;
+      throw new Error('Syntax ERROR');
+    }
+
+    /* ============================================================================
+       9. STATISTICS, DISTRIBUTION, EQUATION, INEQUALITY, SPREADSHEET ENGINES
+       ============================================================================ */
+    function computeStats() {
+      const pts = state.statRows
+        .filter(r => r.x !== '' || r.y !== '')
+        .map(r => ({ x: parseFloat(r.x || '0'), y: parseFloat(r.y || '0'), f: Math.max(0, parseFloat(r.f || '1')) }))
+        .filter(p => !Number.isNaN(p.x) && p.f > 0);
+      if (!pts.length) throw new Error('Math ERROR');
+
+      let n = 0, sx = 0, sx2 = 0, sy = 0, sy2 = 0, sxy = 0;
+      const arrX = [];
+      for (const p of pts) {
+        n += p.f; sx += p.x * p.f; sx2 += p.x * p.x * p.f;
+        sy += p.y * p.f; sy2 += p.y * p.y * p.f; sxy += p.x * p.y * p.f;
+        for (let k = 0; k < Math.min(300, Math.round(p.f)); k++) arrX.push(p.x);
+      }
+      arrX.sort((a, b) => a - b);
+      const med = a => { const m = Math.floor(a.length / 2); return a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2; };
+      const mx = sx / n, my = sy / n;
+      const varPop = Math.max(0, sx2 / n - mx * mx);
+      const varSamp = n > 1 ? Math.max(0, (sx2 - n * mx * mx) / (n - 1)) : 0;
+
+      // Regression
+      let txS = 0, tx2S = 0, tyS = 0, ty2S = 0, txyS = 0;
+      for (const p of pts) {
+        let tx = p.x, ty = p.y;
+        if (state.statMode === 'LOG') tx = Math.log(p.x);
+        else if (state.statMode === 'EXP_E' || state.statMode === 'EXP_AB') ty = Math.log(p.y);
+        else if (state.statMode === 'POWER') { tx = Math.log(p.x); ty = Math.log(p.y); }
+        else if (state.statMode === 'INV') tx = 1 / p.x;
+        txS += tx * p.f; tx2S += tx * tx * p.f; tyS += ty * p.f; ty2S += ty * ty * p.f; txyS += tx * ty * p.f;
+      }
+      const den = n * tx2S - txS * txS;
+      let b = den ? (n * txyS - txS * tyS) / den : 0;
+      let a = (tyS - b * txS) / n;
+      const rDen = Math.sqrt(Math.max(0, (n * tx2S - txS * txS) * (n * ty2S - tyS * tyS)));
+      const r = rDen ? (n * txyS - txS * tyS) / rDen : 0;
+      if (state.statMode === 'EXP_E' || state.statMode === 'POWER') a = Math.exp(a);
+      if (state.statMode === 'EXP_AB') { a = Math.exp(a); b = Math.exp(b); }
+
+      let c = 0;
+      if (state.statMode === 'QUAD') {
+        let s3 = 0, s4 = 0, sx2y = 0;
+        for (const p of pts) { s3 += p.x ** 3 * p.f; s4 += p.x ** 4 * p.f; sx2y += p.x * p.x * p.y * p.f; }
+        const sol = solveLinear([[n, sx, sx2, sy], [sx, sx2, s3, sxy], [sx2, s3, s4, sx2y]]);
+        if (sol) [a, b, c] = sol;
+      }
+
+      return {
+        pts, n, sx, sx2, sy, sy2, sxy, mx, my,
+        varPop, popSd: Math.sqrt(varPop), varSamp, sampSd: Math.sqrt(varSamp),
+        minX: arrX[0], maxX: arrX[arrX.length - 1],
+        q1: med(arrX.slice(0, Math.floor(arrX.length / 2)) || arrX),
+        med: med(arrX),
+        q3: med(arrX.slice(Math.ceil(arrX.length / 2)) || arrX),
+        a, b, c, r, r2: r * r
+      };
+    }
+
+    // Statistical Distributions
+    function erf(x) {
+      const sign = x >= 0 ? 1 : -1;
+      x = Math.abs(x);
+      const t = 1 / (1 + 0.3275911 * x);
+      const y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x);
+      return sign * y;
+    }
+    function normPDF(x, mu = 0, sig = 1) { return Math.exp(-0.5 * ((x - mu) / sig) ** 2) / (sig * Math.sqrt(2 * Math.PI)); }
+    function normCDF(x, mu = 0, sig = 1) { return 0.5 * (1 + erf((x - mu) / (sig * Math.sqrt(2)))); }
+    function invNormStd(p) {
+      if (p <= 0 || p >= 1) throw new Error('Math ERROR');
+      // Acklam's approximation
+      const a = [-3.969683028665376e1, 2.209460984245205e2, -2.759285104469687e2, 1.383577518672690e2, -3.066479806614716e1, 2.506628277459239e0];
+      const b = [-5.447609879822406e1, 1.615858368580409e2, -1.556989798598866e2, 6.680131188771972e1, -1.328068155288572e1];
+      const c = [-7.784894002430293e-3, -3.223964580411365e-1, -2.400758277161838e0, -2.549732539343734e0, 4.374664141464968e0, 2.938163982698783e0];
+      const d = [7.784695709041462e-3, 3.224671290700398e-1, 2.445134137142996e0, 3.754408661907416e0];
+      const pLow = 0.02425, pHigh = 1 - pLow;
+      let q, r;
+      if (p < pLow) {
+        q = Math.sqrt(-2 * Math.log(p));
+        return (((((c[0] * q + c[1]) * q + c[2]) * q + c[3]) * q + c[4]) * q + c[5]) / ((((d[0] * q + d[1]) * q + d[2]) * q + d[3]) * q + 1);
+      } else if (p <= pHigh) {
+        q = p - 0.5; r = q * q;
+        return (((((a[0] * r + a[1]) * r + a[2]) * r + a[3]) * r + a[4]) * r + a[5]) * q / (((((b[0] * r + b[1]) * r + b[2]) * r + b[3]) * r + b[4]) * r + 1);
+      } else {
+        q = Math.sqrt(-2 * Math.log(1 - p));
+        return -(((((c[0] * q + c[1]) * q + c[2]) * q + c[3]) * q + c[4]) * q + c[5]) / ((((d[0] * q + d[1]) * q + d[2]) * q + d[3]) * q + 1);
+      }
+    }
+    function binomPD(k, n, p) { return nCr(n, k) * Math.pow(p, k) * Math.pow(1 - p, n - k); }
+    function poissonPD(k, lam) { return Math.exp(-lam) * Math.pow(lam, k) / factorial(k); }
+
+    // Linear System Solver (2x2, 3x3, 4x4)
+    function solveLinear(aug) {
+      const m = aug.length;
+      const A = aug.map(r => [...r]);
+      for (let i = 0; i < m; i++) {
+        let piv = i;
+        for (let k = i + 1; k < m; k++) if (Math.abs(A[k][i]) > Math.abs(A[piv][i])) piv = k;
+        [A[i], A[piv]] = [A[piv], A[i]];
+        if (Math.abs(A[i][i]) < 1e-12) return null;
+        for (let k = i + 1; k < m; k++) {
+          const f = A[k][i] / A[i][i];
+          for (let j = i; j <= m; j++) A[k][j] -= f * A[i][j];
+        }
+      }
+      const x = Array(m).fill(0);
+      for (let i = m - 1; i >= 0; i--) {
+        let s = A[i][m];
+        for (let j = i + 1; j < m; j++) s -= A[i][j] * x[j];
+        x[i] = s / A[i][i];
+      }
+      return x;
+    }
+
+    // Polynomial Roots (Degree 2, 3, 4 via Durand-Kerner)
+    function solvePolyRoots(coeffs) {
+      const a = coeffs[0];
+      if (Math.abs(a) < 1e-13) throw new Error('Math ERROR');
+      const deg = coeffs.length - 1;
+      const p = coeffs.slice(1).map(c => c / a);
+      let roots = Array.from({ length: deg }, (_, i) => Complex.fromPolar(1 + 0.1 * i, (2 * Math.PI * i) / deg + 0.3));
+      const evalP = z => {
+        let res = new Complex(1, 0);
+        for (const c of p) res = res.mul(z).add(new Complex(c, 0));
+        return res;
+      };
+      for (let it = 0; it < 120; it++) {
+        for (let i = 0; i < deg; i++) {
+          let den = new Complex(1, 0);
+          for (let j = 0; j < deg; j++) if (i !== j) den = den.mul(roots[i].sub(roots[j]));
+          roots[i] = roots[i].sub(evalP(roots[i]).div(den));
+        }
+      }
+      return roots.map(r => (Math.abs(r.im) < 1e-7 ? r.re : new Complex(r.re, r.im)));
+    }
+
+    // Polynomial Inequality Solver
+    function solveInequality(coeffs, op) {
+      const roots = solvePolyRoots(coeffs).filter(r => typeof r === 'number').sort((a, b) => a - b);
+      const uniq = roots.filter((r, i) => i === 0 || Math.abs(r - roots[i - 1]) > 1e-6);
+      const evalVal = x => coeffs.reduce((acc, c) => acc * x + c, 0);
+      const check = v => op === '>' ? v > 1e-9 : op === '<' ? v < -1e-9 : op === '≥' ? v >= -1e-9 : v <= 1e-9;
+      const pts = [-Infinity, ...uniq, Infinity];
+      const intervals = [];
+      for (let i = 0; i < pts.length - 1; i++) {
+        const L = pts[i], R = pts[i + 1];
+        const test = L === -Infinity ? (R === Infinity ? 0 : R - 1) : R === Infinity ? L + 1 : (L + R) / 2;
+        if (check(evalVal(test))) {
+          const sOp = (op === '≥' || op === '≤') ? '≤' : '<';
+          if (L === -Infinity && R === Infinity) intervals.push('All Real Numbers');
+          else if (L === -Infinity) intervals.push(`x ${sOp} ${fmtNum(R)}`);
+          else if (R === Infinity) intervals.push(`${fmtNum(L)} ${sOp} x`);
+          else intervals.push(`${fmtNum(L)} ${sOp} x ${sOp} ${fmtNum(R)}`);
+        }
+      }
+      return intervals.length ? intervals.join(', ') : 'No Solution';
+    }
+
+    // Spreadsheet Evaluator
+    function evalSheetCell(r, c, depth = 0) {
+      if (depth > 8) return 'ERR';
+      const raw = String(state.sheet[r][c] || '').trim();
+      if (!raw) return '';
+      if (!raw.startsWith('=')) return raw;
+      try {
+        let f = raw.slice(1).toUpperCase();
+        // SUM/MEAN/MIN/MAX(A1:A5)
+        f = f.replace(/(SUM|MEAN|MIN|MAX)\(([A-E])(\d+):([A-E])(\d+)\)/g, (_, fn, c1, r1, c2, r2) => {
+          const vals = [];
+          for (let rr = parseInt(r1) - 1; rr <= parseInt(r2) - 1; rr++) {
+            for (let cc = c1.charCodeAt(0) - 65; cc <= c2.charCodeAt(0) - 65; cc++) {
+              const v = parseFloat(evalSheetCell(rr, cc, depth + 1));
+              if (!Number.isNaN(v)) vals.push(v);
+            }
+          }
+          if (!vals.length) return '0';
+          if (fn === 'SUM') return String(vals.reduce((a, b) => a + b, 0));
+          if (fn === 'MEAN') return String(vals.reduce((a, b) => a + b, 0) / vals.length);
+          if (fn === 'MIN') return String(Math.min(...vals));
+          return String(Math.max(...vals));
+        });
+        // Cell refs A1..E10
+        f = f.replace(/\b([A-E])(\d+)\b/g, (_, col, row) => {
+          const v = parseFloat(evalSheetCell(parseInt(row) - 1, col.charCodeAt(0) - 65, depth + 1));
+          return `(${Number.isNaN(v) ? 0 : v})`;
+        });
+        return fmtNum(Number(evalExpr(f)));
+      } catch (e) {
+        return 'ERR';
+      }
+    }
+
+    /* ============================================================================
+       10. KEYPAD ROUTER & AUTHENTIC CW WORKFLOW (HOME, CATALOG, TOOLS, FORMAT, VAR)
+       ============================================================================ */
+    function insertToken(tok) {
+      if (state.isResultShown) {
+        if (['+', '−', '×', '÷', '^', '²', '⁻¹', '!'].includes(tok)) {
+          state.tokens = ['Ans', tok]; state.cursor = 2;
+        } else {
+          state.tokens = [tok]; state.cursor = 1;
+        }
+        state.isResultShown = false;
+      } else {
+        state.tokens.splice(state.cursor, 0, tok);
+        state.cursor++;
+      }
+    }
+
+    function openList(title, items) {
+      state.listStack.push({ title, items, cur: 0 });
+      state.view = 'LIST';
+    }
+
+    function openPrompt(title, onSubmit, initVal = '') {
+      state.view = 'PROMPT';
+      state.promptCfg = { title, val: String(initVal), onSubmit };
+    }
+
+    function pressKey(key) {
+      playClick(['SHIFT', 'HOME', 'EXE', 'OK'].includes(key));
+      const el = document.querySelector(`[data-key="${key}"]`);
+      if (el) { el.classList.add('pressed'); setTimeout(() => el.classList.remove('pressed'), 100); }
+
+      if (key === 'ON') {
+        state.powerOn = true; state.shift = false; state.stoPending = false;
+        state.view = 'NONE'; state.listStack = [];
+        renderLCD(); return;
+      }
+      if (key === 'AC' && state.shift) {
+        state.powerOn = false; state.shift = false; renderLCD(); return;
+      }
+      if (!state.powerOn) return;
+
+      // Global CW Navigation Keys
+      if (key === 'HOME') {
+        state.shift = false; state.view = 'HOME'; state.listStack = [];
+        state.homeIdx = Math.max(0, HOME_APPS.findIndex(a => a.id === state.app));
+        renderLCD(); return;
+      }
+      if (key === 'SETTINGS') { openSettingsMenu(); renderLCD(); return; }
+      if (key === 'CATALOG') { openCatalogMenu(); renderLCD(); return; }
+      if (key === 'TOOLS') { openToolsMenu(); renderLCD(); return; }
+      if (key === 'VARIABLE') {
+        if (state.shift) { state.shift = false; state.stoPending = true; state.view = 'VAR_MGR'; }
+        else { state.stoPending = false; state.view = 'VAR_MGR'; }
+        renderLCD(); return;
+      }
+      if (key === 'FORMAT') {
+        if (state.shift) {
+          state.shift = false;
+          if (typeof state.lastRaw === 'number') {
+            state.engShift++;
+            state.lastDisplay = toEngNotation(state.lastRaw, state.engShift);
+          }
+          renderLCD(); return;
+        }
+        openFormatMenu(); renderLCD(); return;
+      }
+
+      // Overlay View Handlers
+      if (state.view !== 'NONE') {
+        if (handleViewKey(key)) { renderLCD(); return; }
+      }
+
+      if (key === 'SHIFT') { state.shift = !state.shift; renderLCD(); return; }
+      const isShift = state.shift;
+      state.shift = false;
+
+      // SHIFT + x => QR Visual Grapher
+      if (key === 'XVAR' && isShift) { openQRGrapher(); return; }
+
+      // Navigation & Editing
+      if (key === 'LEFT') { if (state.cursor > 0) state.cursor--; state.isResultShown = false; renderLCD(); return; }
+      if (key === 'RIGHT') { if (state.cursor < state.tokens.length) state.cursor++; state.isResultShown = false; renderLCD(); return; }
+      if (key === 'UP' || key === 'PGUP') {
+        if (state.history.length) {
+          state.histIdx = Math.min(state.history.length - 1, state.histIdx + 1);
+          const h = state.history[state.history.length - 1 - state.histIdx];
+          state.tokens = [...h.tokens]; state.cursor = state.tokens.length;
+          state.lastRaw = h.raw; state.lastDisplay = h.disp; state.isResultShown = true;
+        }
+        renderLCD(); return;
+      }
+      if (key === 'DOWN' || key === 'PGDN') {
+        if (state.histIdx > 0) {
+          state.histIdx--;
+          const h = state.history[state.history.length - 1 - state.histIdx];
+          state.tokens = [...h.tokens]; state.cursor = state.tokens.length;
+          state.lastRaw = h.raw; state.lastDisplay = h.disp; state.isResultShown = true;
+        }
+        renderLCD(); return;
+      }
+      if (key === 'DEL') {
+        if (state.cursor > 0) { state.tokens.splice(state.cursor - 1, 1); state.cursor--; state.isResultShown = false; }
+        renderLCD(); return;
+      }
+      if (key === 'AC' || key === 'BACK') {
+        state.tokens = []; state.cursor = 0; state.isResultShown = false; state.lastDisplay = '0';
+        renderLCD(); return;
+      }
+
+      // Quick CONST / CONV via SHIFT + / -
+      if (isShift && key === 'ADD') { openConstantsMenu(); renderLCD(); return; }
+      if (isShift && key === 'SUB') { openConversionsMenu(); renderLCD(); return; }
+
+      // Execute (EXE or OK)
+      if (key === 'EXE' || key === 'OK') {
+        runCurrentCalculation(isShift);
+        renderLCD(); return;
+      }
+
+      // Key Token Map
+      const map = {
+        '0': isShift ? 'Ran#' : '0',
+        '1': isShift ? 'Pol(' : '1',
+        '2': isShift ? 'Rec(' : '2',
+        '3': isShift ? 'Abs(' : '3',
+        '4': isShift ? '∫(' : '4',
+        '5': isShift ? 'd/dx(' : '5',
+        '6': isShift ? 'Σ(' : '6',
+        '7': isShift ? 'π' : '7',
+        '8': isShift ? 'e' : '8',
+        '9': isShift ? '!' : '9',
+        'DOT': isShift ? 'RanInt(' : '.',
+        'EXP': isShift ? 'π' : '×10^',
+        'ADD': '+', 'SUB': '−',
+        'MUL': isShift ? '𝐏' : '×',
+        'DIV': isShift ? '𝐂' : '÷',
+        'XVAR': 'x',
+        'FRAC': '⌟',
+        'SQRT': isShift ? 'ˣ√(' : '√(',
+        'X2': isShift ? '⁻¹' : '²',
+        'POW': isShift ? '10^(' : '^(',
+        'LOGAB': isShift ? 'e^(' : 'log_(',
+        'LN': isShift ? '∠' : 'ln(',
+        'SIN': isShift ? 'sin⁻¹(' : 'sin(',
+        'COS': isShift ? 'cos⁻¹(' : 'cos(',
+        'TAN': isShift ? 'tan⁻¹(' : 'tan(',
+        'NEG': isShift ? '°' : '-',
+        'LPAREN': isShift ? '×0.01' : '(',
+        'RPAREN': isShift ? ',' : ')',
+        'COMMA': isShift ? '=' : ',',
+        'ANS': isShift ? 'PreAns' : 'Ans',
+        'IMAG': 'i'
+      };
+      if (map[key]) insertToken(map[key]);
+      renderLCD();
+    }
+
+    function runCurrentCalculation(forceDecimal = false) {
+      const raw = state.tokens.join('');
+      if (!raw.trim()) return;
+      try {
+        const res = evalExpr(raw);
+        if (typeof res === 'number' || res instanceof Complex) {
+          state.vars.PreAns = state.vars.Ans;
+          state.vars.Ans = res;
+        }
+        state.lastRaw = res;
+        state.engShift = 0;
+        if (state.app === 'BASE') state.lastDisplay = fmtBaseN(res);
+        else if (forceDecimal && typeof res === 'number') state.lastDisplay = fmtNum(res);
+        else state.lastDisplay = fmtStandard(res);
+
+        state.isResultShown = true;
+        state.history.push({ tokens: [...state.tokens], raw: res, disp: state.lastDisplay });
+        state.histIdx = -1;
+      } catch (e) {
+        state.errorMsg = e.message || 'Syntax ERROR';
+        state.view = 'ERROR';
+      }
+    }
+
+    /* ============================================================================
+       11. MENUS: SETTINGS, CATALOG, TOOLS, FORMAT, CONSTANTS, CONVERSIONS
+       ============================================================================ */
+    function openSettingsMenu() {
+      state.listStack = [];
+      openList('Calc Settings', [
+        { label: `Input/Output: ${state.ioMode}`, action: () => { state.ioMode = state.ioMode === 'Math' ? 'Line' : 'Math'; state.view = 'NONE'; } },
+        { label: `Angle Unit: ${state.angleUnit}`, action: () => openList('Angle Unit', [
+          { label: 'Degree (D)', action: () => { state.angleUnit = 'DEG'; state.view = 'NONE'; } },
+          { label: 'Radian (R)', action: () => { state.angleUnit = 'RAD'; state.view = 'NONE'; } },
+          { label: 'Gradian (G)', action: () => { state.angleUnit = 'GRA'; state.view = 'NONE'; } }
+        ])},
+        { label: `Number Format: ${state.numFormat}`, action: () => openList('Number Format', [
+          { label: 'Norm 1', action: () => { state.numFormat = 'Norm1'; state.view = 'NONE'; } },
+          { label: 'Norm 2', action: () => { state.numFormat = 'Norm2'; state.view = 'NONE'; } },
+          { label: 'Fix (0~9)', action: () => openPrompt('Fix digits (0-9):', d => { state.numFormat = 'Fix'; state.fixDigits = Math.min(9, Math.max(0, parseInt(d) || 0)); state.view = 'NONE'; }, state.fixDigits) },
+          { label: 'Sci (0~9)', action: () => openPrompt('Sci digits (0-9):', d => { state.numFormat = 'Sci'; state.sciDigits = Math.min(9, Math.max(0, parseInt(d) || 0)); state.view = 'NONE'; }, state.sciDigits) }
+        ])},
+        { label: `Fraction: ${state.fracPref}`, action: () => { state.fracPref = state.fracPref === 'd/c' ? 'ab/c' : 'd/c'; state.view = 'NONE'; } },
+        { label: `Complex: ${state.cmplxPref}`, action: () => { state.cmplxPref = state.cmplxPref === 'a+bi' ? 'r∠θ' : 'a+bi'; state.view = 'NONE'; } },
+        { label: 'Reset All', action: () => {
+          state.vars = { A: 0, B: 0, C: 0, D: 0, E: 0, F: 0, x: 0, y: 0, z: 0, Ans: 0, PreAns: 0 };
+          state.tokens = []; state.cursor = 0; state.lastDisplay = '0'; state.view = 'NONE';
+          showToast('รีเซ็ตเครื่องคิดเลขเรียบร้อย');
+        }}
+      ]);
+    }
+
+    function openCatalogMenu() {
+      state.listStack = [];
+      openList('CATALOG', [
+        { label: 'Func Analysis (d/dx, ∫, Σ, Π)', action: () => openList('Func Analysis', [
+          { label: 'Derivative d/dx(', action: () => { state.view = 'NONE'; insertToken('d/dx('); } },
+          { label: 'Integral ∫(', action: () => { state.view = 'NONE'; insertToken('∫('); } },
+          { label: 'Summation Σ(', action: () => { state.view = 'NONE'; insertToken('Σ('); } },
+          { label: 'Product Π(', action: () => { state.view = 'NONE'; insertToken('Π('); } }
+        ])},
+        { label: 'Probability (!, nPr, nCr, Ran)', action: () => openList('Probability', [
+          { label: 'Factorial !', action: () => { state.view = 'NONE'; insertToken('!'); } },
+          { label: 'Permutation P', action: () => { state.view = 'NONE'; insertToken('𝐏'); } },
+          { label: 'Combination C', action: () => { state.view = 'NONE'; insertToken('𝐂'); } },
+          { label: 'Random Ran#', action: () => { state.view = 'NONE'; insertToken('Ran#'); } },
+          { label: 'RanInt(', action: () => { state.view = 'NONE'; insertToken('RanInt('); } }
+        ])},
+        { label: 'Numeric Calc (Abs, GCD, LCM)', action: () => openList('Numeric Calc', [
+          { label: 'Abs(', action: () => { state.view = 'NONE'; insertToken('Abs('); } },
+          { label: 'GCD(', action: () => { state.view = 'NONE'; insertToken('GCD('); } },
+          { label: 'LCM(', action: () => { state.view = 'NONE'; insertToken('LCM('); } }
+        ])},
+        { label: 'Hyperbolic (sinh, cosh, tanh)', action: () => openList('Hyperbolic', [
+          { label: 'sinh(', action: () => { state.view = 'NONE'; insertToken('sinh('); } },
+          { label: 'cosh(', action: () => { state.view = 'NONE'; insertToken('cosh('); } },
+          { label: 'tanh(', action: () => { state.view = 'NONE'; insertToken('tanh('); } },
+          { label: 'sinh⁻¹(', action: () => { state.view = 'NONE'; insertToken('sinh⁻¹('); } },
+          { label: 'cosh⁻¹(', action: () => { state.view = 'NONE'; insertToken('cosh⁻¹('); } },
+          { label: 'tanh⁻¹(', action: () => { state.view = 'NONE'; insertToken('tanh⁻¹('); } }
+        ])},
+        { label: 'Scientific Constants (47+)', action: () => openConstantsMenu() },
+        { label: 'Unit Conversions (40)', action: () => openConversionsMenu() },
+        { label: 'Complex / Matrix / Vector Ops', action: () => openList('Special Ops', [
+          { label: 'Arg(', action: () => { state.view = 'NONE'; insertToken('Arg('); } },
+          { label: 'Conjg(', action: () => { state.view = 'NONE'; insertToken('Conjg('); } },
+          { label: 'Det(', action: () => { state.view = 'NONE'; insertToken('Det('); } },
+          { label: 'Trn(', action: () => { state.view = 'NONE'; insertToken('Trn('); } },
+          { label: 'Identity(', action: () => { state.view = 'NONE'; insertToken('Identity('); } },
+          { label: 'DotP(', action: () => { state.view = 'NONE'; insertToken('DotP('); } },
+          { label: 'UnitV(', action: () => { state.view = 'NONE'; insertToken('UnitV('); } },
+          { label: 'Angle(', action: () => { state.view = 'NONE'; insertToken('Angle('); } }
+        ])}
+      ]);
+    }
+
+    function openConstantsMenu() {
+      const cats = [...new Set(CONSTANTS_CW.map(c => c.cat))];
+      openList('Sci Constants', cats.map(cat => ({
+        label: cat,
+        action: () => openList(cat, CONSTANTS_CW.filter(c => c.cat === cat).map(c => ({
+          label: `${c.sym} (${c.val.toExponential(2)})`,
+          action: () => { state.view = 'NONE'; insertToken(`#[${c.sym}:${c.val}]`); }
+        })))
+      })));
+    }
+
+    function openConversionsMenu() {
+      const cats = [...new Set(CONVERSIONS_CW.map(c => c.cat))];
+      openList('Unit Conversions', cats.map(cat => ({
+        label: cat,
+        action: () => openList(cat, CONVERSIONS_CW.filter(c => c.cat === cat).map(c => ({
+          label: `${c.label} (${c.desc.slice(0, 14)})`,
+          action: () => { state.view = 'NONE'; insertToken(`@[${c.label}]`); }
+        })))
+      })));
+    }
+
+    function openFormatMenu() {
+      state.listStack = [];
+      const val = state.lastRaw;
+      const items = [
+        { label: 'Standard', action: () => { state.lastDisplay = fmtStandard(val); state.view = 'NONE'; } },
+        { label: 'Decimal', action: () => { state.lastDisplay = val instanceof Complex ? fmtStandard(val) : fmtNum(val); state.view = 'NONE'; } },
+        { label: 'Improper Fraction', action: () => {
+          const r = typeof val === 'number' ? toRational(val) : null;
+          state.lastDisplay = r ? `${r.n}/${r.d}` : fmtNum(val); state.view = 'NONE';
+        }},
+        { label: 'Mixed Fraction', action: () => {
+          const r = typeof val === 'number' ? toRational(val) : null;
+          if (r && Math.abs(r.n) > r.d) state.lastDisplay = `${Math.trunc(r.n / r.d)}⌟${Math.abs(r.n % r.d)}⌟${r.d}`;
+          else state.lastDisplay = r ? `${r.n}/${r.d}` : fmtNum(val);
+          state.view = 'NONE';
+        }},
+        { label: 'Sexagesimal (° \' ")', action: () => { if (typeof val === 'number') state.lastDisplay = toSexagesimal(val); state.view = 'NONE'; } },
+        { label: 'Prime Factor', action: () => { if (typeof val === 'number') state.lastDisplay = primeFactorize(val); state.view = 'NONE'; } },
+        { label: 'ENG Notation', action: () => { if (typeof val === 'number') state.lastDisplay = toEngNotation(val, 0); state.view = 'NONE'; } }
+      ];
+      if (val instanceof Complex) {
+        items.unshift(
+          { label: 'Complex: a+bi', action: () => { state.cmplxPref = 'a+bi'; state.lastDisplay = fmtStandard(val); state.view = 'NONE'; } },
+          { label: 'Complex: r∠θ', action: () => { state.cmplxPref = 'r∠θ'; state.lastDisplay = fmtStandard(val); state.view = 'NONE'; } }
+        );
+      }
+      openList('FORMAT', items);
+    }
+
+    function openToolsMenu() {
+      state.listStack = [];
+      if (state.app === 'STAT') {
+        openList('STAT Tools', [
+          { label: '1-Var / Reg Results', action: () => showStatResults() },
+          { label: 'Edit Data Table', action: () => { state.view = 'STAT_EDIT'; } },
+          { label: 'Regression Type', action: () => openStatTypePicker() },
+          { label: 'Predict ŷ from x', action: () => openPrompt('Enter x for ŷ:', x => {
+            const st = computeStats(), xv = parseFloat(x || '0');
+            let yHat = st.a + st.b * xv;
+            if (state.statMode === 'QUAD') yHat = st.a + st.b * xv + st.c * xv * xv;
+            else if (state.statMode === 'LOG') yHat = st.a + st.b * Math.log(xv);
+            else if (state.statMode === 'EXP_E') yHat = st.a * Math.exp(st.b * xv);
+            else if (state.statMode === 'EXP_AB') yHat = st.a * Math.pow(st.b, xv);
+            else if (state.statMode === 'POWER') yHat = st.a * Math.pow(xv, st.b);
+            else if (state.statMode === 'INV') yHat = st.a + st.b / xv;
+            state.multiRes = [{ k: `ŷ(${xv})`, v: fmtNum(yHat) }]; state.multiIdx = 0; state.view = 'MULTI_RES';
+          })},
+          { label: 'Plot QR Scatter/Reg', action: () => { state.view = 'NONE'; openQRGrapher(); } }
+        ]);
+      } else if (state.app === 'TABLE') {
+        openList('TABLE Tools', [
+          { label: `Define f(x): ${state.tableCfg.fx}`, action: () => openPrompt('f(x) =', v => { state.tableCfg.fx = v || 'x^2'; buildTable(); }, state.tableCfg.fx) },
+          { label: `Define g(x): ${state.tableCfg.gx || 'None'}`, action: () => openPrompt('g(x) (blank=off):', v => { state.tableCfg.gx = v; buildTable(); }, state.tableCfg.gx) },
+          { label: `Table Range (${state.tableCfg.start}..${state.tableCfg.end})`, action: () => {
+            openPrompt('Start:', s => {
+              state.tableCfg.start = parseFloat(s || '0');
+              openPrompt('End:', e => {
+                state.tableCfg.end = parseFloat(e || '5');
+                openPrompt('Step:', st => { state.tableCfg.step = parseFloat(st || '1') || 1; buildTable(); }, state.tableCfg.step);
+              }, state.tableCfg.end);
+            }, state.tableCfg.start);
+          }},
+          { label: 'Plot QR Graph', action: () => { state.view = 'NONE'; openQRGrapher(); } }
+        ]);
+      } else if (state.app === 'BASE') {
+        openList('BASE-N Tools', [
+          { label: 'DEC (Base 10)', action: () => { state.baseMode = 'DEC'; state.view = 'NONE'; } },
+          { label: 'HEX (Base 16)', action: () => { state.baseMode = 'HEX'; state.view = 'NONE'; } },
+          { label: 'BIN (Base 2)', action: () => { state.baseMode = 'BIN'; state.view = 'NONE'; } },
+          { label: 'OCT (Base 8)', action: () => { state.baseMode = 'OCT'; state.view = 'NONE'; } },
+          { label: 'Bitwise: and / or / xor / Not', action: () => openList('Bitwise', [
+            { label: 'and', action: () => { state.view = 'NONE'; insertToken(' and '); } },
+            { label: 'or', action: () => { state.view = 'NONE'; insertToken(' or '); } },
+            { label: 'xor', action: () => { state.view = 'NONE'; insertToken(' xor '); } },
+            { label: 'Not(', action: () => { state.view = 'NONE'; insertToken('Not('); } }
+          ])}
+        ]);
+      } else if (state.app === 'MAT') {
+        openList('MATRIX Tools', [
+          { label: 'Define/Edit MatA', action: () => openMatDim('MatA') },
+          { label: 'Define/Edit MatB', action: () => openMatDim('MatB') },
+          { label: 'Define/Edit MatC', action: () => openMatDim('MatC') },
+          { label: 'Insert MatA / MatB / MatC', action: () => openList('Insert Matrix', ['MatA', 'MatB', 'MatC', 'MatD', 'MatAns'].map(m => ({ label: m, action: () => { state.view = 'NONE'; insertToken(m); } }))) }
+        ]);
+      } else if (state.app === 'VCT') {
+        openList('VECTOR Tools', [
+          { label: 'Define/Edit VctA', action: () => openVctDim('VctA') },
+          { label: 'Define/Edit VctB', action: () => openVctDim('VctB') },
+          { label: 'Define/Edit VctC', action: () => openVctDim('VctC') },
+          { label: 'Insert VctA / VctB / VctC', action: () => openList('Insert Vector', ['VctA', 'VctB', 'VctC', 'VctD', 'VctAns'].map(v => ({ label: v, action: () => { state.view = 'NONE'; insertToken(v); } }))) }
+        ]);
+      } else {
+        openList('TOOLS', [
+          { label: 'QR Visual Graph', action: () => { state.view = 'NONE'; openQRGrapher(); } },
+          { label: 'Numeric Solver (f(x)=0)', action: () => launchNumericSolver() },
+          { label: 'Clear History', action: () => { state.history = []; state.view = 'NONE'; showToast('ล้างประวัติการคำนวณแล้ว'); } }
+        ]);
+      }
+    }
+
+    /* ============================================================================
+       12. APP LAUNCHERS (FROM 14-APP HOME GRID)
+       ============================================================================ */
+    function launchApp(appId) {
+      state.app = appId;
+      state.view = 'NONE';
+      state.listStack = [];
+      state.tokens = []; state.cursor = 0; state.isResultShown = false;
+
+      if (appId === 'STAT') {
+        openStatTypePicker();
+      } else if (appId === 'DIST') {
+        openDistMenu();
+      } else if (appId === 'SHEET') {
+        state.view = 'SHEET_EDIT';
+      } else if (appId === 'TABLE') {
+        buildTable();
+      } else if (appId === 'EQN') {
+        openList('Equation', [
+          { label: 'Simul Equation (2~4)', action: () => openList('Unknowns', [2, 3, 4].map(n => ({
+            label: `${n} Unknowns`,
+            action: () => { state.eqnKind = 'SIMUL'; state.eqnDeg = n; state.eqnCoeffs = Array(n * (n + 1)).fill('0'); state.eqnCur = 0; state.view = 'EQN_EDIT'; }
+          })))},
+          { label: 'Polynomial (Deg 2~4)', action: () => openList('Degree', [2, 3, 4].map(d => ({
+            label: `Degree ${d}`,
+            action: () => { state.eqnKind = 'POLY'; state.eqnDeg = d; state.eqnCoeffs = Array(d + 1).fill('0'); state.eqnCoeffs[0] = '1'; state.eqnCur = 0; state.view = 'EQN_EDIT'; }
+          })))},
+          { label: 'Solver (Numeric)', action: () => launchNumericSolver() }
+        ]);
+      } else if (appId === 'INEQ') {
+        openList('Inequality Degree', [2, 3, 4].map(d => ({
+          label: `Degree ${d}`,
+          action: () => openList('Operator', ['>', '<', '≥', '≤'].map(op => ({
+            label: `P(x) ${op} 0`,
+            action: () => { state.eqnKind = 'INEQ'; state.eqnDeg = d; state.ineqOp = op; state.eqnCoeffs = Array(d + 1).fill('0'); state.eqnCoeffs[0] = '1'; state.eqnCur = 0; state.view = 'EQN_EDIT'; }
+          })))
+        })));
+      } else if (appId === 'MAT') {
+        openMatDim('MatA');
+      } else if (appId === 'VCT') {
+        openVctDim('VctA');
+      } else if (appId === 'RATIO') {
+        openList('Ratio', [
+          { label: 'A : B = X : D', action: () => promptRatio('X_LEFT') },
+          { label: 'A : B = C : X', action: () => promptRatio('X_RIGHT') }
+        ]);
+      } else if (appId === 'MBOX') {
+        openList('Math Box', [
+          { label: 'Dice Roll (1-3 dice)', action: () => promptMathBox('DICE') },
+          { label: 'Coin Toss (1-3 coins)', action: () => promptMathBox('COIN') }
+        ]);
+      } else if (appId === 'VERIFY') {
+        showToast('Verify: พิมพ์สมการ เช่น 2+3=5 แล้วกด EXE');
+      }
+      renderLCD();
+    }
+
+    function openStatTypePicker() {
+      openList('Statistics Type', [
+        { label: '1-Variable', action: () => { state.statMode = '1-VAR'; state.view = 'STAT_EDIT'; } },
+        { label: 'y = a + bx (Linear)', action: () => { state.statMode = 'LINEAR'; state.view = 'STAT_EDIT'; } },
+        { label: 'y = a + bx + cx² (Quad)', action: () => { state.statMode = 'QUAD'; state.view = 'STAT_EDIT'; } },
+        { label: 'y = a + b ln(x) (Log)', action: () => { state.statMode = 'LOG'; state.view = 'STAT_EDIT'; } },
+        { label: 'y = a·e^(bx) (Exp)', action: () => { state.statMode = 'EXP_E'; state.view = 'STAT_EDIT'; } },
+        { label: 'y = a·b^x (ab^x)', action: () => { state.statMode = 'EXP_AB'; state.view = 'STAT_EDIT'; } },
+        { label: 'y = a·x^b (Power)', action: () => { state.statMode = 'POWER'; state.view = 'STAT_EDIT'; } },
+        { label: 'y = a + b/x (Inverse)', action: () => { state.statMode = 'INV'; state.view = 'STAT_EDIT'; } }
+      ]);
+    }
+
+    function showStatResults() {
+      try {
+        const st = computeStats();
+        const rows = [
+          { k: 'x̄ (Mean)', v: fmtNum(st.mx) },
+          { k: 'Σx', v: fmtNum(st.sx) },
+          { k: 'Σx²', v: fmtNum(st.sx2) },
+          { k: 'σx (Pop SD)', v: fmtNum(st.popSd) },
+          { k: 'sx (Samp SD)', v: fmtNum(st.sampSd) },
+          { k: 'n', v: fmtNum(st.n) },
+          { k: 'min(x) / max(x)', v: `${fmtNum(st.minX)} / ${fmtNum(st.maxX)}` },
+          { k: 'Q1 / Med / Q3', v: `${fmtNum(st.q1)} / ${fmtNum(st.med)} / ${fmtNum(st.q3)}` }
+        ];
+        if (state.statMode !== '1-VAR') {
+          rows.unshift(
+            { k: 'a', v: fmtNum(st.a) },
+            { k: 'b', v: fmtNum(st.b) },
+            ...(state.statMode === 'QUAD' ? [{ k: 'c', v: fmtNum(st.c) }] : []),
+            { k: 'r / r²', v: `${fmtNum(st.r)} / ${fmtNum(st.r2)}` }
+          );
+        }
+        state.multiRes = rows; state.multiIdx = 0; state.view = 'MULTI_RES';
+      } catch (e) {
+        state.errorMsg = e.message; state.view = 'ERROR';
+      }
+    }
+
+    function openDistMenu() {
+      openList('Distribution', [
+        { label: 'Normal PD', action: () => promptSeq(['x', 'σ', 'μ'], ['0', '1', '0'], ([x, s, m]) => {
+          const p = normPDF(+x, +m, +s);
+          state.lastDist = { type: 'NORM', mu: +m, sig: +s, a: +x, b: +x, p };
+          state.multiRes = [{ k: 'Normal PD (p)', v: fmtNum(p) }]; state.multiIdx = 0; state.view = 'MULTI_RES';
+        })},
+        { label: 'Normal CD', action: () => promptSeq(['Lower', 'Upper', 'σ', 'μ'], ['-1', '1', '1', '0'], ([lo, hi, s, m]) => {
+          const p = normCDF(+hi, +m, +s) - normCDF(+lo, +m, +s);
+          state.lastDist = { type: 'NORM', mu: +m, sig: +s, a: +lo, b: +hi, p };
+          state.multiRes = [{ k: 'Normal CD (P)', v: fmtNum(p) }]; state.multiIdx = 0; state.view = 'MULTI_RES';
+        })},
+        { label: 'Inverse Normal', action: () => promptSeq(['Area (0..1)', 'σ', 'μ'], ['0.95', '1', '0'], ([ar, s, m]) => {
+          const x = +m + (+s) * invNormStd(+ar);
+          state.lastDist = { type: 'NORM', mu: +m, sig: +s, a: +m - 4 * (+s), b: x, p: +ar };
+          state.multiRes = [{ k: 'InvNorm (x)', v: fmtNum(x) }]; state.multiIdx = 0; state.view = 'MULTI_RES';
+        })},
+        { label: 'Binomial PD', action: () => promptSeq(['k (success)', 'N (trials)', 'p (prob)'], ['3', '10', '0.5'], ([k, n, p]) => {
+          const res = binomPD(+k, +n, +p);
+          state.lastDist = { type: 'BINOM', n: +n, p: +p, k: +k };
+          state.multiRes = [{ k: 'Binomial PD', v: fmtNum(res) }]; state.multiIdx = 0; state.view = 'MULTI_RES';
+        })},
+        { label: 'Binomial CD (≤k)', action: () => promptSeq(['k', 'N', 'p'], ['5', '10', '0.5'], ([k, n, p]) => {
+          let sum = 0; for (let i = 0; i <= +k; i++) sum += binomPD(i, +n, +p);
+          state.lastDist = { type: 'BINOM', n: +n, p: +p, k: +k, cd: true };
+          state.multiRes = [{ k: 'Binomial CD', v: fmtNum(sum) }]; state.multiIdx = 0; state.view = 'MULTI_RES';
+        })},
+        { label: 'Poisson PD', action: () => promptSeq(['k', 'λ (mean)'], ['2', '3'], ([k, l]) => {
+          const res = poissonPD(+k, +l);
+          state.multiRes = [{ k: 'Poisson PD', v: fmtNum(res) }]; state.multiIdx = 0; state.view = 'MULTI_RES';
+        })}
+      ]);
+    }
+
+    function promptSeq(labels, defaults, onDone, idx = 0, acc = []) {
+      if (idx >= labels.length) { onDone(acc); return; }
+      openPrompt(`${labels[idx]} =`, val => {
+        acc.push(val === '' ? defaults[idx] : val);
+        promptSeq(labels, defaults, onDone, idx + 1, acc);
+      }, defaults[idx]);
+    }
+
+    function launchNumericSolver() {
+      openPrompt('Eqn (e.g. x^3-2x-5=0):', eq => {
+        const parts = eq.split('=');
+        const fStr = parts.length === 2 ? `(${parts[0]})-(${parts[1]})` : eq;
+        openPrompt('Initial x =', guess => {
+          let x = parseFloat(guess || '1') || 1, h = 1e-7;
+          try {
+            for (let i = 0; i < 80; i++) {
+              const fx = Number(evalExpr(fStr, { x }));
+              if (Math.abs(fx) < 1e-11) break;
+              const df = (Number(evalExpr(fStr, { x: x + h })) - Number(evalExpr(fStr, { x: x - h }))) / (2 * h);
+              x = Math.abs(df) < 1e-14 ? x + 0.3 : x - fx / df;
+            }
+            const lr = Number(evalExpr(fStr, { x }));
+            state.vars.x = x;
+            state.multiRes = [{ k: 'x =', v: fmtNum(x) }, { k: 'L−R =', v: fmtNum(lr) }];
+            state.multiIdx = 0; state.view = 'MULTI_RES';
+          } catch (e) { state.errorMsg = e.message; state.view = 'ERROR'; }
+        }, '1');
+      }, state.tokens.join('') || 'x^2-5=0');
+    }
+
+    function buildTable() {
+      const { fx, gx, start, end, step } = state.tableCfg;
+      const rows = [];
+      for (let x = start; step > 0 ? x <= end + 1e-9 : x >= end - 1e-9; x += step) {
+        if (rows.length >= 45) break;
+        const cx = Number(x.toPrecision(8));
+        let fy = 'ERR', gy = '';
+        try { fy = fmtNum(Number(evalExpr(fx, { x: cx }))); } catch (e) {}
+        if (gx) { try { gy = fmtNum(Number(evalExpr(gx, { x: cx }))); } catch (e) { gy = 'ERR'; } }
+        rows.push({ x: cx, fx: fy, gx: gy });
+      }
+      state.tableRows = rows; state.tableCur = 0; state.view = 'TABLE_VIEW';
+    }
+
+    function openMatDim(name) {
+      openList(`${name} Size`, ['2×2', '3×3', '2×3', '3×2', '4×4'].map(sz => ({
+        label: sz,
+        action: () => {
+          const [r, c] = sz.split('×').map(Number);
+          state.activeMat = name;
+          state.matrices[name] = Array.from({ length: r }, (_, i) => Array.from({ length: c }, (_, j) => state.matrices[name]?.[i]?.[j] ?? 0));
+          state.matCur = { r: 0, c: 0 }; state.view = 'MAT_EDIT';
+        }
+      })));
+    }
+
+    function openVctDim(name) {
+      openList(`${name} Dim`, [
+        { label: '3D (x, y, z)', action: () => { state.activeVct = name; state.vectors[name] = state.vectors[name]?.length === 3 ? state.vectors[name] : [0, 0, 0]; state.vctCur = 0; state.view = 'VCT_EDIT'; } },
+        { label: '2D (x, y)', action: () => { state.activeVct = name; state.vectors[name] = state.vectors[name]?.length === 2 ? state.vectors[name] : [0, 0]; state.vctCur = 0; state.view = 'VCT_EDIT'; } }
+      ]);
+    }
+
+    function promptRatio(mode) {
+      if (mode === 'X_LEFT') {
+        promptSeq(['A', 'B', 'D'], ['3', '4', '12'], ([a, b, d]) => {
+          const x = (+a * +d) / +b;
+          state.multiRes = [{ k: 'X =', v: fmtStandard(x) }]; state.multiIdx = 0; state.view = 'MULTI_RES';
+        });
+      } else {
+        promptSeq(['A', 'B', 'C'], ['3', '4', '9'], ([a, b, c]) => {
+          const x = (+b * +c) / +a;
+          state.multiRes = [{ k: 'X =', v: fmtStandard(x) }]; state.multiIdx = 0; state.view = 'MULTI_RES';
+        });
+      }
+    }
+
+    function promptMathBox(type) {
+      promptSeq([type === 'DICE' ? 'Dice (1-3)' : 'Coins (1-3)', 'Trials (1-250)'], ['2', '50'], ([cnt, tr]) => {
+        const n = Math.min(3, Math.max(1, parseInt(cnt) || 1));
+        const trials = Math.min(250, Math.max(1, parseInt(tr) || 30));
+        const freq = {};
+        for (let t = 0; t < trials; t++) {
+          let sum = 0;
+          for (let i = 0; i < n; i++) sum += type === 'DICE' ? (Math.floor(Math.random() * 6) + 1) : Math.round(Math.random());
+          freq[sum] = (freq[sum] || 0) + 1;
+        }
+        const keys = Object.keys(freq).map(Number).sort((a, b) => a - b);
+        state.lastMBox = { type, n, trials, keys, freq };
+        state.multiRes = keys.map(k => ({
+          k: type === 'DICE' ? `Sum=${k}` : `Heads=${k}`,
+          v: `${freq[k]} (${((freq[k] / trials) * 100).toFixed(1)}%)`
+        }));
+        state.multiIdx = 0; state.view = 'MULTI_RES';
+      });
+    }
+
+    /* ============================================================================
+       13. OVERLAY KEY HANDLER
+       ============================================================================ */
+    function handleViewKey(key) {
+      if (state.view === 'ERROR') {
+        if (key === 'AC' || key === 'BACK' || key === 'LEFT' || key === 'RIGHT' || key === 'OK' || key === 'EXE') {
+          state.view = 'NONE';
+        }
+        return true;
+      }
+
+      if (state.view === 'HOME') {
+        if (key === 'RIGHT') state.homeIdx = (state.homeIdx + 1) % HOME_APPS.length;
+        else if (key === 'LEFT') state.homeIdx = (state.homeIdx - 1 + HOME_APPS.length) % HOME_APPS.length;
+        else if (key === 'DOWN') state.homeIdx = Math.min(HOME_APPS.length - 1, state.homeIdx + 3);
+        else if (key === 'UP') state.homeIdx = Math.max(0, state.homeIdx - 3);
+        else if (key === 'OK' || key === 'EXE') launchApp(HOME_APPS[state.homeIdx].id);
+        else if (key === 'BACK' || key === 'AC') state.view = 'NONE';
+        return true;
+      }
+
+      if (state.view === 'LIST') {
+        const top = state.listStack[state.listStack.length - 1];
+        if (!top) { state.view = 'NONE'; return true; }
+        if (key === 'DOWN') top.cur = (top.cur + 1) % top.items.length;
+        else if (key === 'UP') top.cur = (top.cur - 1 + top.items.length) % top.items.length;
+        else if (key === 'OK' || key === 'EXE' || key === 'RIGHT') top.items[top.cur].action();
+        else if (key === 'BACK' || key === 'LEFT') {
+          state.listStack.pop();
+          if (!state.listStack.length) state.view = 'NONE';
+        } else if (key === 'AC') { state.listStack = []; state.view = 'NONE'; }
+        return true;
+      }
+
+      if (state.view === 'PROMPT') {
+        const pc = state.promptCfg;
+        if (key === 'EXE' || key === 'OK') { state.view = 'NONE'; pc.onSubmit(pc.val); return true; }
+        if (key === 'AC' || key === 'BACK') { state.view = 'NONE'; return true; }
+        if (key === 'DEL') { pc.val = pc.val.slice(0, -1); return true; }
+        const cmap = { '0':'0','1':'1','2':'2','3':'3','4':'4','5':'5','6':'6','7':'7','8':'8','9':'9','DOT':'.','NEG':'-','SUB':'-','ADD':'+','MUL':'*','DIV':'/','LPAREN':'(','RPAREN':')','XVAR':'x','X2':'^2','POW':'^','COMMA':'=','SIN':'sin(','COS':'cos(','TAN':'tan(','SQRT':'√(' };
+        if (cmap[key]) pc.val += cmap[key];
+        return true;
+      }
+
+      if (state.view === 'VAR_MGR') {
+        const keys = ['A', 'B', 'C', 'D', 'E', 'F', 'x', 'y', 'z'];
+        if (key === 'BACK' || key === 'AC') { state.view = 'NONE'; state.stoPending = false; return true; }
+        if (key === 'DOWN') state.listCursor = (state.listCursor + 1) % keys.length;
+        else if (key === 'UP') state.listCursor = (state.listCursor - 1 + keys.length) % keys.length;
+        else if (key === 'OK' || key === 'EXE') {
+          const vName = keys[state.listCursor];
+          if (state.stoPending) {
+            state.vars[vName] = state.lastRaw;
+            state.stoPending = false;
+            showToast(`บันทึกค่าลงตัวแปร ${vName} แล้ว`);
+            state.view = 'NONE';
+          } else {
+            state.view = 'NONE';
+            insertToken(vName);
+          }
+        }
+        return true;
+      }
+
+      if (state.view === 'STAT_EDIT') {
+        const is2 = state.statMode !== '1-VAR';
+        const cols = is2 ? 3 : 2;
+        const { r, c } = state.statCur;
+        if (key === 'UP') state.statCur.r = Math.max(0, r - 1);
+        else if (key === 'DOWN' || key === 'EXE' || key === 'OK') {
+          if (r + 1 >= state.statRows.length) state.statRows.push({ x: '', y: '', f: '1' });
+          state.statCur.r = r + 1;
+        }
+        else if (key === 'LEFT') state.statCur.c = Math.max(0, c - 1);
+        else if (key === 'RIGHT') state.statCur.c = Math.min(cols - 1, c + 1);
+        else if (key === 'AC' || key === 'BACK') showStatResults();
+        else if (key === 'DEL') {
+          const f = c === 0 ? 'x' : (is2 && c === 1 ? 'y' : 'f');
+          state.statRows[r][f] = state.statRows[r][f].slice(0, -1);
+        } else if ('0123456789'.includes(key) || key === 'DOT' || key === 'NEG' || key === 'SUB') {
+          const ch = key === 'DOT' ? '.' : (key === 'NEG' || key === 'SUB') ? '-' : key;
+          const f = c === 0 ? 'x' : (is2 && c === 1 ? 'y' : 'f');
+          state.statRows[r][f] += ch;
+        }
+        return true;
+      }
+
+      if (state.view === 'SHEET_EDIT') {
+        const { r, c } = state.sheetCur;
+        if (key === 'UP') state.sheetCur.r = Math.max(0, r - 1);
+        else if (key === 'DOWN') state.sheetCur.r = Math.min(9, r + 1);
+        else if (key === 'LEFT') state.sheetCur.c = Math.max(0, c - 1);
+        else if (key === 'RIGHT') state.sheetCur.c = Math.min(4, c + 1);
+        else if (key === 'OK' || key === 'EXE') {
+          const colL = String.fromCharCode(65 + c);
+          openPrompt(`Cell ${colL}${r + 1} (use =SUM/A1+B1):`, val => {
+            state.sheet[r][c] = val; state.view = 'SHEET_EDIT';
+          }, state.sheet[r][c]);
+        } else if (key === 'DEL') state.sheet[r][c] = '';
+        else if (key === 'AC' || key === 'BACK') state.view = 'NONE';
+        return true;
+      }
+
+      if (state.view === 'TABLE_VIEW') {
+        if (key === 'DOWN') state.tableCur = Math.min(state.tableRows.length - 1, state.tableCur + 1);
+        else if (key === 'UP') state.tableCur = Math.max(0, state.tableCur - 1);
+        else if (key === 'AC' || key === 'BACK') state.view = 'NONE';
+        return true;
+      }
+
+      if (state.view === 'EQN_EDIT') {
+        const idx = state.eqnCur;
+        if (key === 'LEFT' || key === 'UP') state.eqnCur = Math.max(0, idx - 1);
+        else if (key === 'RIGHT' || key === 'DOWN') state.eqnCur = Math.min(state.eqnCoeffs.length - 1, idx + 1);
+        else if (key === 'DEL') state.eqnCoeffs[idx] = state.eqnCoeffs[idx].length > 1 ? state.eqnCoeffs[idx].slice(0, -1) : '0';
+        else if (key === 'AC' || key === 'BACK') state.view = 'NONE';
+        else if (key === 'EXE' || key === 'OK') {
+          if (idx + 1 < state.eqnCoeffs.length) state.eqnCur++;
+          else solveActiveEqnOrIneq();
+        } else if ('0123456789'.includes(key) || key === 'DOT' || key === 'NEG' || key === 'SUB') {
+          const ch = key === 'DOT' ? '.' : (key === 'NEG' || key === 'SUB') ? '-' : key;
+          state.eqnCoeffs[idx] = state.eqnCoeffs[idx] === '0' && ch !== '.' ? ch : state.eqnCoeffs[idx] + ch;
+        }
+        return true;
+      }
+
+      if (state.view === 'MULTI_RES') {
+        if (key === 'DOWN' || key === 'EXE' || key === 'OK') state.multiIdx = (state.multiIdx + 1) % state.multiRes.length;
+        else if (key === 'UP') state.multiIdx = (state.multiIdx - 1 + state.multiRes.length) % state.multiRes.length;
+        else if (key === 'AC' || key === 'BACK') state.view = 'NONE';
+        return true;
+      }
+
+      if (state.view === 'MAT_EDIT') {
+        const M = state.matrices[state.activeMat], { r, c } = state.matCur;
+        if (key === 'UP') state.matCur.r = Math.max(0, r - 1);
+        else if (key === 'DOWN') state.matCur.r = Math.min(M.length - 1, r + 1);
+        else if (key === 'LEFT') state.matCur.c = Math.max(0, c - 1);
+        else if (key === 'RIGHT') state.matCur.c = Math.min(M[0].length - 1, c + 1);
+        else if (key === 'EXE' || key === 'OK') {
+          if (c + 1 < M[0].length) state.matCur.c++;
+          else if (r + 1 < M.length) { state.matCur.r++; state.matCur.c = 0; }
+          else state.view = 'NONE';
+        } else if (key === 'AC' || key === 'BACK') state.view = 'NONE';
+        else if (key === 'DEL') M[r][c] = 0;
+        else if ('0123456789'.includes(key) || key === 'NEG' || key === 'SUB') {
+          if (key === 'NEG' || key === 'SUB') M[r][c] = -M[r][c];
+          else M[r][c] = parseFloat(`${M[r][c] === 0 ? '' : M[r][c]}${key}`);
+        }
+        return true;
+      }
+
+      if (state.view === 'VCT_EDIT') {
+        const V = state.vectors[state.activeVct], i = state.vctCur;
+        if (key === 'UP' || key === 'LEFT') state.vctCur = Math.max(0, i - 1);
+        else if (key === 'DOWN' || key === 'RIGHT') state.vctCur = Math.min(V.length - 1, i + 1);
+        else if (key === 'EXE' || key === 'OK') { if (i + 1 < V.length) state.vctCur++; else state.view = 'NONE'; }
+        else if (key === 'AC' || key === 'BACK') state.view = 'NONE';
+        else if (key === 'DEL') V[i] = 0;
+        else if ('0123456789'.includes(key) || key === 'NEG' || key === 'SUB') {
+          if (key === 'NEG' || key === 'SUB') V[i] = -V[i];
+          else V[i] = parseFloat(`${V[i] === 0 ? '' : V[i]}${key}`);
+        }
+        return true;
+      }
+
+      return false;
+    }
+
+    function solveActiveEqnOrIneq() {
+      const c = state.eqnCoeffs.map(v => parseFloat(v || '0'));
+      try {
+        if (state.eqnKind === 'SIMUL') {
+          const n = state.eqnDeg;
+          const aug = Array.from({ length: n }, (_, i) => c.slice(i * (n + 1), (i + 1) * (n + 1)));
+          const sol = solveLinear(aug);
+          if (!sol) { state.multiRes = [{ k: 'Result', v: 'No/Infinite Sol' }]; }
+          else {
+            const names = ['x', 'y', 'z', 't'];
+            state.multiRes = sol.map((v, i) => ({ k: `${names[i]} =`, v: fmtStandard(v) }));
+          }
+        } else if (state.eqnKind === 'POLY') {
+          const roots = solvePolyRoots(c);
+          state.multiRes = roots.map((r, i) => ({ k: `x${i + 1} =`, v: fmtStandard(r) }));
+          if (state.eqnDeg === 2) {
+            const xv = -c[1] / (2 * c[0]), yv = c[0] * xv * xv + c[1] * xv + c[2];
+            state.multiRes.push({ k: c[0] > 0 ? 'Min x =' : 'Max x =', v: fmtStandard(xv) });
+            state.multiRes.push({ k: c[0] > 0 ? 'Min y =' : 'Max y =', v: fmtStandard(yv) });
+          }
+        } else if (state.eqnKind === 'INEQ') {
+          state.multiRes = [{ k: `P(x) ${state.ineqOp} 0`, v: solveInequality(c, state.ineqOp) }];
+        }
+        state.multiIdx = 0; state.view = 'MULTI_RES';
+      } catch (e) { state.errorMsg = e.message; state.view = 'ERROR'; }
+    }
+
+    /* ============================================================================
+       14. 4-LEVEL GRAYSCALE LCD RENDERER
+       ============================================================================ */
+    function formatNatural(raw) {
+      if (!raw) return '';
+      let h = String(raw).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      h = h.replace(/#\[([^:\]]+):[^\]]+\]/g, '<span class="underline decoration-dotted font-bold">$1</span>');
+      h = h.replace(/@\[([^\]]+)\]/g, '<span class="text-[10px] font-extrabold">[$1]</span>');
+      if (state.ioMode === 'Math') {
+        h = h.replace(/([0-9π√()a-zA-Z]+)[\/⌟]([0-9π√()a-zA-Z]+)/g, (_, a, b) => `<span class="math-frac"><span>${a}</span><span>${b}</span></span>`);
+        h = h.replace(/\^\(([^()]+)\)/g, '<span class="math-sup">$1</span>');
+      }
+      return h;
+    }
+
+    function renderLCD() {
+      const lcd = document.getElementById('cwLcd');
+      const body = document.getElementById('lcdBody');
+
+      if (!state.powerOn) {
+        lcd.style.opacity = '0.3';
+        body.innerHTML = '<div class="w-full h-full flex items-center justify-center text-xs opacity-50">CASIO OFF (Press ON)</div>';
+        return;
+      }
+      lcd.style.opacity = '1';
+
+      const setB = (id, cls, txt) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.className = `lcd-badge ${cls}`;
+        if (txt !== undefined) el.textContent = txt;
+      };
+      setB('st-S', state.shift ? 'on' : 'off');
+      setB('st-ANGLE', 'on', state.angleUnit[0]);
+      setB('st-FMT', (state.numFormat === 'Fix' || state.numFormat === 'Sci') ? 'on' : 'off', state.numFormat === 'Sci' ? 'SCI' : 'FIX');
+      setB('st-IO', 'mid', state.ioMode);
+      setB('st-STO', state.stoPending ? 'on' : 'off');
+      setB('st-APP', 'mid', state.app === 'BASE' ? state.baseMode : state.app);
+      setB('st-SCROLL', (state.view !== 'NONE' || state.history.length > 0) ? 'mid' : 'off');
+
+      // 1. ERROR SCREEN
+      if (state.view === 'ERROR') {
+        body.innerHTML = `
+          <div class="bg-[#141915] text-[#e8ede7] text-xs font-extrabold px-2 py-0.5 rounded">${state.errorMsg}</div>
+          <div class="text-[11px] font-bold my-auto text-center">กด [AC] เพื่อยกเลิก หรือ [◀][▶] แก้ไข</div>
+        `;
+        return;
+      }
+
+      // 2. HOME 3-COLUMN ICON GRID (14 Apps)
+      if (state.view === 'HOME') {
+        const page = Math.floor(state.homeIdx / 9);
+        const slice = HOME_APPS.slice(page * 9, page * 9 + 9);
+        body.innerHTML = `
+          <div class="grid grid-cols-3 gap-1 flex-1 items-center">
+            ${slice.map((app, i) => {
+              const realIdx = page * 9 + i;
+              const sel = realIdx === state.homeIdx;
+              return `
+                <div onclick="launchApp('${app.id}')" class="cursor-pointer rounded px-1 py-0.5 text-center transition ${sel ? 'bg-[#141915] text-[#e8ede7]' : 'bg-[#c7cfc6]/50 hover:bg-[#c7cfc6]'}">
+                  <div class="text-[11px] font-extrabold leading-tight">${app.icon}</div>
+                  <div class="text-[8.5px] font-bold truncate">${app.name}</div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+          <div class="text-[8.5px] font-bold text-right opacity-75">Page ${page + 1}/2 • D-Pad + OK</div>
+        `;
+        return;
+      }
+
+      // 3. HIERARCHICAL LIST MENU
+      if (state.view === 'LIST') {
+        const top = state.listStack[state.listStack.length - 1];
+        const start = Math.max(0, top.cur - 3);
+        const vis = top.items.slice(start, start + 4);
+        body.innerHTML = `
+          <div class="text-[10px] font-extrabold border-b border-[#141915]/25 flex justify-between">
+            <span>${top.title}</span><span>${top.cur + 1}/${top.items.length}</span>
+          </div>
+          <div class="flex-1 flex flex-col justify-start gap-0.5 pt-0.5 overflow-hidden">
+            ${vis.map((it, idx) => {
+              const realI = start + idx;
+              const sel = realI === top.cur;
+              return `<div onclick="state.listStack[state.listStack.length-1].cur=${realI}; state.listStack[state.listStack.length-1].items[${realI}].action(); renderLCD();"
+                class="px-1.5 py-0.5 rounded text-[11px] font-bold truncate cursor-pointer ${sel ? 'bg-[#141915] text-[#e8ede7]' : 'hover:bg-[#c7cfc6]'}">${it.label}</div>`;
+            }).join('')}
+          </div>
+        `;
+        return;
+      }
+
+      // 4. PROMPT DIALOG
+      if (state.view === 'PROMPT') {
+        body.innerHTML = `
+          <div class="text-[11px] font-extrabold bg-[#c7cfc6] px-1.5 py-0.5 rounded">${state.promptCfg.title}</div>
+          <div class="text-right text-base font-extrabold my-auto">${state.promptCfg.val}<span class="cw-cursor"></span></div>
+          <div class="text-[9px] font-bold text-right opacity-75">[EXE/OK] ตกลง • [BACK] ยกเลิก</div>
+        `;
+        return;
+      }
+
+      // 5. LIVE VARIABLE MANAGER
+      if (state.view === 'VAR_MGR') {
+        const keys = ['A', 'B', 'C', 'D', 'E', 'F', 'x', 'y', 'z'];
+        const start = Math.max(0, state.listCursor - 3);
+        const vis = keys.slice(start, start + 4);
+        body.innerHTML = `
+          <div class="text-[10px] font-extrabold border-b border-[#141915]/25 flex justify-between">
+            <span>${state.stoPending ? 'STORE TO VARIABLE' : 'VARIABLE MANAGER'}</span><span>[OK] เลือก</span>
+          </div>
+          <div class="flex-1 flex flex-col gap-0.5 pt-0.5">
+            ${vis.map((k, i) => {
+              const real = start + i, sel = real === state.listCursor;
+              return `<div onclick="state.listCursor=${real}; pressKey('OK');"
+                class="flex justify-between px-1.5 py-0.5 rounded text-[11px] font-bold cursor-pointer ${sel ? 'bg-[#141915] text-[#e8ede7]' : 'hover:bg-[#c7cfc6]'}">
+                <span>${k} =</span><span>${fmtStandard(state.vars[k])}</span>
+              </div>`;
+            }).join('')}
+          </div>
+        `;
+        return;
+      }
+
+      // 6. STAT TABLE EDITOR
+      if (state.view === 'STAT_EDIT') {
+        const is2 = state.statMode !== '1-VAR';
+        const { r, c } = state.statCur;
+        const st = Math.max(0, r - 2);
+        body.innerHTML = `
+          <div class="text-[9.5px] font-extrabold flex justify-between border-b border-[#141915]/25">
+            <span>STAT: ${state.statMode}</span><span>[TOOLS] คำนวณ/กราฟ</span>
+          </div>
+          <table class="w-full text-[10.5px] font-mono">
+            <thead><tr class="border-b border-[#141915]/20 text-left"><th>#</th><th>x</th>${is2 ? '<th>y</th>' : ''}<th>Freq</th></tr></thead>
+            <tbody>
+              ${state.statRows.slice(st, st + 3).map((row, idx) => {
+                const rr = st + idx;
+                return `<tr>
+                  <td class="opacity-60">${rr + 1}</td>
+                  <td class="${r === rr && c === 0 ? 'bg-[#141915] text-[#e8ede7] px-1' : ''}">${row.x || '0'}</td>
+                  ${is2 ? `<td class="${r === rr && c === 1 ? 'bg-[#141915] text-[#e8ede7] px-1' : ''}">${row.y || '0'}</td>` : ''}
+                  <td class="${r === rr && c === (is2 ? 2 : 1) ? 'bg-[#141915] text-[#e8ede7] px-1' : ''}">${row.f || '1'}</td>
+                </tr>`;
+              }).join('')}
+            </tbody>
+          </table>
+        `;
+        return;
+      }
+
+      // 7. SPREADSHEET EDITOR (A1:E10)
+      if (state.view === 'SHEET_EDIT') {
+        const { r, c } = state.sheetCur;
+        const rStart = Math.max(0, r - 2);
+        const colL = String.fromCharCode(65 + c);
+        body.innerHTML = `
+          <div class="text-[9.5px] font-extrabold flex justify-between border-b border-[#141915]/25">
+            <span>${colL}${r + 1}: ${state.sheet[r][c] || '(empty)'}</span><span>[OK] แก้ไข</span>
+          </div>
+          <table class="w-full text-[10px] font-mono text-center">
+            <thead><tr class="border-b border-[#141915]/20"><th></th><th>A</th><th>B</th><th>C</th><th>D</th><th>E</th></tr></thead>
+            <tbody>
+              ${[0, 1, 2].map(off => {
+                const rr = rStart + off;
+                return `<tr><td class="opacity-60">${rr + 1}</td>${[0, 1, 2, 3, 4].map(cc => {
+                  const val = evalSheetCell(rr, cc);
+                  return `<td class="truncate max-w-[44px] ${rr === r && cc === c ? 'bg-[#141915] text-[#e8ede7]' : ''}">${val || '·'}</td>`;
+                }).join('')}</tr>`;
+              }).join('')}
+            </tbody>
+          </table>
+        `;
+        return;
+      }
+
+      // 8. TABLE VIEW
+      if (state.view === 'TABLE_VIEW') {
+        const vis = state.tableRows.slice(state.tableCur, state.tableCur + 4);
+        body.innerHTML = `
+          <div class="text-[9.5px] font-extrabold flex justify-between border-b border-[#141915]/25">
+            <span>f(x)=${state.tableCfg.fx}</span><span>[TOOLS] ช่วงค่า</span>
+          </div>
+          <table class="w-full text-[10.5px] font-mono">
+            <thead><tr class="border-b border-[#141915]/20"><th class="text-left">x</th><th class="text-right">f(x)</th>${state.tableCfg.gx ? '<th class="text-right">g(x)</th>' : ''}</tr></thead>
+            <tbody>
+              ${vis.map((row, i) => `<tr class="${i === 0 ? 'bg-[#c7cfc6] font-extrabold' : ''}"><td>${row.x}</td><td class="text-right">${row.fx}</td>${state.tableCfg.gx ? `<td class="text-right">${row.gx}</td>` : ''}</tr>`).join('')}
+            </tbody>
+          </table>
+        `;
+        return;
+      }
+
+      // 9. EQUATION / INEQUALITY COEFFICIENT EDITOR
+      if (state.view === 'EQN_EDIT') {
+        const idx = state.eqnCur;
+        body.innerHTML = `
+          <div class="text-[10px] font-extrabold border-b border-[#141915]/25 flex justify-between">
+            <span>${state.eqnKind} (Deg/Var ${state.eqnDeg})</span><span>Coeff ${idx + 1}/${state.eqnCoeffs.length}</span>
+          </div>
+          <div class="flex items-center justify-between text-sm font-extrabold my-auto">
+            <span>Coeff [${idx + 1}] =</span>
+            <span class="bg-[#141915] text-[#e8ede7] px-2 py-0.5 rounded">${state.eqnCoeffs[idx]}</span>
+          </div>
+          <div class="text-[9.5px] opacity-75 truncate">[${state.eqnCoeffs.join(', ')}] • [EXE] ถัดไป</div>
+        `;
+        return;
+      }
+
+      // 10. MULTI-RESULT VIEWER
+      if (state.view === 'MULTI_RES') {
+        const start = Math.max(0, state.multiIdx - 2);
+        const vis = state.multiRes.slice(start, start + 4);
+        body.innerHTML = `
+          <div class="text-[9.5px] font-extrabold border-b border-[#141915]/25 flex justify-between">
+            <span>RESULTS (${state.multiIdx + 1}/${state.multiRes.length})</span><span>[▲▼] เลื่อน • [QR] กราฟ</span>
+          </div>
+          <div class="flex-1 flex flex-col gap-0.5 pt-0.5">
+            ${vis.map((it, i) => {
+              const sel = start + i === state.multiIdx;
+              return `<div class="flex justify-between px-1.5 py-0.5 rounded text-[11px] font-bold ${sel ? 'bg-[#141915] text-[#e8ede7]' : ''}">
+                <span>${it.k}</span><span>${formatNatural(it.v)}</span>
+              </div>`;
+            }).join('')}
+          </div>
+        `;
+        return;
+      }
+
+      // 11. MATRIX & VECTOR GRID EDITORS
+      if (state.view === 'MAT_EDIT') {
+        const M = state.matrices[state.activeMat], { r, c } = state.matCur;
+        body.innerHTML = `
+          <div class="text-[9.5px] font-extrabold flex justify-between border-b border-[#141915]/25">
+            <span>${state.activeMat} (${M.length}×${M[0].length})</span><span>[AC] กลับไปคำนวณ</span>
+          </div>
+          <div class="grid gap-1 text-center text-[11px] font-bold my-auto" style="grid-template-columns: repeat(${M[0].length}, 1fr)">
+            ${M.map((row, ri) => row.map((v, ci) => `<div class="rounded py-0.5 ${ri === r && ci === c ? 'bg-[#141915] text-[#e8ede7]' : 'bg-[#c7cfc6]/50'}">${v}</div>`).join('')).join('')}
+          </div>
+        `;
+        return;
+      }
+
+      if (state.view === 'VCT_EDIT') {
+        const V = state.vectors[state.activeVct];
+        body.innerHTML = `
+          <div class="text-[9.5px] font-extrabold flex justify-between border-b border-[#141915]/25">
+            <span>${state.activeVct} (${V.length}D)</span><span>[AC] กลับไปคำนวณ</span>
+          </div>
+          <div class="grid gap-1.5 text-center text-xs font-bold my-auto" style="grid-template-columns: repeat(${V.length}, 1fr)">
+            ${V.map((v, i) => `<div class="rounded p-1 ${i === state.vctCur ? 'bg-[#141915] text-[#e8ede7]' : 'bg-[#c7cfc6]/60'}">
+              <div class="text-[9px] opacity-70">${['x', 'y', 'z'][i]}</div><div>${v}</div>
+            </div>`).join('')}
+          </div>
+        `;
+        return;
+      }
+
+      // 12. STANDARD NATURAL TEXTBOOK EXPRESSION VIEW
+      const left = state.tokens.slice(0, state.cursor).join('');
+      const right = state.tokens.slice(state.cursor).join('');
+      body.innerHTML = `
+        <div class="w-full overflow-x-auto custom-scroll whitespace-nowrap text-sm sm:text-[15px] font-bold leading-snug min-h-[34px] flex items-center">
+          <span>${formatNatural(left)}</span><span class="cw-cursor"></span><span>${formatNatural(right)}</span>
+        </div>
+        <div class="text-[9.5px] font-bold opacity-70 flex justify-between">
+          <span>${state.app === 'CALC' ? 'Natural Textbook' : `App: ${state.app}`}</span>
+          <span>[FORMAT] แปลงรูปผลลัพธ์</span>
+        </div>
+        <div class="w-full overflow-x-auto custom-scroll whitespace-nowrap text-right text-base sm:text-[19px] font-extrabold leading-tight min-h-[34px] flex items-center justify-end">
+          <span>${formatNatural(state.lastDisplay)}</span>
+        </div>
+      `;
+    }
+
+    /* ============================================================================
+       15. CLASSWIZ QR VISUAL GRAPHER (HTML5 CANVAS)
+       ============================================================================ */
+    let qrRange = { xMin: -6, xMax: 6, yMin: -6, yMax: 6 };
+
+    function openQRGrapher() {
+      const modal = document.getElementById('qrModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      setTimeout(drawQRCanvas, 30);
+    }
+
+    function closeQRGrapher() {
+      const modal = document.getElementById('qrModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function zoomQR(factor) {
+      const cx = (qrRange.xMin + qrRange.xMax) / 2, cy = (qrRange.yMin + qrRange.yMax) / 2;
+      const hw = ((qrRange.xMax - qrRange.xMin) / 2) * factor;
+      const hh = ((qrRange.yMax - qrRange.yMin) / 2) * factor;
+      qrRange = { xMin: cx - hw, xMax: cx + hw, yMin: cy - hh, yMax: cy + hh };
+      drawQRCanvas();
+    }
+
+    function resetQRZoom() {
+      qrRange = { xMin: -6, xMax: 6, yMin: -6, yMax: 6 };
+      drawQRCanvas();
+    }
+
+    function drawQRCanvas() {
+      const canvas = document.getElementById('qrCanvas');
+      const dpr = window.devicePixelRatio || 1;
+      const W = canvas.clientWidth, H = canvas.clientHeight;
+      canvas.width = W * dpr; canvas.height = H * dpr;
+      const ctx = canvas.getContext('2d');
+      ctx.scale(dpr, dpr);
+      ctx.fillStyle = '#090d16';
+      ctx.fillRect(0, 0, W, H);
+
+      const sub = document.getElementById('qrSubtitle');
+      const leg = document.getElementById('qrLegend');
+
+      // Case 1: Math Box Bar Chart
+      if (state.app === 'MBOX' && state.lastMBox) {
+        const { keys, freq, trials, type } = state.lastMBox;
+        sub.textContent = `Math Box (${type}) • ${trials} Trials Frequency Distribution`;
+        const maxF = Math.max(...Object.values(freq), 1);
+        const pad = 36, bw = (W - pad * 2) / keys.length;
+        keys.forEach((k, i) => {
+          const bh = ((freq[k] / maxF) * (H - pad * 2));
+          const x = pad + i * bw + 4, y = H - pad - bh;
+          ctx.fillStyle = '#34d399';
+          ctx.fillRect(x, y, Math.max(8, bw - 8), bh);
+          ctx.fillStyle = '#e2e8f0';
+          ctx.font = '11px JetBrains Mono';
+          ctx.textAlign = 'center';
+          ctx.fillText(String(k), x + (bw - 8) / 2, H - 14);
+          ctx.fillText(String(freq[k]), x + (bw - 8) / 2, y - 5);
+        });
+        leg.textContent = 'แท่งกราฟแสดงความถี่ของผลลัพธ์จากการทดลองสุ่ม';
+        return;
+      }
+
+      // Case 2: Distribution Bell Curve
+      if (state.app === 'DIST' && state.lastDist && state.lastDist.type === 'NORM') {
+        const { mu, sig, a, b, p } = state.lastDist;
+        sub.textContent = `Normal Distribution (μ=${mu}, σ=${sig}) • P = ${fmtNum(p)}`;
+        const xMin = mu - 4 * sig, xMax = mu + 4 * sig;
+        const maxY = normPDF(mu, mu, sig) * 1.15;
+        const toX = x => 30 + ((x - xMin) / (xMax - xMin)) * (W - 60);
+        const toY = y => H - 30 - (y / maxY) * (H - 55);
+
+        // Shaded area
+        ctx.beginPath();
+        ctx.moveTo(toX(Math.max(xMin, a)), toY(0));
+        for (let px = 0; px <= 200; px++) {
+          const x = Math.max(xMin, a) + (px / 200) * (Math.min(xMax, b) - Math.max(xMin, a));
+          ctx.lineTo(toX(x), toY(normPDF(x, mu, sig)));
+        }
+        ctx.lineTo(toX(Math.min(xMax, b)), toY(0));
+        ctx.closePath();
+        ctx.fillStyle = 'rgba(52, 211, 153, 0.35)';
+        ctx.fill();
+
+        // Curve
+        ctx.beginPath();
+        for (let i = 0; i <= 250; i++) {
+          const x = xMin + (i / 250) * (xMax - xMin);
+          const py = toY(normPDF(x, mu, sig));
+          if (i === 0) ctx.moveTo(toX(x), py); else ctx.lineTo(toX(x), py);
+        }
+        ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 2.5; ctx.stroke();
+        leg.textContent = `พื้นที่แรเงา = ${fmtNum(p)} จาก x=${fmtNum(a)} ถึง x=${fmtNum(b)}`;
+        return;
+      }
+
+      // Case 3: Statistics Scatter + Regression Curve
+      if (state.app === 'STAT') {
+        try {
+          const st = computeStats();
+          sub.textContent = `Statistics Scatter & ${state.statMode} Regression (r = ${fmtNum(st.r)})`;
+          const xs = st.pts.map(p => p.x), ys = st.pts.map(p => p.y);
+          const xMin = Math.min(...xs) - 1, xMax = Math.max(...xs) + 1;
+          const yMin = Math.min(...ys) - 1, yMax = Math.max(...ys) + 1;
+          const toX = x => 36 + ((x - xMin) / (xMax - xMin || 1)) * (W - 60);
+          const toY = y => H - 30 - ((y - yMin) / (yMax - yMin || 1)) * (H - 55);
+
+          // Points
+          st.pts.forEach(p => {
+            ctx.beginPath(); ctx.arc(toX(p.x), toY(p.y), 5, 0, Math.PI * 2);
+            ctx.fillStyle = '#38bdf8'; ctx.fill();
+          });
+          // Regression Line
+          if (state.statMode !== '1-VAR') {
+            ctx.beginPath();
+            for (let i = 0; i <= 150; i++) {
+              const x = xMin + (i / 150) * (xMax - xMin);
+              const y = state.statMode === 'QUAD' ? st.a + st.b * x + st.c * x * x : st.a + st.b * x;
+              if (i === 0) ctx.moveTo(toX(x), toY(y)); else ctx.lineTo(toX(x), toY(y));
+            }
+            ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 2; ctx.stroke();
+          }
+          leg.textContent = `y = ${fmtNum(st.a)} + ${fmtNum(st.b)}x`;
+          return;
+        } catch (e) {}
+      }
+
+      // Case 4: Function Plotter (Table / Calculate / Polynomial)
+      let fnStr = state.app === 'TABLE' ? state.tableCfg.fx : (state.tokens.join('').includes('x') ? state.tokens.join('') : 'sin(x)');
+      if (state.app === 'EQN' || state.app === 'INEQ') {
+        const c = state.eqnCoeffs.map(Number);
+        fnStr = c.map((v, i) => `(${v})*x^(${c.length - 1 - i})`).join('+');
+      }
+      sub.textContent = `Function Graph: y = ${fnStr}`;
+      const { xMin, xMax, yMin, yMax } = qrRange;
+      const toX = x => ((x - xMin) / (xMax - xMin)) * W;
+      const toY = y => H - ((y - yMin) / (yMax - yMin)) * H;
+
+      // Grid & Axes
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.14)'; ctx.lineWidth = 1;
+      for (let gx = Math.ceil(xMin); gx <= Math.floor(xMax); gx++) {
+        ctx.beginPath(); ctx.moveTo(toX(gx), 0); ctx.lineTo(toX(gx), H); ctx.stroke();
+      }
+      for (let gy = Math.ceil(yMin); gy <= Math.floor(yMax); gy++) {
+        ctx.beginPath(); ctx.moveTo(0, toY(gy)); ctx.lineTo(W, toY(gy)); ctx.stroke();
+      }
+      ctx.strokeStyle = 'rgba(248, 250, 252, 0.45)'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(0, toY(0)); ctx.lineTo(W, toY(0)); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(toX(0), 0); ctx.lineTo(toX(0), H); ctx.stroke();
+
+      // Plot curve
+      ctx.beginPath();
+      let started = false;
+      for (let px = 0; px <= W; px += 2) {
+        const x = xMin + (px / W) * (xMax - xMin);
+        try {
+          const y = Number(evalExpr(fnStr, { x }));
+          if (Number.isFinite(y) && Math.abs(y) < 1e4) {
+            if (!started) { ctx.moveTo(px, toY(y)); started = true; }
+            else ctx.lineTo(px, toY(y));
+          } else started = false;
+        } catch (e) { started = false; }
+      }
+      ctx.strokeStyle = '#34d399'; ctx.lineWidth = 2.5; ctx.stroke();
+
+      canvas.onmousemove = (ev) => {
+        const rect = canvas.getBoundingClientRect();
+        const mx = ev.clientX - rect.left;
+        const x = xMin + (mx / W) * (xMax - xMin);
+        try {
+          const y = Number(evalExpr(fnStr, { x }));
+          const info = document.getElementById('qrHoverInfo');
+          info.textContent = `x = ${x.toFixed(2)}, y = ${fmtNum(y)}`;
+          info.classList.remove('hidden');
+        } catch (e) {}
+      };
+    }
+
+    /* ============================================================================
+       16. THAI CLASSROOM REFERENCE & LAB PANEL
+       ============================================================================ */
+    let activeLabTab = 'const';
+
+    function toggleLabPanel() {
+      document.getElementById('labPanel').classList.toggle('hidden');
+    }
+
+    function switchLabTab(tab) {
+      activeLabTab = tab;
+      ['const', 'conv', 'demos', 'guide'].forEach(t => {
+        const btn = document.getElementById(`ltab-${t}`);
+        btn.className = t === tab
+          ? 'py-1.5 px-1 rounded-lg bg-amber-500 text-slate-950 font-bold transition'
+          : 'py-1.5 px-1 rounded-lg opacity-75 hover:opacity-100 transition';
+      });
+      document.getElementById('labSearchWrap').style.display = (tab === 'const' || tab === 'conv') ? 'block' : 'none';
+      renderLabContent();
+    }
+
+    function insertConstFromLab(sym) {
+      const c = CONSTANTS_CW.find(x => x.sym === sym);
+      if (!c) return;
+      state.view = 'NONE';
+      insertToken(`#[${c.sym}:${c.val}]`);
+      renderLCD();
+      showToast(`แทรกค่าคงที่ ${c.sym} = ${c.val} ${c.unit}`);
+    }
+
+    function insertConvFromLab(label) {
+      state.view = 'NONE';
+      insertToken(`@[${label}]`);
+      renderLCD();
+      showToast(`แทรกตัวแปลงหน่วย ${label}`);
+    }
+
+    function loadDemo(app, tokens, angle = 'DEG') {
+      state.app = app;
+      state.angleUnit = angle;
+      state.view = 'NONE';
+      state.tokens = [...tokens];
+      state.cursor = tokens.length;
+      state.isResultShown = false;
+      renderLCD();
+      showToast('โหลดโจทย์ตัวอย่างลงหน้าจอแล้ว กด EXE เพื่อคำนวณ');
+    }
+
+    function renderLabContent() {
+      const el = document.getElementById('labContent');
+      const q = (document.getElementById('labSearch').value || '').toLowerCase().trim();
+
+      if (activeLabTab === 'const') {
+        const list = CONSTANTS_CW.filter(c =>
+          c.sym.toLowerCase().includes(q) || c.name.toLowerCase().includes(q) || c.cat.toLowerCase().includes(q)
+        );
+        el.innerHTML = list.map(c => `
+          <div onclick="insertConstFromLab('${c.sym}')" class="p-2.5 rounded-xl bg-slate-800/75 hover:bg-slate-700/80 border border-slate-700/70 cursor-pointer transition flex items-center justify-between gap-2 text-slate-100">
+            <div>
+              <div class="flex items-center gap-1.5">
+                <span class="font-extrabold text-amber-300 text-sm">${c.sym}</span>
+                <span class="px-1.5 py-0.5 rounded bg-slate-900/80 text-[9.5px] text-slate-300">${c.cat}</span>
+              </div>
+              <div class="text-[11px] text-slate-300 mt-0.5">${c.name}</div>
+            </div>
+            <div class="text-right font-mono shrink-0">
+              <div class="text-emerald-300 font-bold text-[11px]">${c.val.toExponential(4)}</div>
+              <div class="text-[10px] text-slate-400">${c.unit || '—'}</div>
+            </div>
+          </div>
+        `).join('') || '<div class="text-center opacity-60 py-6">ไม่พบค่าคงที่ที่ค้นหา</div>';
+      } else if (activeLabTab === 'conv') {
+        const list = CONVERSIONS_CW.filter(c =>
+          c.label.toLowerCase().includes(q) || c.desc.toLowerCase().includes(q) || c.cat.toLowerCase().includes(q)
+        );
+        el.innerHTML = list.map(c => `
+          <div onclick="insertConvFromLab('${c.label}')" class="p-2.5 rounded-xl bg-slate-800/75 hover:bg-slate-700/80 border border-slate-700/70 cursor-pointer transition flex items-center justify-between gap-2 text-slate-100">
+            <div>
+              <div class="font-bold text-sky-300 text-xs">${c.label} <span class="text-[10px] text-slate-400 font-normal">(${c.cat})</span></div>
+              <div class="text-[11px] text-slate-300">${c.desc}</div>
+            </div>
+            <span class="text-[10px] text-amber-400 font-bold shrink-0">+ แทรก</span>
+          </div>
+        `).join('') || '<div class="text-center opacity-60 py-6">ไม่พบหน่วยแปลงที่ค้นหา</div>';
+      } else if (activeLabTab === 'demos') {
+        el.innerHTML = `
+          <div class="space-y-2.5 text-slate-100">
+            <div class="p-3 rounded-xl bg-slate-800/80 border border-slate-700">
+              <div class="font-bold text-amber-400">🔭 ดาราศาสตร์: ความเร็วหลุดพ้นจากโลก (Escape Velocity)</div>
+              <p class="text-[11px] text-slate-300 mt-0.5">v = √(2GM⊕ / R⊕) ≈ 11,186 m/s</p>
+              <button onclick="loadDemo('CALC', ['√(', '2', '×', '#[G:6.6743e-11]', '×', '#[M⊕:5.9722e24]', '÷', '#[R⊕:6.371e6]', ')'])"
+                class="mt-2 px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 font-bold text-[11px]">▶ โหลดโจทย์ลงเครื่อง</button>
+            </div>
+
+            <div class="p-3 rounded-xl bg-slate-800/80 border border-slate-700">
+              <div class="font-bold text-amber-400">🌟 ดาราศาสตร์: กฎการกระจัดของวีน (Wien's Law)</div>
+              <p class="text-[11px] text-slate-300 mt-0.5">หาความยาวคลื่นสูงสุดของดวงอาทิตย์ (T = 5778 K): λ_max = b / T</p>
+              <button onclick="loadDemo('CALC', ['#[b:0.002897771955]', '÷', '5778'])"
+                class="mt-2 px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 font-bold text-[11px]">▶ โหลดโจทย์ (≈ 501.5 nm)</button>
+            </div>
+
+            <div class="p-3 rounded-xl bg-slate-800/80 border border-slate-700">
+              <div class="font-bold text-amber-400">⚡ ฟิสิกส์: วงจร RLC เชิงซ้อน (Complex Impedance)</div>
+              <p class="text-[11px] text-slate-300 mt-0.5">Z = (100 + 50i) ÷ (3 + 4i) ในแอป Complex (กด FORMAT เพื่อแปลงเป็น r∠θ)</p>
+              <button onclick="loadDemo('CMPLX', ['(', '100', '+', '50', 'i', ')', '÷', '(', '3', '+', '4', 'i', ')'])"
+                class="mt-2 px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 font-bold text-[11px]">▶ โหลดโจทย์ลงแอป Complex</button>
+            </div>
+
+            <div class="p-3 rounded-xl bg-slate-800/80 border border-slate-700">
+              <div class="font-bold text-amber-400">📐 ฟิสิกส์/แคลคูลัส: งานจากแรงไม่คงที่ W = ∫₀⁴ (3x² + 2x) dx</div>
+              <button onclick="loadDemo('CALC', ['∫(', '3', 'x', '²', '+', '2', 'x', ',', '0', ',', '4', ')'])"
+                class="mt-2 px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 font-bold text-[11px]">▶ โหลดโจทย์ (= 80 J)</button>
+            </div>
+
+            <div class="p-3 rounded-xl bg-slate-800/80 border border-slate-700">
+              <div class="font-bold text-amber-400">📊 สถิติ: การถดถอยเชิงเส้น & กราฟ QR</div>
+              <p class="text-[11px] text-slate-300 mt-0.5">เปิดแอป Statistics พร้อมข้อมูลตัวอย่าง กด TOOLS เพื่อดูสมการถดถอยและกราฟ</p>
+              <button onclick="state.app='STAT'; state.statMode='LINEAR'; showStatResults(); renderLCD(); openQRGrapher();"
+                class="mt-2 px-2.5 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 font-bold text-[11px]">▶ เปิดผลถดถอย + กราฟ QR</button>
+            </div>
+          </div>
+        `;
+      } else {
+        el.innerHTML = `
+          <div class="space-y-2.5 text-slate-100 text-[11.5px] leading-relaxed">
+            <div class="p-3 rounded-xl bg-slate-800/80 border border-slate-700">
+              <div class="font-bold text-amber-400 mb-1">🧭 ปุ่มหลักเอกลักษณ์ของ Casio ClassWiz fx-991CW</div>
+              <ul class="list-disc pl-4 space-y-1 text-slate-300">
+                <li><strong>HOME</strong> : เปิดตารางไอคอน 14 แอป (Calculate, Statistics, Distribution, Spreadsheet, Table, Equation, Inequality, Complex, Base-N, Matrix, Vector, Ratio, Math Box, Verify)</li>
+                <li><strong>CATALOG</strong> : รวมฟังก์ชันแคลคูลัส, ความน่าจะเป็น, ไฮเพอร์โบลิก, ค่าคงที่ฟิสิกส์ และแปลงหน่วย</li>
+                <li><strong>TOOLS</strong> : เมนูเครื่องมือเฉพาะของแอปที่กำลังใช้งานอยู่ (เช่น ตั้งช่วง Table, แก้ Matrix, คำนวณสถิติ)</li>
+                <li><strong>FORMAT</strong> : แทนที่ปุ่ม S⇔D เพื่อแปลงผลลัพธ์เป็น เศษส่วน, ทศนิยม, องศา-ลิปดา-ฟิลิปดา, แยกตัวประกอบเฉพาะ และสัญกรณ์วิศวกรรม (ENG)</li>
+                <li><strong>VAR / SHIFT+VAR</strong> : ดูค่าและบันทึกตัวแปร A–F, x, y, z แบบเห็นภาพบนจอ</li>
+                <li><strong>QR (SHIFT+x)</strong> : สร้างกราฟฟังก์ชัน กราฟการถดถอย หรือกราฟระฆังคว่ำทันที</li>
+              </ul>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-800/80 border border-slate-700">
+              <div class="font-bold text-amber-400 mb-1">⌨️ คีย์ลัดแป้นพิมพ์ PC</div>
+              <div class="grid grid-cols-2 gap-1.5 text-[11px] text-slate-300">
+                <div><kbd class="text-amber-300 font-bold">0-9, +, -, *, /, ^</kbd> พิมพ์สมการ</div>
+                <div><kbd class="text-amber-300 font-bold">Enter</kbd> = EXE / OK</div>
+                <div><kbd class="text-amber-300 font-bold">Backspace / Esc</kbd> = DEL / AC</div>
+                <div><kbd class="text-amber-300 font-bold">ลูกศร ◀ ▶ ▲ ▼</kbd> = D-Pad</div>
+                <div><kbd class="text-amber-300 font-bold">h / c / f / v</kbd> = HOME / CATALOG / FORMAT / VAR</div>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    /* ============================================================================
+       17. INTERACTIVE SOLAR CELL & PC KEYBOARD LISTENERS
+       ============================================================================ */
+    const solarEl = document.getElementById('cwSolar');
+    solarEl.addEventListener('mouseenter', () => document.documentElement.style.setProperty('--lcd-contrast', String(state.contrast * 0.72)));
+    solarEl.addEventListener('mouseleave', () => document.documentElement.style.setProperty('--lcd-contrast', String(state.contrast)));
+    solarEl.addEventListener('touchstart', () => document.documentElement.style.setProperty('--lcd-contrast', String(state.contrast * 0.72)), { passive: true });
+    solarEl.addEventListener('touchend', () => document.documentElement.style.setProperty('--lcd-contrast', String(state.contrast)));
+
+    document.addEventListener('keydown', (e) => {
+      if (document.activeElement && document.activeElement.id === 'labSearch') return;
+      const kmap = {
+        '0':'0','1':'1','2':'2','3':'3','4':'4','5':'5','6':'6','7':'7','8':'8','9':'9',
+        '.':'DOT','+':'ADD','-':'SUB','*':'MUL','/':'DIV','^':'POW','(':'LPAREN',')':'RPAREN',
+        'Enter':'EXE','=':'EXE','Backspace':'DEL','Escape':'AC',
+        'ArrowUp':'UP','ArrowDown':'DOWN','ArrowLeft':'LEFT','ArrowRight':'RIGHT',
+        'h':'HOME','c':'CATALOG','f':'FORMAT','v':'VARIABLE','x':'XVAR'
+      };
+      if (kmap[e.key]) { e.preventDefault(); pressKey(kmap[e.key]); }
+    });
+
+    // Boot
+    renderLabContent();
+    renderLCD();
+  </script>
+</body>
+</html>
