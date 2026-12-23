@@ -23,6 +23,8 @@
   <script src="./config.js"></script>
   <link rel="stylesheet" href="./css/student/student.css?v=20261223">
   <link rel="stylesheet" href="./css/student/casio-fx350.css?v=20261223">
+  <link rel="stylesheet" href="./css/student/pdf-viewer.css?v=20261223">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" defer></script>
 </head>
 
 <body>
@@ -327,6 +329,11 @@
           onpointerdown="markCalcInteraction()" onmousedown="markCalcInteraction()" ontouchstart="markCalcInteraction()"
           title="เครื่องคิดเลขวิทยาศาสตร์ CASIO fx-350MS">
           <i class="bi bi-calculator"></i> <span class="d-none d-md-inline">เครื่องคิดเลข</span>
+        </button>
+
+        <button class="btn btn-sm btn-outline-light rounded-3 hidden" type="button" id="btnOpenPdfViewer"
+          onclick="togglePdfViewer()" title="เปิดเอกสารประกอบการสอบ (PDF)">
+          <i class="bi bi-file-earmark-pdf text-danger me-1"></i>เอกสาร PDF<span id="pdfvTopbarCount"></span>
         </button>
 
         <div class="timer-pill" id="examTimerPill">
@@ -712,6 +719,92 @@
   </div>
   <!-- #endregion -->
 
+  <!-- #region HTML: 4b. Floating PDF Viewer -->
+  <!-- ==================== หน้าต่างลอยเอกสารประกอบการสอบ (PDF.js) ==================== -->
+  <div id="floatingPdfViewer" class="pdfv-panel hidden" onpointerdown="markPdfInteraction()"
+    ontouchstart="markPdfInteraction()">
+    <div class="pdfv-topbar" id="pdfvDragHandle" title="ลากเพื่อย้ายตำแหน่งหน้าต่าง PDF">
+      <div class="pdfv-brand">
+        <span class="pdfv-brand-icon"><i class="bi bi-file-earmark-pdf-fill"></i></span>
+        <div class="pdfv-title-wrap">
+          <div class="pdfv-title">เอกสารประกอบการสอบ</div>
+          <div class="pdfv-mode-sub" id="pdfvModeSub">ปิดใช้งาน</div>
+        </div>
+      </div>
+      <div class="pdfv-win-btns">
+        <button type="button" class="pdfv-win-btn" tabindex="-1" onclick="pdfvToggleMinimize()"
+          title="ย่อ / ขยายแถบ">—</button>
+        <button type="button" class="pdfv-win-btn" tabindex="-1" onclick="pdfvToggleMaximize()"
+          title="ขยายเต็มพื้นที่สอบ / คืนขนาด"><i class="bi bi-arrows-fullscreen" id="pdfvMaxIcon"></i></button>
+        <button type="button" class="pdfv-win-btn close-btn" tabindex="-1" onclick="togglePdfViewer()"
+          title="ปิดหน้าต่าง PDF">×</button>
+      </div>
+    </div>
+
+    <div class="pdfv-body">
+      <div class="pdfv-filebar">
+        <select id="pdfvFileSelect" class="pdfv-file-select" aria-label="เลือกไฟล์เอกสาร PDF"
+          onchange="pdfvSelectFile(this.value)">
+          <option value="">-- ยังไม่มีเอกสาร --</option>
+        </select>
+        <button type="button" id="pdfvBtnUpload" class="pdfv-btn pdfv-btn-primary hidden"
+          onclick="pdfvTriggerFileUpload()" title="เลือกไฟล์ PDF จากเครื่อง">
+          <i class="bi bi-upload"></i> เลือก PDF
+        </button>
+        <button type="button" id="pdfvBtnRemoveFile" class="pdfv-btn pdfv-btn-danger hidden"
+          onclick="pdfvRemoveActiveFile()" title="นำไฟล์ที่เปิดอยู่ออก">
+          <i class="bi bi-trash"></i>
+        </button>
+        <input type="file" id="pdfvFileInput" class="d-none" accept="application/pdf,.pdf" multiple
+          onchange="pdfvHandleFileSelected(event)">
+      </div>
+
+      <div class="pdfv-limit-hint hidden" id="pdfvLimitHint"></div>
+
+      <div class="pdfv-toolbar">
+        <div class="pdfv-ctrl-group">
+          <button type="button" class="pdfv-btn" id="pdfvBtnPrev" onclick="pdfvPrevPage()" title="หน้าก่อนหน้า">
+            <i class="bi bi-chevron-left"></i>
+          </button>
+          <input type="number" class="pdfv-page-input" id="pdfvPageInput" min="1" value="" aria-label="เลขหน้า"
+            onchange="pdfvJumpToPage(this.value)" onkeydown="if(event.key==='Enter'){this.blur();}">
+          <span class="pdfv-page-total" id="pdfvPageTotal">/ 0</span>
+          <button type="button" class="pdfv-btn" id="pdfvBtnNext" onclick="pdfvNextPage()" title="หน้าถัดไป">
+            <i class="bi bi-chevron-right"></i>
+          </button>
+        </div>
+        <div class="pdfv-ctrl-group">
+          <button type="button" class="pdfv-btn" onclick="pdfvZoom(-0.15)" title="ย่อ"><i
+              class="bi bi-dash-lg"></i></button>
+          <span class="pdfv-zoom-label" id="pdfvZoomLabel">พอดี</span>
+          <button type="button" class="pdfv-btn" onclick="pdfvZoom(0.15)" title="ขยาย"><i
+              class="bi bi-plus-lg"></i></button>
+          <button type="button" class="pdfv-btn" onclick="pdfvFitWidth()" title="พอดีความกว้าง">พอดี</button>
+          <button type="button" class="pdfv-btn" onclick="pdfvRotate()" title="หมุน 90°">
+            <i class="bi bi-arrow-clockwise"></i>
+          </button>
+        </div>
+      </div>
+
+      <div class="pdfv-viewport" id="pdfvViewport">
+        <div id="pdfvLoadingOverlay" class="pdfv-loading-overlay hidden">
+          <span class="spinner-border spinner-border-sm"></span>
+          <span id="pdfvLoadingText">กำลังโหลดเอกสาร PDF...</span>
+        </div>
+        <div id="pdfvStateBox" class="pdfv-state-box">
+          <i class="bi bi-file-earmark-pdf fs-2 d-block mb-2 opacity-50"></i>
+          ยังไม่ได้เปิดเอกสาร PDF
+        </div>
+        <div id="pdfvCanvasWrap" class="pdfv-canvas-wrap hidden">
+          <canvas id="pdfvCanvas" class="pdfv-canvas"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <div class="pdfv-resize-handle" id="pdfvResizeHandle" title="ลากเพื่อปรับขนาดหน้าต่าง PDF"></div>
+  </div>
+  <!-- #endregion -->
+
   <!-- #region HTML: 5. Modals (6 Windows) -->
   <!-- ==================== Modal คู่มือมาตรการตรวจสอบการทุจริตฉบับสมบูรณ์ (เปิดอ่านได้ทุกเวลา) ==================== -->
   <div class="modal fade" id="antiCheatPolicyModal" tabindex="-1">
@@ -905,6 +998,7 @@
   <script src="./js/student/questions.js?v=20261223"></script>
   <script src="./js/student/proctor.js?v=20261224"></script>
   <script src="./js/student/casio-fx350.js?v=20261223"></script>
+  <script src="./js/student/pdf-viewer.js?v=20261223"></script>
 </body>
 
 </html>

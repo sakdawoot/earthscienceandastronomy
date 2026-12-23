@@ -713,6 +713,7 @@ function launchExamWorkspace() {
   TIMER_INTERVAL = setInterval(() => {
     updateTimerDisplay();
   }, 1000);
+  if (typeof syncPdfViewerForActiveExam === 'function') syncPdfViewerForActiveExam();
 }
 
 function setupMultiTabGuard() {
@@ -1410,6 +1411,7 @@ async function submitExam(isTimeout, isCheatAutoSubmit) {
       is_cheat_auto_submit: Boolean(isCheatAutoSubmit)
     }, { timeoutMs: 25000 });
 
+    if (typeof pdfViewerResetForLogout === 'function') pdfViewerResetForLogout();
     stopExamTimers();
     hideAllAppModals();
     try { localStorage.removeItem(st.localKey); } catch (_) { }

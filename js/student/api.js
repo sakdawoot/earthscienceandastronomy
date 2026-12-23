@@ -111,7 +111,10 @@ function isCalculatorTarget(node) {
   return Boolean(node && node.closest && (
     node.closest('#floatingCalc') ||
     node.closest('.fx350-panel') ||
-    node.closest('button[onclick*="toggleCalculator"]')
+    node.closest('button[onclick*="toggleCalculator"]') ||
+    node.closest('#floatingPdfViewer') ||
+    node.closest('.pdfv-panel') ||
+    node.closest('#btnOpenPdfViewer')
   ));
 }
 
@@ -169,7 +172,7 @@ function normalizeChoiceAnswer(ans) {
 
 // #region JS: 02. Anti-Cheat Policy Text
 /* ==================== สร้างเนื้อหามาตรการตรวจสอบการทุจริตฉบับละเอียด (ครบทุกประเด็น) ==================== */
-    function buildAntiCheatPolicyHTML(sessionObj) {
+function buildAntiCheatPolicyHTML(sessionObj) {
   const shuffleDesc = sessionObj
     ? (sessionObj.shuffle_questions && sessionObj.shuffle_choices
       ? 'รอบสอบนี้มีการ<strong>สุ่มลำดับข้อสอบและสุ่มลำดับตัวเลือก</strong>แตกต่างกันในแต่ละคน'
@@ -518,6 +521,7 @@ window.addEventListener('DOMContentLoaded', async () => {
 
   initNetworkListeners();
   initFx350Calculator();
+  if (typeof initPdfViewer === 'function') initPdfViewer();
   initAntiCheatListeners();
 });
 
@@ -596,7 +600,7 @@ async function handleStudentLogin(e) {
 function studentLogout(force = false) {
   if (IS_LOGGING_OUT) return;
   if (!force && EXAM_STATE && !confirm('คุณกำลังอยู่ในระหว่างทำข้อสอบ ต้องการออกจากระบบใช่หรือไม่?')) return;
-
+  if (typeof pdfViewerResetForLogout === 'function') pdfViewerResetForLogout();
   IS_LOGGING_OUT = true;
   AUTH_SESSION_SEQ++;
 
@@ -640,7 +644,7 @@ function studentLogout(force = false) {
     document.activeElement.blur();
   }
 
-  ['offlineBanner', 'floatingCalc'].forEach((id) => {
+  ['offlineBanner', 'floatingCalc', 'floatingPdfViewer'].forEach((id) => {
     const el = document.getElementById(id);
     if (el) el.classList.add('hidden');
   });
@@ -665,7 +669,7 @@ function showPortalView() {
   if (offlineBanner) offlineBanner.classList.add('hidden');
   const calcEl = document.getElementById('floatingCalc');
   if (calcEl) calcEl.classList.add('hidden');
-
+  if (typeof pdfViewerResetForLogout === 'function') pdfViewerResetForLogout();
   document.getElementById('studentLoginView').classList.add('hidden');
   document.getElementById('studentExamView').classList.add('hidden');
   document.getElementById('studentPortalView').classList.remove('hidden');
