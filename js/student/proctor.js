@@ -1075,7 +1075,7 @@ function updateProctorBadge() {
     return wGap > CFG.DEVTOOLS_WIDTH_GAP_PX || hGap > CFG.DEVTOOLS_HEIGHT_GAP_PX;
   }
 
-  ffunction v6EmitViolation(code, reasonLabel, isPolling) {
+  function v6EmitViolation(code, reasonLabel, isPolling) {
     if (!v6IsExamActive() || v6IsSubmitting()) return;
     v6RemoveAnyCurtain();
     v6LogEvent('EMIT ' + code + (isPolling ? ' (poll)' : ' (evt)'));
