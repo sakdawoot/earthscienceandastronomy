@@ -1157,404 +1157,402 @@
               <div id="oeSessions" class="table-responsive"></div>
             </div>
           </div>
-          <!-- </div> -->
+        </div>
 
-          <!-- ==================== 6. แท็บจัดการนักเรียน ==================== -->
-          <div class="tab-pane fade" id="tab-students">
-            <div class="row g-3 mb-3">
-              <div class="col-sm-6 col-xl-3">
-                <div class="kpi-card">
-                  <div class="kpi-icon" style="background:#EFF6FF;color:#2563EB;"><i class="bi bi-people-fill"></i>
-                  </div>
-                  <div>
-                    <div class="kpi-label">นักเรียนทั้งหมดในระบบ</div>
-                    <div class="kpi-value" id="stStatTotal">0</div>
-                  </div>
+        <!-- ==================== 6. แท็บจัดการนักเรียน ==================== -->
+        <div class="tab-pane fade" id="tab-students">
+          <div class="row g-3 mb-3">
+            <div class="col-sm-6 col-xl-3">
+              <div class="kpi-card">
+                <div class="kpi-icon" style="background:#EFF6FF;color:#2563EB;"><i class="bi bi-people-fill"></i>
                 </div>
-              </div>
-              <div class="col-sm-6 col-xl-3">
-                <div class="kpi-card">
-                  <div class="kpi-icon" style="background:#ECFDF5;color:#059669;"><i
-                      class="bi bi-person-check-fill"></i></div>
-                  <div>
-                    <div class="kpi-label">สถานะปกติ (มีสิทธิ์สอบ)</div>
-                    <div class="kpi-value text-success" id="stStatActive">0</div>
-                  </div>
-                </div>
-              </div>
-              <div class="col-sm-6 col-xl-3">
-                <div class="kpi-card">
-                  <div class="kpi-icon" style="background:#F0FDF4;color:#16A34A;"><i class="bi bi-broadcast"></i>
-                  </div>
-                  <div>
-                    <div class="kpi-label">ออนไลน์ขณะนี้</div>
-                    <div class="kpi-value text-success" id="stStatOnline">0</div>
-                  </div>
-                </div>
-              </div>
-              <div class="col-sm-6 col-xl-3">
-                <div class="kpi-card">
-                  <div class="kpi-icon" style="background:#FEF2F2;color:#DC2626;"><i class="bi bi-person-x-fill"></i>
-                  </div>
-                  <div>
-                    <div class="kpi-label">ระงับสิทธิ์ชั่วคราว</div>
-                    <div class="kpi-value text-danger" id="stStatSuspended">0</div>
-                  </div>
+                <div>
+                  <div class="kpi-label">นักเรียนทั้งหมดในระบบ</div>
+                  <div class="kpi-value" id="stStatTotal">0</div>
                 </div>
               </div>
             </div>
+            <div class="col-sm-6 col-xl-3">
+              <div class="kpi-card">
+                <div class="kpi-icon" style="background:#ECFDF5;color:#059669;"><i class="bi bi-person-check-fill"></i>
+                </div>
+                <div>
+                  <div class="kpi-label">สถานะปกติ (มีสิทธิ์สอบ)</div>
+                  <div class="kpi-value text-success" id="stStatActive">0</div>
+                </div>
+              </div>
+            </div>
+            <div class="col-sm-6 col-xl-3">
+              <div class="kpi-card">
+                <div class="kpi-icon" style="background:#F0FDF4;color:#16A34A;"><i class="bi bi-broadcast"></i>
+                </div>
+                <div>
+                  <div class="kpi-label">ออนไลน์ขณะนี้</div>
+                  <div class="kpi-value text-success" id="stStatOnline">0</div>
+                </div>
+              </div>
+            </div>
+            <div class="col-sm-6 col-xl-3">
+              <div class="kpi-card">
+                <div class="kpi-icon" style="background:#FEF2F2;color:#DC2626;"><i class="bi bi-person-x-fill"></i>
+                </div>
+                <div>
+                  <div class="kpi-label">ระงับสิทธิ์ชั่วคราว</div>
+                  <div class="kpi-value text-danger" id="stStatSuspended">0</div>
+                </div>
+              </div>
+            </div>
+          </div>
 
-            <!-- แผงนำเข้าไฟล์ Excel / CSV -->
-            <div class="card-modern mb-3">
-              <div class="card-modern-header">
-                <span><i class="bi bi-file-earmark-spreadsheet text-success me-2"></i>นำเข้ารายชื่อนักเรียนแบบกลุ่ม
-                  (Excel / CSV)</span>
-                <button class="btn btn-sm btn-outline-secondary" onclick="stDownloadTemplate()">
-                  <i class="bi bi-download me-1"></i> ดาวน์โหลดไฟล์ตัวอย่าง (.csv)
+          <!-- แผงนำเข้าไฟล์ Excel / CSV -->
+          <div class="card-modern mb-3">
+            <div class="card-modern-header">
+              <span><i class="bi bi-file-earmark-spreadsheet text-success me-2"></i>นำเข้ารายชื่อนักเรียนแบบกลุ่ม
+                (Excel / CSV)</span>
+              <button class="btn btn-sm btn-outline-secondary" onclick="stDownloadTemplate()">
+                <i class="bi bi-download me-1"></i> ดาวน์โหลดไฟล์ตัวอย่าง (.csv)
+              </button>
+            </div>
+            <div class="p-3">
+              <div class="row g-2 align-items-end">
+                <div class="col-md-5">
+                  <label class="form-label mb-1">เลือกไฟล์รายชื่อนักเรียน (.xlsx, .xls, .csv)</label>
+                  <input type="file" id="stBulkFile" class="form-control form-control-sm" accept=".xlsx,.xls,.csv"
+                    onchange="stHandleBulkFile(event)">
+                </div>
+                <div class="col-md-4">
+                  <label class="form-label mb-1">รูปแบบการนำเข้า</label>
+                  <select id="stBulkMode" class="form-select form-select-sm">
+                    <option value="upsert">เพิ่มใหม่ / อัปเดตข้อมูลรหัสเดิม (Upsert)</option>
+                    <option value="replace">ล้างข้อมูลเดิมทั้งหมดแล้วนำเข้าใหม่</option>
+                  </select>
+                </div>
+                <div class="col-md-3">
+                  <button class="btn btn-sm btn-brand w-100" id="stBtnBulkImport" onclick="stExecuteBulkImport()"
+                    disabled>
+                    <i class="bi bi-cloud-upload me-1"></i> ยืนยันนำเข้าข้อมูล
+                  </button>
+                </div>
+              </div>
+              <div id="stBulkPreview" class="mt-2 small"></div>
+            </div>
+          </div>
+
+          <!-- ตารางจัดการรายชื่อนักเรียน -->
+          <div class="card-modern">
+            <div class="card-modern-header">
+              <span class="d-flex align-items-center gap-2 flex-wrap">
+                <span><i class="bi bi-person-lines-fill text-primary me-2"></i>รายชื่อนักเรียนทั้งหมด</span>
+                <span class="small text-muted fw-normal" id="stOnlineSyncTime"></span>
+              </span>
+              <div class="d-flex flex-wrap gap-2">
+                <button class="btn btn-sm btn-outline-success" onclick="stExportExcel()">
+                  <i class="bi bi-file-earmark-excel me-1"></i> ส่งออก Excel
+                </button>
+                <button class="btn btn-sm btn-brand" onclick="stOpenModal()">
+                  <i class="bi bi-person-plus-fill me-1"></i> เพิ่มนักเรียนรายบุคคล
                 </button>
               </div>
-              <div class="p-3">
-                <div class="row g-2 align-items-end">
-                  <div class="col-md-5">
-                    <label class="form-label mb-1">เลือกไฟล์รายชื่อนักเรียน (.xlsx, .xls, .csv)</label>
-                    <input type="file" id="stBulkFile" class="form-control form-control-sm" accept=".xlsx,.xls,.csv"
-                      onchange="stHandleBulkFile(event)">
-                  </div>
-                  <div class="col-md-4">
-                    <label class="form-label mb-1">รูปแบบการนำเข้า</label>
-                    <select id="stBulkMode" class="form-select form-select-sm">
-                      <option value="upsert">เพิ่มใหม่ / อัปเดตข้อมูลรหัสเดิม (Upsert)</option>
-                      <option value="replace">ล้างข้อมูลเดิมทั้งหมดแล้วนำเข้าใหม่</option>
-                    </select>
-                  </div>
-                  <div class="col-md-3">
-                    <button class="btn btn-sm btn-brand w-100" id="stBtnBulkImport" onclick="stExecuteBulkImport()"
-                      disabled>
-                      <i class="bi bi-cloud-upload me-1"></i> ยืนยันนำเข้าข้อมูล
-                    </button>
-                  </div>
-                </div>
-                <div id="stBulkPreview" class="mt-2 small"></div>
-              </div>
             </div>
-
-            <!-- ตารางจัดการรายชื่อนักเรียน -->
-            <div class="card-modern">
-              <div class="card-modern-header">
-                <span class="d-flex align-items-center gap-2 flex-wrap">
-                  <span><i class="bi bi-person-lines-fill text-primary me-2"></i>รายชื่อนักเรียนทั้งหมด</span>
-                  <span class="small text-muted fw-normal" id="stOnlineSyncTime"></span>
-                </span>
-                <div class="d-flex flex-wrap gap-2">
-                  <button class="btn btn-sm btn-outline-success" onclick="stExportExcel()">
-                    <i class="bi bi-file-earmark-excel me-1"></i> ส่งออก Excel
-                  </button>
-                  <button class="btn btn-sm btn-brand" onclick="stOpenModal()">
-                    <i class="bi bi-person-plus-fill me-1"></i> เพิ่มนักเรียนรายบุคคล
+            <div class="p-3">
+              <div class="row g-2 mb-3">
+                <div class="col-md-2">
+                  <select id="stFilterGrade" class="form-select form-select-sm"
+                    onchange="stUpdateRoomFilter(); stRenderTable();">
+                    <option value="">ทุกระดับชั้น</option>
+                  </select>
+                </div>
+                <div class="col-md-2">
+                  <select id="stFilterRoom" class="form-select form-select-sm" onchange="stRenderTable()">
+                    <option value="">ทุกห้องเรียน</option>
+                  </select>
+                </div>
+                <div class="col-md-2">
+                  <select id="stFilterStatus" class="form-select form-select-sm" onchange="stRenderTable()">
+                    <option value="">ทุกสถานะ</option>
+                    <option value="Active">ปกติ (Active)</option>
+                    <option value="Suspended">ระงับสิทธิ์</option>
+                    <option value="Online">ออนไลน์ขณะนี้</option>
+                    <option value="Offline">ออฟไลน์</option>
+                  </select>
+                </div>
+                <div class="col-md-4">
+                  <input type="text" id="stSearchInput" class="form-control form-control-sm"
+                    placeholder="ค้นหารหัสนักเรียน หรือ ชื่อ-นามสกุล..." oninput="stRenderTableDebounced()">
+                </div>
+                <div class="col-md-2 text-end">
+                  <button class="btn btn-sm btn-outline-secondary w-100" onclick="stLoadStudents()">
+                    <i class="bi bi-arrow-clockwise"></i> รีเฟรช
                   </button>
                 </div>
               </div>
-              <div class="p-3">
-                <div class="row g-2 mb-3">
-                  <div class="col-md-2">
-                    <select id="stFilterGrade" class="form-select form-select-sm"
-                      onchange="stUpdateRoomFilter(); stRenderTable();">
-                      <option value="">ทุกระดับชั้น</option>
-                    </select>
-                  </div>
-                  <div class="col-md-2">
-                    <select id="stFilterRoom" class="form-select form-select-sm" onchange="stRenderTable()">
-                      <option value="">ทุกห้องเรียน</option>
-                    </select>
-                  </div>
-                  <div class="col-md-2">
-                    <select id="stFilterStatus" class="form-select form-select-sm" onchange="stRenderTable()">
-                      <option value="">ทุกสถานะ</option>
-                      <option value="Active">ปกติ (Active)</option>
-                      <option value="Suspended">ระงับสิทธิ์</option>
-                      <option value="Online">ออนไลน์ขณะนี้</option>
-                      <option value="Offline">ออฟไลน์</option>
-                    </select>
-                  </div>
-                  <div class="col-md-4">
-                    <input type="text" id="stSearchInput" class="form-control form-control-sm"
-                      placeholder="ค้นหารหัสนักเรียน หรือ ชื่อ-นามสกุล..." oninput="stRenderTableDebounced()">
-                  </div>
-                  <div class="col-md-2 text-end">
-                    <button class="btn btn-sm btn-outline-secondary w-100" onclick="stLoadStudents()">
-                      <i class="bi bi-arrow-clockwise"></i> รีเฟรช
-                    </button>
-                  </div>
-                </div>
 
-                <div class="table-responsive">
-                  <table class="table table-hover table-modern align-middle mb-0">
-                    <thead>
-                      <tr>
-                        <th style="width:90px;">ชั้น/ห้อง</th>
-                        <th class="text-center" style="width:70px;">เลขที่</th>
-                        <th style="width:120px;">รหัสนักเรียน</th>
-                        <th>ชื่อ - นามสกุล</th>
-                        <th style="width:120px;">รหัสผ่าน</th>
-                        <th class="text-center" style="width:110px;">สถานะ</th>
-                        <th style="min-width:220px;">ออนไลน์ / อุปกรณ์</th>
-                        <th class="text-end" style="width:185px;">จัดการ</th>
-                      </tr>
-                    </thead>
-                    <tbody id="stTableBody">
-                      <tr>
-                        <td colspan="8" class="text-center text-muted py-4">กำลังโหลดข้อมูลนักเรียน...</td>
-                      </tr>
-                    </tbody>
-                  </table>
-                </div>
+              <div class="table-responsive">
+                <table class="table table-hover table-modern align-middle mb-0">
+                  <thead>
+                    <tr>
+                      <th style="width:90px;">ชั้น/ห้อง</th>
+                      <th class="text-center" style="width:70px;">เลขที่</th>
+                      <th style="width:120px;">รหัสนักเรียน</th>
+                      <th>ชื่อ - นามสกุล</th>
+                      <th style="width:120px;">รหัสผ่าน</th>
+                      <th class="text-center" style="width:110px;">สถานะ</th>
+                      <th style="min-width:220px;">ออนไลน์ / อุปกรณ์</th>
+                      <th class="text-end" style="width:185px;">จัดการ</th>
+                    </tr>
+                  </thead>
+                  <tbody id="stTableBody">
+                    <tr>
+                      <td colspan="8" class="text-center text-muted py-4">กำลังโหลดข้อมูลนักเรียน...</td>
+                    </tr>
+                  </tbody>
+                </table>
               </div>
-            </div>
-          </div>
-
-          <!-- ==================== 7. แท็บตรวจสอบผล & ทุจริต ==================== -->
-          <div class="tab-pane fade" id="tab-results">
-            <div class="card-modern mb-3">
-              <div class="p-3">
-                <div class="row g-2 align-items-end">
-                  <div class="col-md-4">
-                    <label class="form-label mb-1">เลือกรอบการสอบ</label>
-                    <select id="resSessionSelect" class="form-select form-select-sm"
-                      onchange="resLoadSession()"></select>
-                  </div>
-                  <div class="col-md-2">
-                    <label class="form-label mb-1">กรองห้องเรียน</label>
-                    <select id="resRoomFilter" class="form-select form-select-sm" onchange="resRenderTable()">
-                      <option value="">ทุกห้อง</option>
-                    </select>
-                  </div>
-                  <div class="col-md-6 d-flex flex-wrap gap-2">
-                    <button class="btn btn-sm btn-outline-secondary flex-fill" onclick="resLoadSession()">
-                      <i class="bi bi-arrow-clockwise"></i> รีเฟรชข้อมูล
-                    </button>
-                    <button id="btnResResetRoom" class="btn btn-sm btn-outline-danger flex-fill"
-                      onclick="resResetRoom()" disabled title="กรุณาเลือกห้องเรียนจากตัวกรองด้านซ้ายก่อน">
-                      <i class="bi bi-arrow-counterclockwise"></i> ล้างสิทธิ์ทั้งห้อง (เลือกห้องก่อน)
-                    </button>
-                    <button class="btn btn-sm btn-success flex-fill" onclick="resExportExcel()">
-                      <i class="bi bi-file-earmark-excel"></i> ส่งออก Excel
-                    </button>
-                  </div>
-                </div>
-
-                <!-- ตัวกรองพฤติกรรมการสอบแบบคลิกเดียว (One-Click Filter Pills) -->
-                <div class="behavior-pills-bar" id="resBehaviorPills">
-                  <button type="button" class="behavior-pill active" data-filter="ALL"
-                    onclick="resSetBehaviorFilter('ALL')">
-                    <i class="bi bi-people"></i>
-                    <span>ทั้งหมด</span>
-                    <span class="pill-count" id="pillCountAll">0</span>
-                  </button>
-                  <button type="button" class="behavior-pill" data-filter="VIOLATION_GT0"
-                    onclick="resSetBehaviorFilter('VIOLATION_GT0')">
-                    <i class="bi bi-exclamation-triangle-fill text-warning"></i>
-                    <span>พบพฤติกรรมผิดกฎ (&gt; 0 ครั้ง)</span>
-                    <span class="pill-count" id="pillCountViolation">0</span>
-                  </button>
-                  <button type="button" class="behavior-pill" data-filter="AUTO_SUBMIT_5"
-                    onclick="resSetBehaviorFilter('AUTO_SUBMIT_5')">
-                    <i class="bi bi-slash-circle-fill text-danger"></i>
-                    <span>ถูกบังคับส่งอัตโนมัติ (ครบ 5 ครั้ง)</span>
-                    <span class="pill-count" id="pillCountAuto5">0</span>
-                  </button>
-                  <button type="button" class="behavior-pill" data-filter="IN_PROGRESS"
-                    onclick="resSetBehaviorFilter('IN_PROGRESS')">
-                    <i class="bi bi-hourglass-split text-primary"></i>
-                    <span>กำลังทำข้อสอบอยู่</span>
-                    <span class="pill-count" id="pillCountInProgress">0</span>
-                  </button>
-                  <button type="button" class="behavior-pill" data-filter="NORMAL_0"
-                    onclick="resSetBehaviorFilter('NORMAL_0')">
-                    <i class="bi bi-check-circle-fill text-success"></i>
-                    <span>ปกติ (0 ครั้ง)</span>
-                    <span class="pill-count" id="pillCountNormal">0</span>
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            <!-- KPI สรุปผลคะแนนและการเฝ้าระวังทุจริต -->
-            <div class="row g-3 mb-3">
-              <div class="col-sm-6 col-xl-3">
-                <div class="kpi-card">
-                  <div class="kpi-icon" style="background:#EFF6FF;color:#2563EB;"><i class="bi bi-person-check"></i>
-                  </div>
-                  <div>
-                    <div class="kpi-label">ส่งข้อสอบแล้ว / เป้าหมาย</div>
-                    <div class="kpi-value" id="resKpiSubmitted">0/0</div>
-                  </div>
-                </div>
-              </div>
-              <div class="col-sm-6 col-xl-3">
-                <div class="kpi-card">
-                  <div class="kpi-icon" style="background:#ECFDF5;color:#059669;"><i class="bi bi-calculator"></i>
-                  </div>
-                  <div>
-                    <div class="kpi-label">คะแนนเฉลี่ย (Mean ± S.D.)</div>
-                    <div class="kpi-value fs-4" id="resKpiMean">-</div>
-                  </div>
-                </div>
-              </div>
-              <div class="col-sm-6 col-xl-3">
-                <div class="kpi-card">
-                  <div class="kpi-icon" style="background:#FFFBEB;color:#D97706;"><i class="bi bi-trophy"></i></div>
-                  <div>
-                    <div class="kpi-label">คะแนนสูงสุด / ต่ำสุด</div>
-                    <div class="kpi-value fs-4" id="resKpiMinMax">-</div>
-                  </div>
-                </div>
-              </div>
-              <div class="col-sm-6 col-xl-3">
-                <div class="kpi-card border-danger border-opacity-50">
-                  <div class="kpi-icon" style="background:#FEF2F2;color:#DC2626;"><i
-                      class="bi bi-shield-exclamation"></i></div>
-                  <div>
-                    <div class="kpi-label">พบพฤติกรรมผิดกฎ</div>
-                    <div class="kpi-value text-danger" id="resKpiViolations">0 คน</div>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div class="card-modern">
-              <div class="card-modern-header">
-                <span><i
-                    class="bi bi-clipboard2-pulse text-primary me-2"></i>รายชื่อผู้เข้าสอบและบันทึกพฤติกรรมความสุจริต</span>
-                <span class="small text-muted">คลิกปุ่ม "ดู Log"
-                  เพื่อตรวจสอบช่วงเวลาที่สลับหน้าจอหรือออกจากระบบสอบ</span>
-              </div>
-              <div class="p-3">
-                <div class="table-responsive">
-                  <table class="table table-hover table-modern align-middle mb-0">
-                    <thead>
-                      <tr>
-                        <th>ชั้น/ห้อง</th>
-                        <th class="text-center">เลขที่</th>
-                        <th>รหัสนักเรียน</th>
-                        <th>ชื่อ - นามสกุล</th>
-                        <th class="text-center">คะแนน</th>
-                        <th class="text-center">ร้อยละ</th>
-                        <th class="text-center">เวลาที่ใช้</th>
-                        <th>สถานะการสอบ</th>
-                        <th>พฤติกรรม / ทุจริต</th>
-                        <th class="text-end">จัดการ</th>
-                      </tr>
-                    </thead>
-                    <tbody id="resTableBody">
-                      <tr>
-                        <td colspan="10" class="text-center text-muted py-4">กรุณาเลือกรอบการสอบด้านบน</td>
-                      </tr>
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- ==================== 8. แท็บวิเคราะห์ข้อสอบ (p, r) ==================== -->
-          <div class="tab-pane fade" id="tab-analysis">
-            <div class="card-modern mb-3">
-              <div class="p-3">
-                <div class="row g-2 align-items-end">
-                  <div class="col-md-5">
-                    <label class="form-label mb-1">เลือกรอบการสอบที่ต้องการวิเคราะห์คุณภาพข้อสอบ</label>
-                    <select id="anaSessionSelect" class="form-select form-select-sm"
-                      onchange="anaRunAnalysis()"></select>
-                  </div>
-                  <div class="col-md-7 d-flex flex-wrap gap-2 justify-content-md-end">
-                    <button class="btn btn-sm btn-outline-primary" onclick="anaRunAnalysis()">
-                      <i class="bi bi-arrow-repeat me-1"></i> คำนวณใหม่
-                    </button>
-                    <button class="btn btn-sm btn-success" id="anaBtnExport" onclick="anaExportExcel()" disabled>
-                      <i class="bi bi-file-earmark-excel me-1"></i> ส่งออกผลวิเคราะห์ (.xlsx)
-                    </button>
-                    <button class="btn btn-sm btn-brand" id="anaBtnSaveBack" onclick="anaSaveToBank()" disabled>
-                      <i class="bi bi-cloud-arrow-up me-1"></i> บันทึกค่า p, r กลับเข้าคลังข้อสอบ
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div id="anaSummaryArea" class="mb-3"></div>
-
-            <div class="card-modern mb-3">
-              <div class="card-modern-header">
-                <span><i class="bi bi-table text-primary me-2"></i>ตารางวิเคราะห์ค่าความยาก (p) และอำนาจจำแนก (r)
-                  รายข้อ
-                  (เทคนิค 27% กลุ่มสูง-ต่ำ)</span>
-                <span class="badge bg-light text-dark border fw-normal">ไฮไลต์สีเหลือง =
-                  ข้อสอบที่ควรปรับปรุงหรือตัดทิ้ง</span>
-              </div>
-              <div class="p-3">
-                <div class="table-responsive">
-                  <table class="table table-hover table-modern align-middle mb-0">
-                    <thead>
-                      <tr>
-                        <th class="text-center" style="width:60px;">ข้อที่</th>
-                        <th style="width:130px;">รหัสข้อสอบ</th>
-                        <th>ตัวชี้วัด / เนื้อหาโจทย์ย่อ</th>
-                        <th class="text-center" style="width:130px;">ค่าความยาก (p)</th>
-                        <th style="width:150px;">แปลผลค่า p</th>
-                        <th class="text-center" style="width:130px;">อำนาจจำแนก (r)</th>
-                        <th style="width:170px;">แปลผลค่า r</th>
-                      </tr>
-                    </thead>
-                    <tbody id="anaTableBody">
-                      <tr>
-                        <td colspan="7" class="text-center text-muted py-4">
-                          กรุณาเลือกรอบการสอบเพื่อวิเคราะห์คุณภาพข้อสอบ</td>
-                      </tr>
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            </div>
-
-            <div class="card-modern p-3 bg-light">
-              <div class="row g-3 small">
-                <div class="col-md-6">
-                  <div class="fw-bold text-dark mb-1"><i class="bi bi-info-circle text-primary me-1"></i>
-                    เกณฑ์การแปลผลค่าความยาก ($p$)</div>
-                  <ul class="mb-0 ps-3 text-muted">
-                    <li><strong>$p > 0.80$</strong> : ข้อสอบง่ายมาก (ควรปรับปรุงตัวลวงให้ยากขึ้น)</li>
-                    <li><strong>$0.60 \le p \le 0.80$</strong> : ค่อนข้างง่าย (ใช้ได้)</li>
-                    <li><strong>$0.40 \le p < 0.60$</strong> : ความยากปานกลาง (เหมาะสมดีมาก)</li>
-                    <li><strong>$0.20 \le p < 0.40$</strong> : ค่อนข้างยาก (ใช้ได้)</li>
-                    <li><strong>$p < 0.20$</strong> : ข้อสอบยากมาก (ควรตรวจสอบความชัดเจนของโจทย์)</li>
-                  </ul>
-                </div>
-                <div class="col-md-6">
-                  <div class="fw-bold text-dark mb-1"><i class="bi bi-info-circle text-primary me-1"></i>
-                    เกณฑ์การแปลผลค่าอำนาจจำแนก ($r$)</div>
-                  <ul class="mb-0 ps-3 text-muted">
-                    <li><strong>$r \ge 0.40$</strong> : อำนาจจำแนกดีมาก (แยกคนเก่ง-อ่อนได้ชัดเจน)</li>
-                    <li><strong>$0.30 \le r < 0.40$</strong> : อำนาจจำแนกดี</li>
-                    <li><strong>$0.20 \le r < 0.30$</strong> : อำนาจจำแนกพอใช้ (ควรปรับปรุงเล็กน้อย)</li>
-                    <li><strong>$r < 0.20$</strong> : อำนาจจำแนกต่ำ / ติดลบ (ควรปรับปรุงใหม่หรือตัดทิ้ง)</li>
-                  </ul>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- ==================== 9. ถังขยะ ==================== -->
-          <div class="tab-pane fade" id="tab-trash">
-            <div class="card-modern">
-              <div class="card-modern-header">
-                <span class="text-danger"><i class="bi bi-trash3 me-2"></i>ถังขยะ / กู้คืนข้อสอบที่ลบชั่วคราว</span>
-              </div>
-              <div class="p-3 p-md-4" id="trashListContainer"></div>
             </div>
           </div>
         </div>
-      </main>
+
+        <!-- ==================== 7. แท็บตรวจสอบผล & ทุจริต ==================== -->
+        <div class="tab-pane fade" id="tab-results">
+          <div class="card-modern mb-3">
+            <div class="p-3">
+              <div class="row g-2 align-items-end">
+                <div class="col-md-4">
+                  <label class="form-label mb-1">เลือกรอบการสอบ</label>
+                  <select id="resSessionSelect" class="form-select form-select-sm" onchange="resLoadSession()"></select>
+                </div>
+                <div class="col-md-2">
+                  <label class="form-label mb-1">กรองห้องเรียน</label>
+                  <select id="resRoomFilter" class="form-select form-select-sm" onchange="resRenderTable()">
+                    <option value="">ทุกห้อง</option>
+                  </select>
+                </div>
+                <div class="col-md-6 d-flex flex-wrap gap-2">
+                  <button class="btn btn-sm btn-outline-secondary flex-fill" onclick="resLoadSession()">
+                    <i class="bi bi-arrow-clockwise"></i> รีเฟรชข้อมูล
+                  </button>
+                  <button id="btnResResetRoom" class="btn btn-sm btn-outline-danger flex-fill" onclick="resResetRoom()"
+                    disabled title="กรุณาเลือกห้องเรียนจากตัวกรองด้านซ้ายก่อน">
+                    <i class="bi bi-arrow-counterclockwise"></i> ล้างสิทธิ์ทั้งห้อง (เลือกห้องก่อน)
+                  </button>
+                  <button class="btn btn-sm btn-success flex-fill" onclick="resExportExcel()">
+                    <i class="bi bi-file-earmark-excel"></i> ส่งออก Excel
+                  </button>
+                </div>
+              </div>
+
+              <!-- ตัวกรองพฤติกรรมการสอบแบบคลิกเดียว (One-Click Filter Pills) -->
+              <div class="behavior-pills-bar" id="resBehaviorPills">
+                <button type="button" class="behavior-pill active" data-filter="ALL"
+                  onclick="resSetBehaviorFilter('ALL')">
+                  <i class="bi bi-people"></i>
+                  <span>ทั้งหมด</span>
+                  <span class="pill-count" id="pillCountAll">0</span>
+                </button>
+                <button type="button" class="behavior-pill" data-filter="VIOLATION_GT0"
+                  onclick="resSetBehaviorFilter('VIOLATION_GT0')">
+                  <i class="bi bi-exclamation-triangle-fill text-warning"></i>
+                  <span>พบพฤติกรรมผิดกฎ (&gt; 0 ครั้ง)</span>
+                  <span class="pill-count" id="pillCountViolation">0</span>
+                </button>
+                <button type="button" class="behavior-pill" data-filter="AUTO_SUBMIT_5"
+                  onclick="resSetBehaviorFilter('AUTO_SUBMIT_5')">
+                  <i class="bi bi-slash-circle-fill text-danger"></i>
+                  <span>ถูกบังคับส่งอัตโนมัติ (ครบ 5 ครั้ง)</span>
+                  <span class="pill-count" id="pillCountAuto5">0</span>
+                </button>
+                <button type="button" class="behavior-pill" data-filter="IN_PROGRESS"
+                  onclick="resSetBehaviorFilter('IN_PROGRESS')">
+                  <i class="bi bi-hourglass-split text-primary"></i>
+                  <span>กำลังทำข้อสอบอยู่</span>
+                  <span class="pill-count" id="pillCountInProgress">0</span>
+                </button>
+                <button type="button" class="behavior-pill" data-filter="NORMAL_0"
+                  onclick="resSetBehaviorFilter('NORMAL_0')">
+                  <i class="bi bi-check-circle-fill text-success"></i>
+                  <span>ปกติ (0 ครั้ง)</span>
+                  <span class="pill-count" id="pillCountNormal">0</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- KPI สรุปผลคะแนนและการเฝ้าระวังทุจริต -->
+          <div class="row g-3 mb-3">
+            <div class="col-sm-6 col-xl-3">
+              <div class="kpi-card">
+                <div class="kpi-icon" style="background:#EFF6FF;color:#2563EB;"><i class="bi bi-person-check"></i>
+                </div>
+                <div>
+                  <div class="kpi-label">ส่งข้อสอบแล้ว / เป้าหมาย</div>
+                  <div class="kpi-value" id="resKpiSubmitted">0/0</div>
+                </div>
+              </div>
+            </div>
+            <div class="col-sm-6 col-xl-3">
+              <div class="kpi-card">
+                <div class="kpi-icon" style="background:#ECFDF5;color:#059669;"><i class="bi bi-calculator"></i>
+                </div>
+                <div>
+                  <div class="kpi-label">คะแนนเฉลี่ย (Mean ± S.D.)</div>
+                  <div class="kpi-value fs-4" id="resKpiMean">-</div>
+                </div>
+              </div>
+            </div>
+            <div class="col-sm-6 col-xl-3">
+              <div class="kpi-card">
+                <div class="kpi-icon" style="background:#FFFBEB;color:#D97706;"><i class="bi bi-trophy"></i></div>
+                <div>
+                  <div class="kpi-label">คะแนนสูงสุด / ต่ำสุด</div>
+                  <div class="kpi-value fs-4" id="resKpiMinMax">-</div>
+                </div>
+              </div>
+            </div>
+            <div class="col-sm-6 col-xl-3">
+              <div class="kpi-card border-danger border-opacity-50">
+                <div class="kpi-icon" style="background:#FEF2F2;color:#DC2626;"><i class="bi bi-shield-exclamation"></i>
+                </div>
+                <div>
+                  <div class="kpi-label">พบพฤติกรรมผิดกฎ</div>
+                  <div class="kpi-value text-danger" id="resKpiViolations">0 คน</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card-modern">
+            <div class="card-modern-header">
+              <span><i
+                  class="bi bi-clipboard2-pulse text-primary me-2"></i>รายชื่อผู้เข้าสอบและบันทึกพฤติกรรมความสุจริต</span>
+              <span class="small text-muted">คลิกปุ่ม "ดู Log"
+                เพื่อตรวจสอบช่วงเวลาที่สลับหน้าจอหรือออกจากระบบสอบ</span>
+            </div>
+            <div class="p-3">
+              <div class="table-responsive">
+                <table class="table table-hover table-modern align-middle mb-0">
+                  <thead>
+                    <tr>
+                      <th>ชั้น/ห้อง</th>
+                      <th class="text-center">เลขที่</th>
+                      <th>รหัสนักเรียน</th>
+                      <th>ชื่อ - นามสกุล</th>
+                      <th class="text-center">คะแนน</th>
+                      <th class="text-center">ร้อยละ</th>
+                      <th class="text-center">เวลาที่ใช้</th>
+                      <th>สถานะการสอบ</th>
+                      <th>พฤติกรรม / ทุจริต</th>
+                      <th class="text-end">จัดการ</th>
+                    </tr>
+                  </thead>
+                  <tbody id="resTableBody">
+                    <tr>
+                      <td colspan="10" class="text-center text-muted py-4">กรุณาเลือกรอบการสอบด้านบน</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ==================== 8. แท็บวิเคราะห์ข้อสอบ (p, r) ==================== -->
+        <div class="tab-pane fade" id="tab-analysis">
+          <div class="card-modern mb-3">
+            <div class="p-3">
+              <div class="row g-2 align-items-end">
+                <div class="col-md-5">
+                  <label class="form-label mb-1">เลือกรอบการสอบที่ต้องการวิเคราะห์คุณภาพข้อสอบ</label>
+                  <select id="anaSessionSelect" class="form-select form-select-sm" onchange="anaRunAnalysis()"></select>
+                </div>
+                <div class="col-md-7 d-flex flex-wrap gap-2 justify-content-md-end">
+                  <button class="btn btn-sm btn-outline-primary" onclick="anaRunAnalysis()">
+                    <i class="bi bi-arrow-repeat me-1"></i> คำนวณใหม่
+                  </button>
+                  <button class="btn btn-sm btn-success" id="anaBtnExport" onclick="anaExportExcel()" disabled>
+                    <i class="bi bi-file-earmark-excel me-1"></i> ส่งออกผลวิเคราะห์ (.xlsx)
+                  </button>
+                  <button class="btn btn-sm btn-brand" id="anaBtnSaveBack" onclick="anaSaveToBank()" disabled>
+                    <i class="bi bi-cloud-arrow-up me-1"></i> บันทึกค่า p, r กลับเข้าคลังข้อสอบ
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div id="anaSummaryArea" class="mb-3"></div>
+
+          <div class="card-modern mb-3">
+            <div class="card-modern-header">
+              <span><i class="bi bi-table text-primary me-2"></i>ตารางวิเคราะห์ค่าความยาก (p) และอำนาจจำแนก (r)
+                รายข้อ
+                (เทคนิค 27% กลุ่มสูง-ต่ำ)</span>
+              <span class="badge bg-light text-dark border fw-normal">ไฮไลต์สีเหลือง =
+                ข้อสอบที่ควรปรับปรุงหรือตัดทิ้ง</span>
+            </div>
+            <div class="p-3">
+              <div class="table-responsive">
+                <table class="table table-hover table-modern align-middle mb-0">
+                  <thead>
+                    <tr>
+                      <th class="text-center" style="width:60px;">ข้อที่</th>
+                      <th style="width:130px;">รหัสข้อสอบ</th>
+                      <th>ตัวชี้วัด / เนื้อหาโจทย์ย่อ</th>
+                      <th class="text-center" style="width:130px;">ค่าความยาก (p)</th>
+                      <th style="width:150px;">แปลผลค่า p</th>
+                      <th class="text-center" style="width:130px;">อำนาจจำแนก (r)</th>
+                      <th style="width:170px;">แปลผลค่า r</th>
+                    </tr>
+                  </thead>
+                  <tbody id="anaTableBody">
+                    <tr>
+                      <td colspan="7" class="text-center text-muted py-4">
+                        กรุณาเลือกรอบการสอบเพื่อวิเคราะห์คุณภาพข้อสอบ</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <div class="card-modern p-3 bg-light">
+            <div class="row g-3 small">
+              <div class="col-md-6">
+                <div class="fw-bold text-dark mb-1"><i class="bi bi-info-circle text-primary me-1"></i>
+                  เกณฑ์การแปลผลค่าความยาก ($p$)</div>
+                <ul class="mb-0 ps-3 text-muted">
+                  <li><strong>$p > 0.80$</strong> : ข้อสอบง่ายมาก (ควรปรับปรุงตัวลวงให้ยากขึ้น)</li>
+                  <li><strong>$0.60 \le p \le 0.80$</strong> : ค่อนข้างง่าย (ใช้ได้)</li>
+                  <li><strong>$0.40 \le p < 0.60$</strong> : ความยากปานกลาง (เหมาะสมดีมาก)</li>
+                  <li><strong>$0.20 \le p < 0.40$</strong> : ค่อนข้างยาก (ใช้ได้)</li>
+                  <li><strong>$p < 0.20$</strong> : ข้อสอบยากมาก (ควรตรวจสอบความชัดเจนของโจทย์)</li>
+                </ul>
+              </div>
+              <div class="col-md-6">
+                <div class="fw-bold text-dark mb-1"><i class="bi bi-info-circle text-primary me-1"></i>
+                  เกณฑ์การแปลผลค่าอำนาจจำแนก ($r$)</div>
+                <ul class="mb-0 ps-3 text-muted">
+                  <li><strong>$r \ge 0.40$</strong> : อำนาจจำแนกดีมาก (แยกคนเก่ง-อ่อนได้ชัดเจน)</li>
+                  <li><strong>$0.30 \le r < 0.40$</strong> : อำนาจจำแนกดี</li>
+                  <li><strong>$0.20 \le r < 0.30$</strong> : อำนาจจำแนกพอใช้ (ควรปรับปรุงเล็กน้อย)</li>
+                  <li><strong>$r < 0.20$</strong> : อำนาจจำแนกต่ำ / ติดลบ (ควรปรับปรุงใหม่หรือตัดทิ้ง)</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ==================== 9. ถังขยะ ==================== -->
+        <div class="tab-pane fade" id="tab-trash">
+          <div class="card-modern">
+            <div class="card-modern-header">
+              <span class="text-danger"><i class="bi bi-trash3 me-2"></i>ถังขยะ / กู้คืนข้อสอบที่ลบชั่วคราว</span>
+            </div>
+            <div class="p-3 p-md-4" id="trashListContainer"></div>
+          </div>
+        </div>
     </div>
+    </main>
+  </div>
   </div>
 
   <!-- ==================== Modal กลางสำหรับแสดงรายละเอียด/Log ==================== -->
