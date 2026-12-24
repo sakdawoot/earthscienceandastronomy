@@ -1067,97 +1067,104 @@
                           </div>
                         </div>
                       </div>
-                    </div>
-                    <!-- ตั้งค่าเอกสาร PDF ประกอบการสอบ (เลือกได้ 3 โหมด) -->
-                    <div class="col-12 pt-2">
-                      <div class="bg-light p-3 rounded-3 border">
-                        <label class="form-label small fw-bold mb-1" for="oePdfMode">
-                          <i class="bi bi-file-earmark-pdf text-danger me-1"></i>
-                          เอกสารประกอบการสอบ (PDF ระหว่างทำข้อสอบ)
-                        </label>
-                        <select id="oePdfMode" class="form-select form-select-sm" onchange="oeOnPdfModeChange()">
-                          <option value="none">ไม่อนุญาตให้เปิดดูเอกสาร (Closed-Book)</option>
-                          <option value="student_upload">อนุญาตให้นักเรียนแนบ PDF เอง (Open-Book ·
-                            อ่านจากเครื่องนักเรียน)</option>
-                          <option value="teacher_only">ใช้เฉพาะเอกสาร PDF ที่ครูแนบให้เท่านั้น (เก็บใน Supabase Storage)
-                          </option>
-                        </select>
 
-                        <!-- โหมด 2: นักเรียนแนบเอง -->
-                        <div id="oePdfStudentWrap" class="row g-2 mt-2 d-none">
-                          <div class="col-sm-6">
-                            <label class="form-label small mb-1" for="oeMaxPdfFiles">จำนวนไฟล์ PDF สูงสุด (1–10
-                              ไฟล์)</label>
-                            <input id="oeMaxPdfFiles" type="number" min="1" max="10" value="1"
-                              class="form-control form-control-sm">
-                          </div>
-                          <div class="col-sm-6">
-                            <label class="form-label small mb-1" for="oeMaxPdfSize">ขนาดสูงสุดต่อไฟล์ (1–50 MB)</label>
-                            <input id="oeMaxPdfSize" type="number" min="1" max="50" value="20"
-                              class="form-control form-control-sm">
-                          </div>
-                          <div class="col-12">
-                            <div class="form-text text-muted mb-0">
-                              ไฟล์จะถูกเปิดอ่านในเครื่องนักเรียนผ่าน PDF.js โดยไม่เปลืองพื้นที่ Supabase Storage
-                              (ควรให้นักเรียนแนบก่อนกดเริ่มสอบ)
-                            </div>
-                          </div>
-                        </div>
-
-                        <!-- โหมด 3: ครูแนบเอกสารกลาง -->
-                        <div id="oePdfTeacherWrap" class="mt-2 d-none">
-                          <label class="form-label small mb-1" for="oeTeacherPdfFile">
-                            อัปโหลดไฟล์ PDF ต้นฉบับ (สูงสุด 10 ไฟล์, ไม่เกิน 50 MB/ไฟล์)
+                      <!-- แก้ไขจุดที่ 1: ย้ายส่วน PDF เข้ามาอยู่ภายใน row g-2 -->
+                      <!-- ตั้งค่าเอกสาร PDF ประกอบการสอบ (เลือกได้ 3 โหมด) -->
+                      <div class="col-12 pt-2">
+                        <div class="bg-light p-3 rounded-3 border">
+                          <label class="form-label small fw-bold mb-1" for="oePdfMode">
+                            <i class="bi bi-file-earmark-pdf text-danger me-1"></i>
+                            เอกสารประกอบการสอบ (PDF ระหว่างทำข้อสอบ)
                           </label>
-                          <input id="oeTeacherPdfFile" type="file" class="form-control form-control-sm mb-2"
-                            accept="application/pdf,.pdf" multiple onchange="oeHandleNewTeacherPdfFiles(event)">
+                          <select id="oePdfMode" class="form-select form-select-sm" onchange="oeOnPdfModeChange()">
+                            <option value="none">ไม่อนุญาตให้เปิดดูเอกสาร (Closed-Book)</option>
+                            <option value="student_upload">อนุญาตให้นักเรียนแนบ PDF เอง (Open-Book ·
+                              อ่านจากเครื่องนักเรียน)</option>
+                            <option value="teacher_only">ใช้เฉพาะเอกสาร PDF ที่ครูแนบให้เท่านั้น (เก็บใน Supabase
+                              Storage)
+                            </option>
+                          </select>
 
-                          <div class="row g-1 mb-2">
-                            <div class="col-sm-4">
-                              <input id="oeTeacherPdfUrlName" type="text" class="form-control form-control-sm"
-                                placeholder="ชื่อเอกสาร (เช่น ตารางสูตร.pdf)">
+                          <!-- โหมด 2: นักเรียนแนบเอง -->
+                          <div id="oePdfStudentWrap" class="row g-2 mt-2 d-none">
+                            <div class="col-sm-6">
+                              <label class="form-label small mb-1" for="oeMaxPdfFiles">จำนวนไฟล์ PDF สูงสุด (1–10
+                                ไฟล์)</label>
+                              <input id="oeMaxPdfFiles" type="number" min="1" max="10" value="1"
+                                class="form-control form-control-sm">
                             </div>
                             <div class="col-sm-6">
-                              <input id="oeTeacherPdfUrlInput" type="url" class="form-control form-control-sm"
-                                placeholder="หรือวาง URL ไฟล์ PDF โดยตรง (https://...)">
+                              <label class="form-label small mb-1" for="oeMaxPdfSize">ขนาดสูงสุดต่อไฟล์ (1–50
+                                MB)</label>
+                              <input id="oeMaxPdfSize" type="number" min="1" max="50" value="20"
+                                class="form-control form-control-sm">
                             </div>
-                            <div class="col-sm-2">
-                              <button type="button" class="btn btn-sm btn-outline-primary w-100"
-                                onclick="oeAddNewTeacherPdfUrl()">เพิ่ม URL</button>
+                            <div class="col-12">
+                              <div class="form-text text-muted mb-0">
+                                ไฟล์จะถูกเปิดอ่านในเครื่องนักเรียนผ่าน PDF.js โดยไม่เปลืองพื้นที่ Supabase Storage
+                                (ควรให้นักเรียนแนบก่อนกดเริ่มสอบ)
+                              </div>
                             </div>
                           </div>
 
-                          <div id="oeTeacherPdfList" class="border rounded-2 bg-white p-2"></div>
-                          <div class="form-text text-muted mb-0">
-                            หลีกเลี่ยงลิงก์แชร์ Google Drive เนื่องจากติด CORS ทำให้ PDF.js แสดงผลไม่ได้ —
-                            แนะนำให้อัปโหลดตรงด้านบน
+                          <!-- โหมด 3: ครูแนบเอกสารกลาง -->
+                          <div id="oePdfTeacherWrap" class="mt-2 d-none">
+                            <label class="form-label small mb-1" for="oeTeacherPdfFile">
+                              อัปโหลดไฟล์ PDF ต้นฉบับ (สูงสุด 10 ไฟล์, ไม่เกิน 50 MB/ไฟล์)
+                            </label>
+                            <input id="oeTeacherPdfFile" type="file" class="form-control form-control-sm mb-2"
+                              accept="application/pdf,.pdf" multiple onchange="oeHandleNewTeacherPdfFiles(event)">
+
+                            <div class="row g-1 mb-2">
+                              <div class="col-sm-4">
+                                <input id="oeTeacherPdfUrlName" type="text" class="form-control form-control-sm"
+                                  placeholder="ชื่อเอกสาร (เช่น ตารางสูตร.pdf)">
+                              </div>
+                              <div class="col-sm-6">
+                                <input id="oeTeacherPdfUrlInput" type="url" class="form-control form-control-sm"
+                                  placeholder="หรือวาง URL ไฟล์ PDF โดยตรง (https://...)">
+                              </div>
+                              <div class="col-sm-2">
+                                <button type="button" class="btn btn-sm btn-outline-primary w-100"
+                                  onclick="oeAddNewTeacherPdfUrl()">เพิ่ม URL</button>
+                              </div>
+                            </div>
+
+                            <div id="oeTeacherPdfList" class="border rounded-2 bg-white p-2"></div>
+                            <div class="form-text text-muted mb-0">
+                              หลีกเลี่ยงลิงก์แชร์ Google Drive เนื่องจากติด CORS ทำให้ PDF.js แสดงผลไม่ได้ —
+                              แนะนำให้อัปโหลดตรงด้านบน
+                            </div>
                           </div>
                         </div>
                       </div>
-                    </div>
-                  </div>
-                  <div class="mt-3 text-end">
-                    <button type="button" id="oeBtnCreateSession" class="btn btn-success px-4"
-                      onclick="oeCreateSession()">
-                      <i class="bi bi-plus-circle me-1"></i> สร้างรอบการสอบออนไลน์
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
+                    </div> <!-- ปิด row g-2 -->
 
-          <div class="card-modern">
-            <div class="card-modern-header">
-              <span><i class="bi bi-list-check text-primary me-2"></i>3) รายการรอบสอบทั้งหมดและทางลัดตรวจสอบ</span>
-              <button class="btn btn-sm btn-outline-secondary" onclick="oeLoad()"><i class="bi bi-arrow-clockwise"></i>
-                รีเฟรช</button>
-            </div>
-            <div class="p-3">
-              <div id="oeSessions" class="table-responsive"></div>
-            </div>
-          </div>
-          <!-- </div> -->
+                    <!-- แก้ไขจุดที่ 2: ปุ่มสร้างรอบสอบอยู่ใน p-3 เพื่อได้ระยะขอบที่สวยงาม -->
+                    <div class="mt-3 text-end">
+                      <button type="button" id="oeBtnCreateSession" class="btn btn-success px-4"
+                        onclick="oeCreateSession()">
+                        <i class="bi bi-plus-circle me-1"></i> สร้างรอบการสอบออนไลน์
+                      </button>
+                    </div>
+                  </div> <!-- ปิด p-3 -->
+                </div> <!-- ปิด card-modern h-100 -->
+              </div> <!-- ปิด col-lg-7 -->
+            </div> <!-- ปิด row g-3 mb-3 -->
+
+            <!-- แก้ไขจุดที่ 3: เอา </div> ที่เกินออก การ์ดข้อ 3 จึงกลับมาอยู่ภายใน #tab-online -->
+            <div class="card-modern">
+              <div class="card-modern-header">
+                <span><i class="bi bi-list-check text-primary me-2"></i>3) รายการรอบสอบทั้งหมดและทางลัดตรวจสอบ</span>
+                <button class="btn btn-sm btn-outline-secondary" onclick="oeLoad()"><i
+                    class="bi bi-arrow-clockwise"></i>
+                  รีเฟรช</button>
+              </div>
+              <div class="p-3">
+                <div id="oeSessions" class="table-responsive"></div>
+              </div>
+            </div> <!-- ปิด card-modern ข้อ 3 -->
+          </div> <!-- ปิด #tab-online (นำคอมเมนต์ออกแล้ว) -->
 
           <!-- ==================== 6. แท็บจัดการนักเรียน ==================== -->
           <div class="tab-pane fade" id="tab-students">
