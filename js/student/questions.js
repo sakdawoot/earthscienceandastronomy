@@ -1411,9 +1411,9 @@ async function submitExam(isTimeout, isCheatAutoSubmit) {
       is_cheat_auto_submit: Boolean(isCheatAutoSubmit)
     }, { timeoutMs: 25000 });
 
-    if (typeof pdfViewerResetForLogout === 'function') pdfViewerResetForLogout();
     stopExamTimers();
     hideAllAppModals();
+    if (typeof pdfViewerResetForExamEnd === 'function') pdfViewerResetForExamEnd(se.session_id);
     try { localStorage.removeItem(st.localKey); } catch (_) { }
     EXAM_STATE = null;
     HAS_UNSAVED_ANSWERS = false;

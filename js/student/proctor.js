@@ -77,11 +77,11 @@ const DOM_GUARD_SKIP_TAGS = new Set([
 ]);
 
 function shouldSkipDomGuardNode(node) {
-  if (typeof isPdfViewerTarget === 'function' && isPdfViewerTarget(node)) return true;
   if (!node || node.nodeType !== 1) return true;
   const tag = (node.tagName || '').toUpperCase();
   if (tag.startsWith('MJX-') || DOM_GUARD_SKIP_TAGS.has(tag)) return true;
   if (node.id === 'watermarkLayer' || (node.closest && node.closest('#watermarkLayer'))) return true;
+  if (node.id === 'floatingPdfViewer' || (node.closest && node.closest('#floatingPdfViewer'))) return true;
   return false;
 }
 
@@ -386,14 +386,7 @@ async function flushSecurityEventQueue() {
 }
 
 async function recordCheatViolation(reasonCode, reasonLabel, opts = {}) {
-  const _pdfPickerExempt = ['BLUR', 'WINDOW_BLUR', 'FOCUS_LOSS', 'TAB_SWITCH', 'OVERLAY', 'EXIT_FULLSCREEN', 'FULLSCREEN_EXIT'];
-  if (
-    typeof isInPdfFilePickerGrace === 'function' &&
-    isInPdfFilePickerGrace() &&
-    _pdfPickerExempt.some((k) => String(reasonCode || '').toUpperCase().includes(k))
-  ) {
-    return;
-  }
+
   if (!isExamActive() || EXAM_STATE.isSubmitting) return;
 
   const now = Date.now();
@@ -543,16 +536,17 @@ function initAntiCheatListeners() {
     }
   });
 
-  // 6. ป้องกันคลิกขวา คัดลอก ตัด วาง ลากข้อความ (ยกเว้นเครื่องคิดเลข, กล่องกรอกคำตอบ และการลากข้อเรียงลำดับ)
+  // 6. ป้องกันคลิกขวา คัดลอก ตัด วาง ลากข้อความ (ยกเว้นเครื่องคิดเลข, แถบควบคุมหน้าต่าง PDF, กล่องกรอกคำตอบ และการลากข้อเรียงลำดับ)
   ['contextmenu', 'copy', 'cut', 'paste', 'dragstart', 'selectstart'].forEach(evtName => {
     document.addEventListener(evtName, (e) => {
       if (!isExamActive()) return;
       if (isCalculatorTarget(e.target)) return;
-      if (typeof isPdfViewerTarget === 'function' && isPdfViewerTarget(e.target)) {
-        // อนุญาตลากหัวหน้าต่าง/ปรับขนาด/พิมพ์เลขหน้า แต่ยังคงกันคลิกขวา-คัดลอกบน Canvas ข้อสอบ/เอกสาร
-        const isCtrl = typeof isPdfViewerControlTarget === 'function' && isPdfViewerControlTarget(e.target);
-        if (isCtrl && (evtName === 'dragstart' || evtName === 'selectstart' || evtName === 'paste')) return;
-        if (evtName === 'pointerdown' || evtName === 'click') return;
+      if (
+        (evtName === 'dragstart' || evtName === 'selectstart') &&
+        typeof isPdfViewerControlTarget === 'function' &&
+        isPdfViewerControlTarget(e.target)
+      ) {
+        return;
       }
       if (evtName === 'dragstart' && e.target && e.target.closest && e.target.closest('.order-item[draggable="true"]')) {
         return;
@@ -1081,13 +1075,10 @@ function updateProctorBadge() {
     return wGap > CFG.DEVTOOLS_WIDTH_GAP_PX || hGap > CFG.DEVTOOLS_HEIGHT_GAP_PX;
   }
 
-  function v6EmitViolation(code, reasonLabel, isPolling) {
+  ffunction v6EmitViolation(code, reasonLabel, isPolling) {
     if (!v6IsExamActive() || v6IsSubmitting()) return;
     v6RemoveAnyCurtain();
     v6LogEvent('EMIT ' + code + (isPolling ? ' (poll)' : ' (evt)'));
-    if (typeof isInPdfFilePickerGrace === 'function' && isInPdfFilePickerGrace() && /BLUR|TAB_SWITCH|FOCUS|FULLSCREEN|OVERLAY/i.test(String(code || ''))) {
-      return;
-    }
     if (typeof window.recordCheatViolation === 'function') {
       window.recordCheatViolation(code, reasonLabel, { isPolling: Boolean(isPolling), __fromV6: true });
     }

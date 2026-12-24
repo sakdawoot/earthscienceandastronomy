@@ -745,18 +745,12 @@
       <div class="pdfv-filebar">
         <select id="pdfvFileSelect" class="pdfv-file-select" aria-label="เลือกไฟล์เอกสาร PDF"
           onchange="pdfvSelectFile(this.value)">
-          <option value="">-- ยังไม่มีเอกสาร --</option>
+          <option value="">-- ไม่มีเอกสาร PDF --</option>
         </select>
-        <button type="button" id="pdfvBtnUpload" class="pdfv-btn pdfv-btn-primary hidden"
-          onclick="pdfvTriggerFileUpload()" title="เลือกไฟล์ PDF จากเครื่อง">
-          <i class="bi bi-upload"></i> เลือก PDF
-        </button>
-        <button type="button" id="pdfvBtnRemoveFile" class="pdfv-btn pdfv-btn-danger hidden"
-          onclick="pdfvRemoveActiveFile()" title="นำไฟล์ที่เปิดอยู่ออก">
-          <i class="bi bi-trash"></i>
-        </button>
-        <input type="file" id="pdfvFileInput" class="d-none" accept="application/pdf,.pdf" multiple
-          onchange="pdfvHandleFileSelected(event)">
+        <span class="badge bg-secondary bg-opacity-25 text-light border border-secondary border-opacity-50"
+          style="font-size:10.5px;">
+          <i class="bi bi-eye me-1"></i>ดูได้อย่างเดียว
+        </span>
       </div>
 
       <div class="pdfv-limit-hint hidden" id="pdfvLimitHint"></div>
@@ -994,11 +988,11 @@
   <!-- #endregion -->
 
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
-  <script src="./js/student/api.js?v=20261223"></script>
-  <script src="./js/student/questions.js?v=20261223"></script>
+  <script src="./js/student/api.js?v=20261224"></script>
+  <script src="./js/student/questions.js?v=20261224"></script>
   <script src="./js/student/proctor.js?v=20261224"></script>
-  <script src="./js/student/casio-fx350.js?v=20261223"></script>
-  <script src="./js/student/pdf-viewer.js?v=20261223"></script>
+  <script src="./js/student/casio-fx350.js?v=20261224"></script>
+  <script src="./js/student/pdf-viewer.js?v=20261224"></script>
 </body>
 
 </html>

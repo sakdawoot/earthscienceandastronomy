@@ -1,21 +1,20 @@
-// #region JS: Floating PDF Viewer (PDF.js + Proctor-Safe)
+// #region JS: Floating PDF Viewer (Pre-Attach on Portal + Read-Only During Exam)
 (function () {
   const PDFJS_WORKER_URL = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
   const PDFV_MAX_FILES_HARD = 10;
   const PDFV_MAX_MB_HARD = 50;
-  const PDFV_PICKER_GRACE_MS = 60000; // เพดานสูงสุด 60 วินาที และปิดทันทีเมื่อเลือก/ยกเลิกไฟล์
 
-  // ตัวแปรสื่อสารกับ proctor.js / api.js
+  // ตัวแปรสื่อสารกับ proctor.js / api.js (ไม่มี File Picker Grace ระหว่างสอบแล้ว)
   window.LAST_PDF_INTERACTION_MS = 0;
   window.IS_DRAGGING_PDF = false;
-  window.PDF_FILE_PICKER_GRACE_UNTIL_MS = 0;
 
   const PDFV_STATE = {
-    mode: 'none', // none | student_upload | teacher_only
-    sessionId: '',
-    maxFiles: 0,
-    maxSizeMb: 20,
-    files: [], // [{ id, name, size, source: 'teacher'|'local', url?, bytes? }]
+    mode: 'none',           // none | student_upload | teacher_only
+    context: 'none',        // none | portal_preview | exam
+    activeSessionId: '',
+    // เก็บไฟล์ PDF ที่นักเรียนแนบไว้ก่อนเข้าสอบ แยกตาม session_id -> [{ id, name, size, source:'local', bytes:Uint8Array }]
+    preattachedBySession: new Map(),
+    files: [],              // รายการไฟล์ที่แสดงอยู่ในหน้าต่าง PDF ปัจจุบัน
     activeFileId: '',
     pdfDoc: null,
     renderTask: null,
@@ -28,7 +27,6 @@
     isOpen: false,
     isMinimized: false,
     isMaximized: false,
-    pickerTimer: null,
     initialized: false,
     lastLayoutPos: null
   };
@@ -39,6 +37,10 @@
       '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
     }[c]));
   };
+
+  function pdfvSafeDomId(sid) {
+    return String(sid || '').replace(/[^a-zA-Z0-9_-]/g, (ch) => `_${ch.charCodeAt(0).toString(16)}_`);
+  }
 
   function pdfvFormatBytes(bytes) {
     const n = Number(bytes) || 0;
@@ -61,8 +63,23 @@
     return Boolean(file && (file.type === 'application/pdf' || /\.pdf$/i.test(file.name || '')));
   }
 
-  function pdfvGetSessionConfig() {
-    const se = (typeof EXAM_STATE !== 'undefined' && EXAM_STATE && EXAM_STATE.session) ? EXAM_STATE.session : null;
+  function pdfvIsExamRunning() {
+    return typeof isExamActive === 'function' ? isExamActive() : Boolean(typeof EXAM_STATE !== 'undefined' && EXAM_STATE);
+  }
+
+  function pdfvFindSessionObj(sessionId) {
+    const sid = String(sessionId || '');
+    if (!sid) return null;
+    if (typeof EXAM_STATE !== 'undefined' && EXAM_STATE && EXAM_STATE.session && String(EXAM_STATE.session.session_id) === sid) {
+      return EXAM_STATE.session;
+    }
+    if (typeof PORTAL_SESSIONS !== 'undefined' && Array.isArray(PORTAL_SESSIONS)) {
+      return PORTAL_SESSIONS.find((s) => String(s.session_id) === sid) || null;
+    }
+    return null;
+  }
+
+  function pdfvNormalizeSessionConfig(se) {
     if (!se) {
       return { sessionId: '', mode: 'none', maxFiles: 0, maxSizeMb: 20, teacherPdfs: [] };
     }
@@ -99,12 +116,21 @@
     };
   }
 
+  function pdfvGetPreattachedList(sessionId) {
+    const sid = String(sessionId || '');
+    return PDFV_STATE.preattachedBySession.get(sid) || [];
+  }
+
   function pdfvEnsureWorker() {
     if (window.pdfjsLib && window.pdfjsLib.GlobalWorkerOptions) {
       window.pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS_WORKER_URL;
       return true;
     }
     return false;
+  }
+
+  function pdfvEl(id) {
+    return document.getElementById(id);
   }
 
   // ==================== การสื่อสารกับระบบกันโกง (Proctor) ====================
@@ -121,7 +147,7 @@
     ));
   };
 
-  // อนุญาต dragstart / selectstart เฉพาะส่วนควบคุมหน้าต่าง PDF (กันลาก/คัดลอกเนื้อหาบน Canvas)
+  // อนุญาต dragstart / selectstart เฉพาะแถบควบคุมหน้าต่าง PDF (คงการบล็อกคลิกขวา/คัดลอกบน Canvas)
   window.isPdfViewerControlTarget = function (node) {
     return Boolean(node && node.closest && (
       node.closest('#pdfvDragHandle') ||
@@ -129,39 +155,14 @@
       node.closest('.pdfv-toolbar') ||
       node.closest('.pdfv-filebar') ||
       node.closest('#pdfvPageInput') ||
-      node.closest('#pdfvFileSelect') ||
-      node.closest('#pdfvFileInput')
+      node.closest('#pdfvFileSelect')
     ));
   };
 
-  function beginPdfFilePickerGrace(ms = PDFV_PICKER_GRACE_MS) {
-    if (PDFV_STATE.mode !== 'student_upload') return;
-    window.PDF_FILE_PICKER_GRACE_UNTIL_MS = Date.now() + ms;
-    window.markPdfInteraction();
-    if (PDFV_STATE.pickerTimer) clearTimeout(PDFV_STATE.pickerTimer);
-    PDFV_STATE.pickerTimer = setTimeout(() => {
-      endPdfFilePickerGrace();
-    }, ms + 200);
-  }
-
-  function endPdfFilePickerGrace() {
-    if (PDFV_STATE.pickerTimer) {
-      clearTimeout(PDFV_STATE.pickerTimer);
-      PDFV_STATE.pickerTimer = null;
-    }
-    window.PDF_FILE_PICKER_GRACE_UNTIL_MS = 0;
-  }
-
-  window.isInPdfFilePickerGrace = function () {
-    if (PDFV_STATE.mode !== 'student_upload') return false;
-    if (typeof isExamActive === 'function' && !isExamActive()) return false;
-    return Date.now() < (window.PDF_FILE_PICKER_GRACE_UNTIL_MS || 0);
-  };
-
-  // สลับลำดับ z-index หน้าต่าง PDF กับเครื่องคิดเลข CASIO
+  // สลับลำดับ z-index ระหว่างหน้าต่าง PDF กับเครื่องคิดเลข CASIO (ยังอยู่ใต้ Bootstrap Modal 1055)
   window.bringFloatingWindowToFront = function (targetId) {
-    const pdfEl = document.getElementById('floatingPdfViewer');
-    const calcEl = document.getElementById('floatingCalc');
+    const pdfEl = pdfvEl('floatingPdfViewer');
+    const calcEl = pdfvEl('floatingCalc');
     if (targetId === 'floatingPdfViewer') {
       if (pdfEl) {
         pdfEl.classList.add('is-front');
@@ -177,25 +178,250 @@
     }
   };
 
-  // ==================== การจัดการสถานะ & UI ====================
-  function pdfvEl(id) {
-    return document.getElementById(id);
+  // ==================== กล่องแนบไฟล์ก่อนเข้าสอบ (Portal Cards & Start Rules Chip) ====================
+  window.getPortalPdfStatusChipHTML = function (se) {
+    const cfg = pdfvNormalizeSessionConfig(se);
+    if (cfg.mode === 'teacher_only') {
+      return `<span class="meta-chip text-primary bg-primary bg-opacity-10"><i class="bi bi-file-earmark-pdf"></i> เอกสารครู ${cfg.teacherPdfs.length} ไฟล์</span>`;
+    }
+    if (cfg.mode === 'student_upload') {
+      const cnt = pdfvGetPreattachedList(cfg.sessionId).length;
+      if (cnt > 0) {
+        return `<span class="meta-chip text-success bg-success bg-opacity-10"><i class="bi bi-file-earmark-check-fill"></i> แนบ PDF แล้ว ${cnt}/${cfg.maxFiles} ไฟล์ (ดูได้อย่างเดียวขณะสอบ)</span>`;
+      }
+      return `<span class="meta-chip text-warning bg-warning bg-opacity-25 text-dark"><i class="bi bi-exclamation-circle"></i> ยังไม่ได้แนบ PDF (ขณะสอบแนบเพิ่มไม่ได้)</span>`;
+    }
+    return '';
+  };
+
+  function pdfvBuildAttachBoxInnerHTML(se, canAttach) {
+    const cfg = pdfvNormalizeSessionConfig(se);
+    if (cfg.mode === 'none') return '';
+
+    if (cfg.mode === 'teacher_only') {
+      return `
+        <div class="pdfv-card-box is-teacher">
+          <div class="pdfv-card-head">
+            <span><i class="bi bi-file-earmark-pdf-fill text-primary me-1"></i>เอกสารประกอบจากครู</span>
+            <span class="badge bg-primary bg-opacity-10 text-primary">${cfg.teacherPdfs.length} ไฟล์</span>
+          </div>
+          <div class="pdfv-card-note">เปิดดูได้ภายในหน้าสอบหลังกดเริ่มทำข้อสอบ</div>
+        </div>
+      `;
+    }
+
+    const list = pdfvGetPreattachedList(cfg.sessionId);
+    const sidEsc = pdfvEsc(cfg.sessionId);
+    const safeId = pdfvSafeDomId(cfg.sessionId);
+    const isFull = list.length >= cfg.maxFiles;
+
+    const filesHTML = list.length
+      ? `<div class="pdfv-card-files">
+          ${list.map((f) => `
+            <div class="pdfv-card-file-item">
+              <div class="pdfv-card-file-name" title="${pdfvEsc(f.name)}">
+                <i class="bi bi-file-earmark-pdf-fill text-danger flex-shrink-0"></i>
+                <span class="text-truncate">${pdfvEsc(f.name)}</span>
+                <span class="pdfv-card-file-size">${pdfvEsc(pdfvFormatBytes(f.size))}</span>
+              </div>
+              <div class="pdfv-card-file-actions">
+                <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2"
+                  title="ดูตัวอย่างไฟล์"
+                  onclick="pdfvPreviewPortalFile('${sidEsc}', '${pdfvEsc(f.id)}')">
+                  <i class="bi bi-eye"></i>
+                </button>
+                ${canAttach ? `
+                  <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2"
+                    title="นำไฟล์ออก"
+                    onclick="pdfvRemovePortalFile('${sidEsc}', '${pdfvEsc(f.id)}')">
+                    <i class="bi bi-x-lg"></i>
+                  </button>
+                ` : ''}
+              </div>
+            </div>
+          `).join('')}
+        </div>`
+      : `<div class="pdfv-card-empty">ยังไม่ได้แนบไฟล์ PDF</div>`;
+
+    const attachCtrlHTML = canAttach
+      ? `
+        <div class="d-flex align-items-center justify-content-between gap-2 mt-2 flex-wrap">
+          <button type="button" class="btn btn-sm ${isFull ? 'btn-outline-secondary' : 'btn-outline-primary'} rounded-3 fw-semibold"
+            ${isFull ? 'disabled' : ''}
+            onclick="pdfvTriggerPortalUpload('${safeId}')">
+            <i class="bi bi-paperclip me-1"></i>${isFull ? 'แนบครบจำนวนแล้ว' : 'แนบไฟล์ PDF'}
+          </button>
+          <span class="pdfv-card-limit">สูงสุด ${cfg.maxFiles} ไฟล์ · ไม่เกิน ${cfg.maxSizeMb} MB/ไฟล์</span>
+        </div>
+        <input type="file" id="pdfvPortalInput_${safeId}" class="d-none"
+          accept="application/pdf,.pdf" ${cfg.maxFiles > 1 ? 'multiple' : ''}
+          onchange="pdfvHandlePortalFileSelect(event, '${sidEsc}')">
+      `
+      : '';
+
+    return `
+      <div class="pdfv-card-box ${list.length ? 'has-files' : ''}">
+        <div class="pdfv-card-head">
+          <span><i class="bi bi-file-earmark-pdf-fill text-danger me-1"></i>แนบเอกสาร PDF ก่อนเข้าสอบ (Open-Book)</span>
+          <span class="badge ${list.length ? 'bg-success bg-opacity-10 text-success' : 'bg-secondary bg-opacity-10 text-secondary'}">${list.length}/${cfg.maxFiles}</span>
+        </div>
+        ${filesHTML}
+        ${attachCtrlHTML}
+        <div class="pdfv-card-note mt-1">
+          <i class="bi bi-shield-check me-1"></i>ขณะทำข้อสอบจะเปิดดูได้อย่างเดียว (แนบเพิ่มไม่ได้) · ไฟล์อ่านในเครื่องเท่านั้น หากรีเฟรชหน้าเว็บต้องแนบใหม่
+        </div>
+      </div>
+    `;
   }
 
+  window.renderPortalPdfAttachBox = function (se, canAttach = true) {
+    const cfg = pdfvNormalizeSessionConfig(se);
+    if (cfg.mode === 'none') return '';
+    const safeId = pdfvSafeDomId(cfg.sessionId);
+    const flag = canAttach ? '1' : '0';
+    return `<div id="pdfvCardBox_${safeId}" data-can-attach="${flag}" class="mb-3">${pdfvBuildAttachBoxInnerHTML(se, canAttach)}</div>`;
+  };
+
+  function pdfvRefreshPortalCardBox(sessionId) {
+    const safeId = pdfvSafeDomId(sessionId);
+    const wrap = pdfvEl(`pdfvCardBox_${safeId}`);
+    if (!wrap) return;
+    const se = pdfvFindSessionObj(sessionId);
+    if (!se) return;
+    const canAttach = wrap.getAttribute('data-can-attach') !== '0';
+    wrap.innerHTML = pdfvBuildAttachBoxInnerHTML(se, canAttach);
+  }
+
+  window.pdfvTriggerPortalUpload = function (safeId) {
+    if (pdfvIsExamRunning()) return;
+    const input = pdfvEl(`pdfvPortalInput_${safeId}`);
+    if (!input) return;
+    input.value = '';
+    input.click();
+  };
+
+  window.pdfvHandlePortalFileSelect = async function (ev, sessionId) {
+    if (pdfvIsExamRunning()) return;
+    const inputEl = ev && ev.target;
+    const files = Array.from((inputEl && inputEl.files) || []);
+    if (!files.length) return;
+
+    const se = pdfvFindSessionObj(sessionId);
+    if (!se) return;
+    const cfg = pdfvNormalizeSessionConfig(se);
+    if (cfg.mode !== 'student_upload') return;
+
+    const list = pdfvGetPreattachedList(cfg.sessionId).slice();
+    let changed = false;
+
+    for (const file of files) {
+      if (list.length >= cfg.maxFiles) {
+        alert(`รอบสอบนี้อนุญาตให้แนบไฟล์ PDF ได้สูงสุด ${cfg.maxFiles} ไฟล์`);
+        break;
+      }
+      if (!pdfvIsPdfFile(file)) {
+        alert(`ไฟล์ "${file.name}" ไม่ใช่ไฟล์ PDF`);
+        continue;
+      }
+      if (file.size > cfg.maxSizeMb * 1024 * 1024) {
+        alert(`ไฟล์ "${file.name}" มีขนาดเกิน ${cfg.maxSizeMb} MB`);
+        continue;
+      }
+      try {
+        const ab = await file.arrayBuffer();
+        list.push({
+          id: `local_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+          name: file.name,
+          size: file.size,
+          source: 'local',
+          bytes: new Uint8Array(ab)
+        });
+        changed = true;
+      } catch (err) {
+        alert(`อ่านไฟล์ "${file.name}" ไม่สำเร็จ: ${err?.message || ''}`);
+      }
+    }
+
+    if (inputEl) inputEl.value = '';
+    if (changed) {
+      PDFV_STATE.preattachedBySession.set(cfg.sessionId, list);
+      pdfvRefreshPortalCardBox(cfg.sessionId);
+
+      // หากกำลังเปิดดูตัวอย่างของรอบสอบนี้อยู่ ให้อัปเดตรายการในหน้าต่างตัวอย่างด้วย
+      if (PDFV_STATE.context === 'portal_preview' && PDFV_STATE.activeSessionId === cfg.sessionId) {
+        PDFV_STATE.files = list.slice();
+        pdfvUpdateControls();
+      }
+    }
+  };
+
+  window.pdfvRemovePortalFile = async function (sessionId, fileId) {
+    if (pdfvIsExamRunning()) return;
+    const sid = String(sessionId || '');
+    const list = pdfvGetPreattachedList(sid).slice();
+    const idx = list.findIndex((f) => f.id === fileId);
+    if (idx < 0) return;
+
+    list.splice(idx, 1);
+    if (list.length) PDFV_STATE.preattachedBySession.set(sid, list);
+    else PDFV_STATE.preattachedBySession.delete(sid);
+
+    pdfvRefreshPortalCardBox(sid);
+
+    // หากไฟล์ที่ลบกำลังเปิดดูตัวอย่างอยู่ ให้สลับไปไฟล์ถัดไปหรือปิดตัวอย่าง
+    if (PDFV_STATE.context === 'portal_preview' && PDFV_STATE.activeSessionId === sid) {
+      PDFV_STATE.files = list.slice();
+      if (PDFV_STATE.activeFileId === fileId) {
+        const nextFile = list[idx] || list[idx - 1] || null;
+        if (nextFile) {
+          await pdfvLoadFileById(nextFile.id);
+        } else {
+          await pdfvDestroyCurrentDoc();
+          PDFV_STATE.activeFileId = '';
+          window.pdfViewerHidePanelOnly();
+        }
+      } else {
+        pdfvUpdateControls();
+      }
+    }
+  };
+
+  window.pdfvPreviewPortalFile = function (sessionId, fileId) {
+    if (pdfvIsExamRunning()) return;
+    const sid = String(sessionId || '');
+    const list = pdfvGetPreattachedList(sid);
+    if (!list.length) return;
+
+    PDFV_STATE.context = 'portal_preview';
+    PDFV_STATE.mode = 'student_upload';
+    PDFV_STATE.activeSessionId = sid;
+    PDFV_STATE.files = list.slice();
+
+    const panel = pdfvEl('floatingPdfViewer');
+    if (panel) {
+      panel.classList.remove('hidden', 'minimized');
+      PDFV_STATE.isOpen = true;
+      PDFV_STATE.isMinimized = false;
+      window.bringFloatingWindowToFront('floatingPdfViewer');
+      pdfvClampPanelToViewport();
+    }
+
+    pdfvUpdateControls();
+    pdfvLoadFileById(fileId || list[0].id);
+  };
+
+  // ==================== การจัดการ UI หน้าต่างลอย (Read-Only Renderer) ====================
   function pdfvClampPanelToViewport() {
     const panel = pdfvEl('floatingPdfViewer');
     if (!panel || panel.classList.contains('hidden') || PDFV_STATE.isMaximized) return;
     if (!panel.style.left || !panel.style.top) return;
 
     const rect = panel.getBoundingClientRect();
-    const minTop = 64; // ไม่ให้แถบหัวมุดใต้ exam-topbar
+    const minTop = 64;
     const maxLeft = Math.max(4, window.innerWidth - Math.min(rect.width, 120));
     const maxTop = Math.max(minTop, window.innerHeight - 44);
-    const clampedLeft = Math.min(Math.max(4, rect.left), maxLeft);
-    const clampedTop = Math.min(Math.max(minTop, rect.top), maxTop);
-
-    panel.style.left = `${clampedLeft}px`;
-    panel.style.top = `${clampedTop}px`;
+    panel.style.left = `${Math.min(Math.max(4, rect.left), maxLeft)}px`;
+    panel.style.top = `${Math.min(Math.max(minTop, rect.top), maxTop)}px`;
     panel.style.right = 'auto';
     panel.style.bottom = 'auto';
   }
@@ -227,8 +453,6 @@
 
   function pdfvUpdateControls() {
     const selectEl = pdfvEl('pdfvFileSelect');
-    const uploadBtn = pdfvEl('pdfvBtnUpload');
-    const removeBtn = pdfvEl('pdfvBtnRemoveFile');
     const modeSub = pdfvEl('pdfvModeSub');
     const hintEl = pdfvEl('pdfvLimitHint');
     const prevBtn = pdfvEl('pdfvBtnPrev');
@@ -239,34 +463,30 @@
     const topbarBadge = pdfvEl('pdfvTopbarCount');
 
     if (modeSub) {
-      modeSub.textContent = PDFV_STATE.mode === 'teacher_only'
-        ? `เอกสารจากครู (${PDFV_STATE.files.length} ไฟล์)`
-        : (PDFV_STATE.mode === 'student_upload'
-          ? `Open-Book (${PDFV_STATE.files.length}/${PDFV_STATE.maxFiles} ไฟล์)`
-          : 'ปิดใช้งาน');
+      if (PDFV_STATE.context === 'portal_preview') {
+        modeSub.textContent = `ตัวอย่างก่อนเข้าสอบ (${PDFV_STATE.files.length} ไฟล์)`;
+      } else if (PDFV_STATE.mode === 'teacher_only') {
+        modeSub.textContent = `เอกสารจากครู (${PDFV_STATE.files.length} ไฟล์) · ดูได้อย่างเดียว`;
+      } else if (PDFV_STATE.mode === 'student_upload') {
+        modeSub.textContent = `ไฟล์ที่แนบก่อนสอบ (${PDFV_STATE.files.length} ไฟล์) · ดูได้อย่างเดียว`;
+      } else {
+        modeSub.textContent = 'ปิดใช้งาน';
+      }
     }
 
     if (topbarBadge) {
-      topbarBadge.textContent = PDFV_STATE.files.length ? ` (${PDFV_STATE.files.length})` : '';
-    }
-
-    if (uploadBtn) {
-      const canUpload = PDFV_STATE.mode === 'student_upload';
-      uploadBtn.classList.toggle('hidden', !canUpload);
-      uploadBtn.disabled = !canUpload || PDFV_STATE.files.length >= PDFV_STATE.maxFiles;
-    }
-
-    if (removeBtn) {
-      const canRemove = PDFV_STATE.mode === 'student_upload' && Boolean(PDFV_STATE.activeFileId);
-      removeBtn.classList.toggle('hidden', !canRemove);
+      topbarBadge.textContent = PDFV_STATE.context === 'exam' ? ` (${PDFV_STATE.files.length})` : '';
     }
 
     if (hintEl) {
-      if (PDFV_STATE.mode === 'student_upload') {
-        hintEl.textContent = `แนบได้สูงสุด ${PDFV_STATE.maxFiles} ไฟล์ · ไม่เกิน ${PDFV_STATE.maxSizeMb} MB/ไฟล์ (อ่านในเครื่อง ไม่ส่งขึ้นเซิร์ฟเวอร์)`;
+      if (PDFV_STATE.context === 'portal_preview') {
+        hintEl.textContent = 'หน้าต่างตัวอย่างสำหรับตรวจสอบไฟล์ก่อนเริ่มทำข้อสอบ (เพิ่ม/ลบไฟล์ได้ที่การ์ดรอบสอบ)';
+        hintEl.classList.remove('hidden');
+      } else if (PDFV_STATE.mode === 'student_upload') {
+        hintEl.textContent = 'โหมดอ่านอย่างเดียวระหว่างสอบ — แสดงเฉพาะไฟล์ PDF ที่คุณแนบไว้ก่อนกดเข้าทำข้อสอบ';
         hintEl.classList.remove('hidden');
       } else if (PDFV_STATE.mode === 'teacher_only') {
-        hintEl.textContent = 'ใช้ได้เฉพาะเอกสารประกอบการสอบที่ครูผู้สอนแนบให้ในรอบนี้เท่านั้น';
+        hintEl.textContent = 'โหมดอ่านอย่างเดียว — แสดงเฉพาะเอกสารประกอบการสอบที่ครูผู้สอนแนบให้ในรอบนี้';
         hintEl.classList.remove('hidden');
       } else {
         hintEl.classList.add('hidden');
@@ -275,7 +495,7 @@
 
     if (selectEl) {
       if (!PDFV_STATE.files.length) {
-        selectEl.innerHTML = `<option value="">-- ${PDFV_STATE.mode === 'student_upload' ? 'ยังไม่ได้เลือกไฟล์ PDF' : 'ไม่มีเอกสาร'} --</option>`;
+        selectEl.innerHTML = '<option value="">-- ไม่มีเอกสาร PDF --</option>';
         selectEl.disabled = true;
       } else {
         selectEl.innerHTML = PDFV_STATE.files.map((f) => {
@@ -376,7 +596,7 @@
       pdfvUpdateControls();
       pdfvShowMessage(
         PDFV_STATE.mode === 'student_upload'
-          ? '<i class="bi bi-file-earmark-arrow-up fs-2 d-block mb-2 text-info"></i>กดปุ่ม <strong>"เลือก PDF"</strong> ด้านบนเพื่อเปิดเอกสารประกอบการสอบ'
+          ? '<i class="bi bi-file-earmark-lock fs-2 d-block mb-2 text-warning"></i>คุณยังไม่ได้แนบไฟล์ PDF ก่อนกดเข้าทำข้อสอบ<div class="small mt-2 opacity-75">ระหว่างสอบไม่สามารถแนบไฟล์เพิ่มได้ (ดูได้อย่างเดียว)</div>'
           : '<i class="bi bi-file-earmark-pdf fs-2 d-block mb-2 opacity-50"></i>ยังไม่มีเอกสาร PDF ที่สามารถเปิดดูได้ในรอบสอบนี้'
       );
       return;
@@ -398,7 +618,6 @@
 
     try {
       const loadingTask = fileObj.source === 'local'
-        // ส่งสำเนา slice(0) ทุกครั้ง กัน PDF.js Worker ยึด ArrayBuffer จนสลับไฟล์กลับไม่ได้
         ? window.pdfjsLib.getDocument({ data: fileObj.bytes.slice(0) })
         : window.pdfjsLib.getDocument({ url: fileObj.url, withCredentials: false });
 
@@ -429,44 +648,37 @@
     }
   }
 
-  // ==================== API สาธารณะ (เรียกจากปุ่ม HTML / lifecycle) ====================
+  // ==================== API ควบคุมหน้าต่างลอยระหว่างสอบ & Lifecycle ====================
   window.syncPdfViewerForActiveExam = function () {
-    const cfg = pdfvGetSessionConfig();
+    const se = (typeof EXAM_STATE !== 'undefined' && EXAM_STATE) ? EXAM_STATE.session : null;
+    const cfg = pdfvNormalizeSessionConfig(se);
     const topBtn = pdfvEl('btnOpenPdfViewer');
-    const panel = pdfvEl('floatingPdfViewer');
+
+    // ปิดตัวอย่างหน้า Portal เสมอเมื่อเข้าสู่หน้าทำข้อสอบ
+    window.pdfViewerHidePanelOnly();
 
     if (cfg.mode === 'none') {
-      window.pdfViewerResetForLogout();
+      PDFV_STATE.mode = 'none';
+      PDFV_STATE.context = 'none';
+      PDFV_STATE.activeSessionId = '';
+      PDFV_STATE.files = [];
+      if (topBtn) topBtn.classList.add('hidden');
+      pdfvUpdateControls();
       return;
     }
 
-    const sessionChanged = cfg.sessionId !== PDFV_STATE.sessionId || cfg.mode !== PDFV_STATE.mode;
+    PDFV_STATE.context = 'exam';
     PDFV_STATE.mode = cfg.mode;
-    PDFV_STATE.sessionId = cfg.sessionId;
-    PDFV_STATE.maxFiles = cfg.maxFiles;
-    PDFV_STATE.maxSizeMb = cfg.maxSizeMb;
+    PDFV_STATE.activeSessionId = cfg.sessionId;
+    PDFV_STATE.files = cfg.mode === 'teacher_only'
+      ? cfg.teacherPdfs.slice()
+      : pdfvGetPreattachedList(cfg.sessionId).slice();
 
     if (topBtn) {
       topBtn.classList.remove('hidden');
       topBtn.title = cfg.mode === 'teacher_only'
-        ? 'เปิดเอกสาร PDF ที่ครูแนบให้'
-        : 'เปิด/แนบเอกสาร PDF (Open-Book)';
-    }
-
-    if (sessionChanged) {
-      pdfvDestroyCurrentDoc();
-      PDFV_STATE.activeFileId = '';
-      PDFV_STATE.isOpen = false;
-      PDFV_STATE.isMinimized = false;
-      PDFV_STATE.isMaximized = false;
-      if (panel) panel.classList.add('hidden');
-      if (cfg.mode === 'teacher_only') {
-        PDFV_STATE.files = cfg.teacherPdfs.slice();
-      } else {
-        PDFV_STATE.files = [];
-      }
-    } else if (cfg.mode === 'teacher_only' && !PDFV_STATE.files.length && cfg.teacherPdfs.length) {
-      PDFV_STATE.files = cfg.teacherPdfs.slice();
+        ? 'เปิดเอกสาร PDF ที่ครูแนบให้ (ดูได้อย่างเดียว)'
+        : 'เปิดเอกสาร PDF ที่แนบไว้ก่อนเข้าสอบ (ดูได้อย่างเดียว)';
     }
 
     pdfvUpdateControls();
@@ -474,13 +686,13 @@
 
   window.togglePdfViewer = function () {
     window.markPdfInteraction();
-    if (PDFV_STATE.mode === 'none') {
-      window.syncPdfViewerForActiveExam();
-      if (PDFV_STATE.mode === 'none') return;
-    }
-
     const panel = pdfvEl('floatingPdfViewer');
     if (!panel) return;
+
+    if (PDFV_STATE.context !== 'exam' && PDFV_STATE.context !== 'portal_preview') {
+      if (pdfvIsExamRunning()) window.syncPdfViewerForActiveExam();
+      if (PDFV_STATE.context !== 'exam') return;
+    }
 
     const willOpen = panel.classList.contains('hidden');
     if (willOpen) {
@@ -497,7 +709,7 @@
         } else {
           pdfvShowMessage(
             PDFV_STATE.mode === 'student_upload'
-              ? '<i class="bi bi-file-earmark-arrow-up fs-2 d-block mb-2 text-info"></i>กดปุ่ม <strong>"เลือก PDF"</strong> ด้านบนเพื่อเปิดเอกสารประกอบการสอบ'
+              ? '<i class="bi bi-file-earmark-lock fs-2 d-block mb-2 text-warning"></i>คุณยังไม่ได้แนบไฟล์ PDF ก่อนกดเข้าทำข้อสอบ<div class="small mt-2 opacity-75">ระหว่างสอบไม่สามารถแนบไฟล์เพิ่มได้ (ดูได้อย่างเดียว)</div>'
               : '<i class="bi bi-file-earmark-pdf fs-2 d-block mb-2 opacity-50"></i>รอบสอบนี้ยังไม่มีไฟล์ PDF ที่ครูแนบไว้'
           );
         }
@@ -562,79 +774,11 @@
     if (PDFV_STATE.pdfDoc) setTimeout(pdfvRenderPage, 50);
   };
 
-  window.pdfvTriggerFileUpload = function () {
-    window.markPdfInteraction();
-    if (PDFV_STATE.mode !== 'student_upload') return;
-    if (PDFV_STATE.files.length >= PDFV_STATE.maxFiles) {
-      alert(`รอบสอบนี้อนุญาตให้แนบเอกสาร PDF ได้สูงสุด ${PDFV_STATE.maxFiles} ไฟล์`);
-      return;
-    }
-    const input = pdfvEl('pdfvFileInput');
-    if (!input) return;
-    input.value = '';
-    beginPdfFilePickerGrace(PDFV_PICKER_GRACE_MS);
-    input.click();
-  };
-
-  window.pdfvHandleFileSelected = async function (ev) {
-    endPdfFilePickerGrace();
-    window.markPdfInteraction();
-    const files = Array.from((ev && ev.target && ev.target.files) || []);
-    if (!files.length) return;
-
-    let firstAddedId = '';
-    for (const file of files) {
-      if (PDFV_STATE.files.length >= PDFV_STATE.maxFiles) {
-        alert(`แนบเอกสารครบจำนวนสูงสุด ${PDFV_STATE.maxFiles} ไฟล์แล้ว`);
-        break;
-      }
-      if (!pdfvIsPdfFile(file)) {
-        alert(`ไฟล์ "${file.name}" ไม่ใช่ไฟล์ PDF`);
-        continue;
-      }
-      if (file.size > PDFV_STATE.maxSizeMb * 1024 * 1024) {
-        alert(`ไฟล์ "${file.name}" มีขนาดเกิน ${PDFV_STATE.maxSizeMb} MB`);
-        continue;
-      }
-      try {
-        const ab = await file.arrayBuffer();
-        const item = {
-          id: `local_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
-          name: file.name,
-          size: file.size,
-          source: 'local',
-          bytes: new Uint8Array(ab)
-        };
-        PDFV_STATE.files.push(item);
-        if (!firstAddedId) firstAddedId = item.id;
-      } catch (err) {
-        alert(`อ่านไฟล์ "${file.name}" ไม่สำเร็จ: ${err?.message || ''}`);
-      }
-    }
-
-    if (ev && ev.target) ev.target.value = '';
-    pdfvUpdateControls();
-    if (firstAddedId) {
-      pdfvLoadFileById(firstAddedId);
-    }
-  };
-
   window.pdfvSelectFile = function (fileId) {
     window.markPdfInteraction();
     if (fileId && fileId !== PDFV_STATE.activeFileId) {
       pdfvLoadFileById(fileId);
     }
-  };
-
-  window.pdfvRemoveActiveFile = async function () {
-    window.markPdfInteraction();
-    if (PDFV_STATE.mode !== 'student_upload' || !PDFV_STATE.activeFileId) return;
-    const idx = PDFV_STATE.files.findIndex((f) => f.id === PDFV_STATE.activeFileId);
-    if (idx < 0) return;
-
-    PDFV_STATE.files.splice(idx, 1);
-    const nextFile = PDFV_STATE.files[idx] || PDFV_STATE.files[idx - 1] || null;
-    await pdfvLoadFileById(nextFile ? nextFile.id : '');
   };
 
   window.pdfvPrevPage = function () {
@@ -681,12 +825,13 @@
     pdfvRenderPage();
   };
 
-  window.pdfViewerResetForLogout = function () {
-    endPdfFilePickerGrace();
+  // ซ่อนหน้าต่าง PDF แต่ยังเก็บไฟล์ที่แนบไว้ล่วงหน้าของรอบอื่น (ใช้ตอนกลับมาหน้า Portal)
+  window.pdfViewerHidePanelOnly = function () {
     PDFV_STATE.loadToken += 1;
     pdfvDestroyCurrentDoc();
+    PDFV_STATE.context = 'none';
     PDFV_STATE.mode = 'none';
-    PDFV_STATE.sessionId = '';
+    PDFV_STATE.activeSessionId = '';
     PDFV_STATE.files = [];
     PDFV_STATE.activeFileId = '';
     PDFV_STATE.isOpen = false;
@@ -697,29 +842,41 @@
     const panel = pdfvEl('floatingPdfViewer');
     const topBtn = pdfvEl('btnOpenPdfViewer');
     const icon = pdfvEl('pdfvMaxIcon');
-    const input = pdfvEl('pdfvFileInput');
-    if (panel) panel.classList.add('hidden', 'is-front');
-    if (panel) panel.classList.remove('minimized', 'maximized');
+    if (panel) {
+      panel.classList.add('hidden');
+      panel.classList.remove('minimized', 'maximized', 'is-front');
+    }
     if (topBtn) topBtn.classList.add('hidden');
     if (icon) icon.className = 'bi bi-arrows-fullscreen';
-    if (input) input.value = '';
     pdfvUpdateControls();
   };
 
-  // ==================== Drag & Resize ด้วย Pointer Events (รองรับ Mouse + iPad/Touch) ====================
+  // ล้างไฟล์เฉพาะรอบสอบที่ส่งเรียบร้อยแล้ว
+  window.pdfViewerResetForExamEnd = function (sessionId) {
+    if (sessionId) {
+      PDFV_STATE.preattachedBySession.delete(String(sessionId));
+    }
+    window.pdfViewerHidePanelOnly();
+  };
+
+  // ล้างไฟล์ทุกรอบสอบออกจากหน่วยความจำ (ใช้ตอน Logout)
+  window.pdfViewerResetForLogout = function () {
+    PDFV_STATE.preattachedBySession.clear();
+    window.pdfViewerHidePanelOnly();
+  };
+
+  // ==================== Drag & Resize (Pointer Events รองรับทั้งเมาส์และ iPad/Touch) ====================
   function initPdfvDragAndResize() {
     const panel = pdfvEl('floatingPdfViewer');
     const handle = pdfvEl('pdfvDragHandle');
     const resizeHandle = pdfvEl('pdfvResizeHandle');
     if (!panel || !handle) return;
 
-    // 1) Drag แถบหัวหน้าต่าง
     let dragOffsetX = 0;
     let dragOffsetY = 0;
 
     handle.addEventListener('pointerdown', (e) => {
-      if (e.target.closest('button')) return;
-      if (PDFV_STATE.isMaximized) return;
+      if (e.target.closest('button') || PDFV_STATE.isMaximized) return;
       window.markPdfInteraction();
       window.bringFloatingWindowToFront('floatingPdfViewer');
 
@@ -742,10 +899,8 @@
       const minTop = 64;
       const maxLeft = Math.max(4, window.innerWidth - Math.min(rect.width, 120));
       const maxTop = Math.max(minTop, window.innerHeight - 44);
-      const nextLeft = Math.min(Math.max(4, e.clientX - dragOffsetX), maxLeft);
-      const nextTop = Math.min(Math.max(minTop, e.clientY - dragOffsetY), maxTop);
-      panel.style.left = `${nextLeft}px`;
-      panel.style.top = `${nextTop}px`;
+      panel.style.left = `${Math.min(Math.max(4, e.clientX - dragOffsetX), maxLeft)}px`;
+      panel.style.top = `${Math.min(Math.max(minTop, e.clientY - dragOffsetY), maxTop)}px`;
     });
 
     const endDrag = () => {
@@ -756,7 +911,6 @@
     handle.addEventListener('pointerup', endDrag);
     handle.addEventListener('pointercancel', endDrag);
 
-    // 2) Resize มุมขวาล่าง
     if (resizeHandle) {
       let resizing = false;
       let startX = 0;
@@ -769,6 +923,7 @@
         e.stopPropagation();
         window.markPdfInteraction();
         window.bringFloatingWindowToFront('floatingPdfViewer');
+
         const rect = panel.getBoundingClientRect();
         panel.style.left = `${rect.left}px`;
         panel.style.top = `${rect.top}px`;
@@ -807,7 +962,6 @@
       resizeHandle.addEventListener('pointercancel', endResize);
     }
 
-    // ยกเครื่องคิดเลขขึ้นหน้าเมื่อคลิกที่ตัวเครื่องคิดเลขเช่นกัน
     const calcEl = pdfvEl('floatingCalc');
     if (calcEl) {
       calcEl.addEventListener('pointerdown', () => {
@@ -832,17 +986,6 @@
         vp.addEventListener('wheel', window.markPdfInteraction, { passive: true });
       }
     }
-
-    // ปิด Grace Window ทันทีเมื่อผู้ใช้กด Cancel หรือปิด File Picker กลับมายังหน้าต่างสอบ
-    const fileInput = pdfvEl('pdfvFileInput');
-    if (fileInput) {
-      fileInput.addEventListener('cancel', endPdfFilePickerGrace);
-    }
-    window.addEventListener('focus', () => {
-      if (window.PDF_FILE_PICKER_GRACE_UNTIL_MS > 0) {
-        setTimeout(endPdfFilePickerGrace, 1200);
-      }
-    });
 
     window.addEventListener('resize', () => {
       pdfvClampPanelToViewport();

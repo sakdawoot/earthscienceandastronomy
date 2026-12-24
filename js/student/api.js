@@ -111,10 +111,7 @@ function isCalculatorTarget(node) {
   return Boolean(node && node.closest && (
     node.closest('#floatingCalc') ||
     node.closest('.fx350-panel') ||
-    node.closest('button[onclick*="toggleCalculator"]') ||
-    node.closest('#floatingPdfViewer') ||
-    node.closest('.pdfv-panel') ||
-    node.closest('#btnOpenPdfViewer')
+    node.closest('button[onclick*="toggleCalculator"]')
   ));
 }
 
@@ -644,6 +641,12 @@ function studentLogout(force = false) {
     document.activeElement.blur();
   }
 
+  if (typeof pdfViewerResetForLogout === 'function') pdfViewerResetForLogout();
+  ['offlineBanner', 'floatingCalc', 'floatingPdfViewer'].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) el.classList.add('hidden');
+  });
+
   ['offlineBanner', 'floatingCalc', 'floatingPdfViewer'].forEach((id) => {
     const el = document.getElementById(id);
     if (el) el.classList.add('hidden');
@@ -669,7 +672,7 @@ function showPortalView() {
   if (offlineBanner) offlineBanner.classList.add('hidden');
   const calcEl = document.getElementById('floatingCalc');
   if (calcEl) calcEl.classList.add('hidden');
-  if (typeof pdfViewerResetForLogout === 'function') pdfViewerResetForLogout();
+  if (typeof pdfViewerHidePanelOnly === 'function') pdfViewerHidePanelOnly();
   document.getElementById('studentLoginView').classList.add('hidden');
   document.getElementById('studentExamView').classList.add('hidden');
   document.getElementById('studentPortalView').classList.remove('hidden');
@@ -768,22 +771,28 @@ function renderPortalSessions() {
     </button>`;
     }
 
+    const canAttachPdfBeforeExam = (usedAtt < maxAtt) && !expired;
+    const pdfAttachBoxHTML = (typeof renderPortalPdfAttachBox === 'function')
+      ? renderPortalPdfAttachBox(se, canAttachPdfBeforeExam)
+      : '';
+
     return `<div class="col-md-6">
-    <div class="session-card">
-      <div>
-        <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
-          <span class="badge bg-primary bg-opacity-10 text-primary">${esc(se.course_type || 'รายวิชาโลก ดาราศาสตร์ฯ')}</span>
-          ${(se.requires_access_code ?? Boolean(se.access_code)) ? '<span class="badge bg-warning text-dark"><i class="bi bi-key-fill"></i> ใช้รหัสเข้าสอบ</span>' : '<span class="badge bg-success bg-opacity-10 text-success">เปิดสอบทั่วไป</span>'}
-        </div>
-        <h6 class="fw-bold text-dark mb-2">${esc(se.title)}</h6>
-        <div class="d-flex flex-wrap gap-2 mb-3">
-          <span class="meta-chip"><i class="bi bi-list-ol"></i> ${se.question_count ?? (se.question_ids || []).length} ข้อ</span>
-          <span class="meta-chip"><i class="bi bi-clock"></i> ${Number(se.time_limit_min) ? se.time_limit_min + ' นาที' : 'ไม่จำกัดเวลา'}</span>
-          <span class="meta-chip"><i class="bi bi-arrow-repeat"></i> สอบได้ ${maxAtt} ครั้ง</span>
-        </div>
-      </div>
-      <div>${actionBtn}</div>
-    </div>
+ <div class="session-card">
+   <div>
+     <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+       <span class="badge bg-primary bg-opacity-10 text-primary">${esc(se.course_type || 'รายวิชาโลก ดาราศาสตร์ฯ')}</span>
+       ${(se.requires_access_code ?? Boolean(se.access_code)) ? '<span class="badge bg-warning text-dark"><i class="bi bi-key-fill"></i> ใช้รหัสเข้าสอบ</span>' : '<span class="badge bg-success bg-opacity-10 text-success">เปิดสอบทั่วไป</span>'}
+     </div>
+     <h6 class="fw-bold text-dark mb-2">${esc(se.title)}</h6>
+     <div class="d-flex flex-wrap gap-2 mb-3">
+       <span class="meta-chip"><i class="bi bi-list-ol"></i> ${se.question_count ?? (se.question_ids || []).length} ข้อ</span>
+       <span class="meta-chip"><i class="bi bi-clock"></i> ${Number(se.time_limit_min) ? se.time_limit_min + ' นาที' : 'ไม่จำกัดเวลา'}</span>
+       <span class="meta-chip"><i class="bi bi-arrow-repeat"></i> สอบได้ ${maxAtt} ครั้ง</span>
+     </div>
+     ${pdfAttachBoxHTML}
+   </div>
+   <div>${actionBtn}</div>
+ </div>
   </div>`;
   }).join('');
 }
@@ -843,6 +852,9 @@ function openStartRules(sessionId) {
   if (!se) return;
   PENDING_SESSION = se;
 
+  // 1) ปิดหน้าต่างตัวอย่าง PDF ที่อาจเปิดค้างอยู่บนหน้า Portal ก่อนเปิดหน้ากติกาสอบ
+  if (typeof pdfViewerHidePanelOnly === 'function') pdfViewerHidePanelOnly();
+
   document.getElementById('ruleSessionTitle').textContent = se.title;
   document.getElementById('startRuleErr').textContent = '';
   document.getElementById('inputAccessCode').value = '';
@@ -854,6 +866,13 @@ function openStartRules(sessionId) {
     `<span class="meta-chip"><i class="bi bi-shuffle text-primary"></i> ${se.shuffle_questions ? 'สุ่มข้อสอบ' : 'เรียงตามชุด'}${se.shuffle_choices ? ' · สุ่มตัวเลือก' : ''}</span>`,
     `<span class="meta-chip text-danger bg-danger bg-opacity-10"><i class="bi bi-shield-exclamation"></i> เฝ้าระวังสูงสุด ${MAX_CHEAT_STRIKES} ครั้ง</span>`
   ];
+
+  // 2) เพิ่มป้ายแจ้งสถานะไฟล์ PDF (ถ้ามี) ต่อท้ายรายการชิปใน Modal กติกาสอบ
+  const pdfChip = (typeof getPortalPdfStatusChipHTML === 'function')
+    ? getPortalPdfStatusChipHTML(se)
+    : '';
+  if (pdfChip) chips.push(pdfChip);
+
   document.getElementById('ruleSessionMetaChips').innerHTML = chips.join('');
   document.getElementById('startRulesDetailedContent').innerHTML = buildAntiCheatPolicyHTML(se);
 
