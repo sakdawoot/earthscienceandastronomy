@@ -568,6 +568,47 @@ body.exam-locked {
   border: 1px solid #DDD6FE;
 }
 
+/* ป้ายประเภทและกล่องสถานการณ์ฐานสมรรถนะ */
+.qtype-badge-scenario {
+  background: #ECFEFF;
+  color: #0E7490;
+  border: 1px solid #A5F3FC;
+}
+
+.scenario-stage-box {
+  background: linear-gradient(180deg, #F0F9FF 0%, #FFFFFF 100%);
+  border: 1.5px solid #BAE6FD;
+  border-left: 5px solid #0284C7;
+  border-radius: 14px;
+  padding: 1rem 1.15rem;
+  color: #0F172A;
+}
+
+.scenario-stage-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  font-size: 14px;
+  font-weight: 700;
+  color: #0369A1;
+  padding-bottom: 0.6rem;
+  margin-bottom: 0.7rem;
+  border-bottom: 1px dashed #BAE6FD;
+}
+
+.scenario-stage-body {
+  font-size: var(--exam-stem-size, 16px);
+  line-height: 1.65;
+  color: #1E293B;
+  word-break: break-word;
+}
+
+.scenario-stage-body.small {
+  font-size: 0.875rem;
+}
+
 .q-nav-btn.partial {
   background: #E0F2FE;
   border-color: #7DD3FC;
