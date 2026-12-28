@@ -16,6 +16,20 @@ interface StudentTokenPayload {
   exp: number;
 }
 
+interface ScenarioGroupSummary {
+  group_id: string;
+  title: string;
+  question_ids: string[];
+  count: number;
+}
+
+interface ScenarioBucketEntry {
+  id: string;
+  order: number;
+  origIdx: number;
+  row: Record<string, unknown>;
+}
+
 function jsonResponse(body: Record<string, unknown>, status = 200) {
   return new Response(JSON.stringify(body), {
     status,
@@ -125,6 +139,8 @@ function detectQuestionKind(q: Record<string, unknown>): 'MCQ' | 'TRUE_FALSE' | 
   const raw = String(q?.question_type || '').trim();
   const low = raw.toLowerCase();
   const qd = parseQuestionDataObj(q);
+  // ป้องกันข้อสอบเชิงสถานการณ์ (เช่น "ปรนัยเชิงสถานการณ์จริง") ถูกจับผิดเป็นถูก/ผิด
+  const isScenarioType = raw.includes('สถานการณ์') || low.includes('scenario');
 
   if (raw.includes('เรียง') || low.includes('order') || low.includes('sequenc') || Array.isArray(qd.order_items)) {
     return 'ORDERING';
@@ -132,13 +148,16 @@ function detectQuestionKind(q: Record<string, unknown>): 'MCQ' | 'TRUE_FALSE' | 
   if (raw.includes('จับคู่') || low.includes('match') || Array.isArray(qd.match_left) || Array.isArray(qd.pairs)) {
     return 'MATCHING';
   }
-  if (raw.includes('ถูก') || raw.includes('จริง') || low.includes('true') || low.includes('t/f') || low === 'tf' || low.includes('boolean')) {
+  if (
+    !isScenarioType &&
+    (raw.includes('ถูก') || raw.includes('จริง') || low.includes('true') || low.includes('t/f') || low === 'tf' || low.includes('boolean'))
+  ) {
     return 'TRUE_FALSE';
   }
   const noCDE = !String(q?.choice_c || '').trim() && !String(q?.choice_d || '').trim() && !String(q?.choice_e || '').trim();
   const cA = String(q?.choice_a || '').trim().toLowerCase();
   const cB = String(q?.choice_b || '').trim().toLowerCase();
-  if (noCDE && ((cA === 'ถูก' && cB === 'ผิด') || (cA === 'true' && cB === 'false') || (cA === 'จริง' && cB === 'เท็จ'))) {
+  if (!isScenarioType && noCDE && ((cA === 'ถูก' && cB === 'ผิด') || (cA === 'true' && cB === 'false') || (cA === 'จริง' && cB === 'เท็จ'))) {
     return 'TRUE_FALSE';
   }
   return 'MCQ';
@@ -260,6 +279,7 @@ async function sanitizeAndShuffleQuestionForStudent(
   delete qd.match_answers;
   delete qd.explanation;
   delete qd.solution_text;
+  delete qd.competency; // ซ่อนป้ายสมรรถนะระหว่างทำข้อสอบ (หน้าเฉลย mode: 'review' ยังได้ครบ)
 
   const qId = String(q.question_id || '');
 
@@ -330,8 +350,124 @@ async function sanitizeAndShuffleQuestionForStudent(
 
   if (Object.keys(qd).length > 0) {
     clean.question_data = qd;
+  } else if ('question_data' in clean) {
+    clean.question_data = {};
   }
   return clean;
+}
+
+// จัดการข้อสอบแบบสถานการณ์: จัดกลุ่มตาม scenario_group_id, เรียงตาม scenario_order,
+// เติม scenario_title/text/img ให้ครบทุกข้อย่อยในกลุ่ม และซ่อน competency ในโหมด exam
+function normalizeAndGroupScenarios(
+  qRows: Array<Record<string, unknown>>,
+  qIds: string[],
+  options: { stripCompetency: boolean }
+): {
+  questions: Array<Record<string, unknown>>;
+  questionIds: string[];
+  scenarioGroups: ScenarioGroupSummary[];
+} {
+  const rowMap = new Map<string, Record<string, unknown>>();
+  for (const row of qRows) {
+    const id = String(row.question_id ?? '').trim();
+    if (!id) continue;
+    const cloned: Record<string, unknown> = { ...row };
+    const qd = parseQuestionDataObj(row);
+    if (options.stripCompetency) delete qd.competency;
+    if (Object.keys(qd).length > 0) {
+      cloned.question_data = qd;
+    } else if (options.stripCompetency && 'question_data' in cloned) {
+      cloned.question_data = {};
+    }
+    rowMap.set(id, cloned);
+  }
+
+  const seenIds = new Set<string>();
+  const orderedTokens: string[] = [];
+  const buckets = new Map<string, ScenarioBucketEntry[]>();
+  const markerPrefix = '__SCN_GROUP__:';
+
+  qIds.forEach((rawId, origIdx) => {
+    const id = String(rawId ?? '').trim();
+    if (!id || seenIds.has(id)) return;
+    const row = rowMap.get(id);
+    if (!row) return;
+    seenIds.add(id);
+
+    const qd = parseQuestionDataObj(row);
+    const groupId = String(qd.scenario_group_id ?? '').trim();
+
+    if (groupId) {
+      if (!buckets.has(groupId)) {
+        buckets.set(groupId, []);
+        orderedTokens.push(`${markerPrefix}${groupId}`);
+      }
+      const parsedOrder = Number(qd.scenario_order);
+      const order = Number.isFinite(parsedOrder) && parsedOrder > 0 ? parsedOrder : origIdx + 1;
+      buckets.get(groupId)!.push({ id, order, origIdx, row });
+    } else {
+      orderedTokens.push(id);
+    }
+  });
+
+  const finalIds: string[] = [];
+  const scenarioGroups: ScenarioGroupSummary[] = [];
+
+  for (const token of orderedTokens) {
+    if (token.startsWith(markerPrefix)) {
+      const groupId = token.slice(markerPrefix.length);
+      const group = buckets.get(groupId) || [];
+      group.sort((a, b) => a.order - b.order || a.origIdx - b.origIdx);
+
+      // ดึงข้อมูลร่วม (ชื่อ/เนื้อหา/รูปสถานการณ์) จากข้อย่อยที่มีข้อมูลข้อแรกในกลุ่ม
+      let masterTitle = '';
+      let masterText = '';
+      let masterImg = '';
+      for (const entry of group) {
+        const qd = parseQuestionDataObj(entry.row);
+        if (!masterTitle) masterTitle = String(qd.scenario_title ?? '').trim();
+        if (!masterText) masterText = String(qd.scenario_text ?? '').trim();
+        if (!masterImg) masterImg = String(qd.scenario_img ?? '').trim();
+      }
+
+      const groupQIds: string[] = [];
+      group.forEach((entry, idx) => {
+        const qd = parseQuestionDataObj(entry.row);
+        qd.scenario_group_id = groupId;
+        qd.scenario_order = idx + 1;
+        qd.scenario_total = group.length;
+
+        if (!String(qd.scenario_title ?? '').trim() && masterTitle) qd.scenario_title = masterTitle;
+        if (!String(qd.scenario_text ?? '').trim() && masterText) qd.scenario_text = masterText;
+        if (!String(qd.scenario_img ?? '').trim() && masterImg) qd.scenario_img = masterImg;
+
+        if (options.stripCompetency) delete qd.competency;
+        entry.row.question_data = qd;
+
+        groupQIds.push(entry.id);
+        finalIds.push(entry.id);
+      });
+
+      scenarioGroups.push({
+        group_id: groupId,
+        title: masterTitle,
+        question_ids: groupQIds,
+        count: groupQIds.length,
+      });
+    } else {
+      finalIds.push(token);
+    }
+  }
+
+  const orderedQuestions = finalIds
+    .map((id) => rowMap.get(id))
+    .filter((row): row is Record<string, unknown> => Boolean(row));
+
+  return {
+    questions: orderedQuestions,
+    questionIds: finalIds,
+    scenarioGroups,
+  };
 }
 
 Deno.serve(async (req: Request) => {
@@ -447,10 +583,17 @@ Deno.serve(async (req: Request) => {
         .in('question_id', qIds);
       if (qFullErr) throw qFullErr;
 
+      const groupedReview = normalizeAndGroupScenarios(
+        (qFull || []) as Array<Record<string, unknown>>,
+        qIds,
+        { stripCompetency: false }
+      );
+
       return jsonResponse({
         ok: true,
-        questions: qFull || [],
-        question_ids: qIds,
+        questions: groupedReview.questions,
+        question_ids: groupedReview.questionIds,
+        scenario_groups: groupedReview.scenarioGroups,
       });
     }
 
@@ -516,6 +659,13 @@ Deno.serve(async (req: Request) => {
         sanitizeAndShuffleQuestionForStudent(q as Record<string, unknown>, sessionId, studentId, shuffleSecret)
       )
     );
+
+    const groupedExam = normalizeAndGroupScenarios(
+      sanitizedQuestions,
+      qIds,
+      { stripCompetency: true }
+    );
+
     // บันทึกการรีเฟรช/ออกจากหน้าสอบแล้วกลับเข้ามาทำต่อ (1 ครั้งต่อการกลับเข้า กันดับเบิลคลิกใน 10 วินาที)
     if (!isNewAttempt && inProgSub) {
       const dedupeSinceIso = new Date(nowMs - 10_000).toISOString();
@@ -566,10 +716,12 @@ Deno.serve(async (req: Request) => {
         });
       }
     }
+
     return jsonResponse({
       ok: true,
-      questions: sanitizedQuestions,
-      question_ids: qIds,
+      questions: groupedExam.questions,
+      question_ids: groupedExam.questionIds,
+      scenario_groups: groupedExam.scenarioGroups,
       submission: inProgSub,
       is_new_attempt: isNewAttempt,
       server_now: nowIso,
