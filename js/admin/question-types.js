@@ -8,8 +8,29 @@ function isOrderType(qType) { return String(qType || '').includes('เรีย�
 function isEssayType(qType) { return String(qType || '').includes('อัตนัย') || String(qType || '').includes('เติมคำ'); }
 function isAutoGradableType(qType) { return !isEssayType(qType); }
 
+function isScenarioType(qType) {
+  return String(qType || '').includes('สถานการณ์');
+}
+
+function getScenarioData(q) {
+  const qd = (q && q.questionData && typeof q.questionData === 'object')
+    ? q.questionData
+    : (q && q.question_data && typeof q.question_data === 'object' ? q.question_data : {});
+  const groupId = String(qd.scenario_group_id || '').trim();
+  if (!groupId && !isScenarioType(q?.qType || q?.question_type)) return null;
+  return {
+    groupId,
+    title: String(qd.scenario_title || '').trim(),
+    text: String(qd.scenario_text || '').trim(),
+    img: String(qd.scenario_img || '').trim(),
+    order: Number(qd.scenario_order) || 1,
+    competency: String(qd.competency || '').trim()
+  };
+}
+
 function getQTypeBadgeHtml(qType) {
   const t = String(qType || '');
+  if (isScenarioType(t)) return `<span class="badge badge-qtype-scenario"><i class="bi bi-layers-fill me-1"></i>${oeEsc(t)}</span>`;
   if (isTFType(t)) return '<span class="badge badge-qtype-tf"><i class="bi bi-check2-square me-1"></i>ถูก-ผิด</span>';
   if (isMatchType(t)) return '<span class="badge badge-qtype-match"><i class="bi bi-diagram-2 me-1"></i>จับคู่</span>';
   if (isOrderType(t)) return '<span class="badge badge-qtype-order"><i class="bi bi-list-ol me-1"></i>เรียงลำดับเหตุการณ์</span>';
@@ -397,3 +418,91 @@ function setQuickAnswer(val) {
   renderLivePreview();
 }
 
+function scnGenGroupId() {
+  const d = new Date();
+  const p = n => String(n).padStart(2, '0');
+  const rnd = Math.random().toString(36).slice(2, 6).toUpperCase();
+  return `SCN_${String(d.getFullYear()).slice(-2)}${p(d.getMonth() + 1)}${p(d.getDate())}_${rnd}`;
+}
+
+function scnGetExistingGroups() {
+  const map = new Map();
+  (QUESTIONS || []).forEach(q => {
+    const sc = getScenarioData(q);
+    if (!sc || !sc.groupId) return;
+    if (!map.has(sc.groupId)) {
+      map.set(sc.groupId, { ...sc, count: 0, maxOrder: 0 });
+    }
+    const g = map.get(sc.groupId);
+    g.count += 1;
+    g.maxOrder = Math.max(g.maxOrder, sc.order || 1);
+    if (!g.text && sc.text) g.text = sc.text;
+    if (!g.title && sc.title) g.title = sc.title;
+    if (!g.img && sc.img) g.img = sc.img;
+    if (!g.competency && sc.competency) g.competency = sc.competency;
+  });
+  return [...map.values()];
+}
+
+function scnPopulateGroupSelect(selectedGroupId = '') {
+  const sel = document.getElementById('fScnGroupSelect');
+  if (!sel) return;
+  const groups = scnGetExistingGroups();
+  sel.innerHTML = '<option value="">-- สร้างกลุ่มสถานการณ์ใหม่ --</option>' +
+    groups.map(g =>
+      `<option value="${oeEsc(g.groupId)}" ${g.groupId === selectedGroupId ? 'selected' : ''}>` +
+      `${oeEsc(g.title || g.groupId)} (${g.count} ข้อ · ${oeEsc(g.groupId)})</option>`
+    ).join('');
+}
+
+function scnStartNewGroup() {
+  document.getElementById('fScnGroupSelect').value = '';
+  document.getElementById('fScnGroupId').value = scnGenGroupId();
+  document.getElementById('fScnOrder').value = '1';
+  document.getElementById('fScnTitle').value = '';
+  document.getElementById('fScnCompetency').value = '';
+  document.getElementById('fScnText').value = '';
+  document.getElementById('fScnImg').value = '';
+  renderLivePreview();
+}
+
+function scnSelectExistingGroup() {
+  const gid = document.getElementById('fScnGroupSelect').value;
+  if (!gid) return scnStartNewGroup();
+  const g = scnGetExistingGroups().find(x => x.groupId === gid);
+  if (!g) return;
+  document.getElementById('fScnGroupId').value = g.groupId;
+  document.getElementById('fScnOrder').value = String(g.maxOrder + 1);
+  document.getElementById('fScnTitle').value = g.title;
+  document.getElementById('fScnCompetency').value = g.competency;
+  document.getElementById('fScnText').value = g.text;
+  document.getElementById('fScnImg').value = g.img;
+  renderLivePreview();
+}
+
+/* สุ่มลำดับข้อสอบโดยแยกโซนข้อสอบทั่วไปออกจากโซนข้อสอบเชิงสถานการณ์ (ไม่ปะปนกัน) */
+function shuffleQuestionsPreserveScenarios(items, shuffleFn) {
+  const normals = [];
+  const scnMap = new Map();
+
+  (items || []).forEach(q => {
+    const sc = getScenarioData(q);
+    if (sc && sc.groupId) {
+      if (!scnMap.has(sc.groupId)) scnMap.set(sc.groupId, []);
+      scnMap.get(sc.groupId).push(q);
+    } else {
+      normals.push(q);
+    }
+  });
+
+  // เรียงข้อย่อยภายในแต่ละสถานการณ์ตาม scenario_order
+  const scnBlocks = [...scnMap.values()].map(group =>
+    group.slice().sort((a, b) => (getScenarioData(a)?.order || 1) - (getScenarioData(b)?.order || 1))
+  );
+
+  // สุ่มเฉพาะข้อสอบทั่วไปภายในโซนตัวเอง และสุ่มลำดับ "กลุ่มสถานการณ์" แยกอีกโซน
+  const shuffledNormals = shuffleFn(normals);
+  const shuffledBlocks = shuffleFn(scnBlocks);
+
+  return [...shuffledNormals, ...shuffledBlocks.flat()];
+}

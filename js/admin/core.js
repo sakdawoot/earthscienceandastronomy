@@ -326,7 +326,7 @@ async function adminLogout() {
 }
 
 document.addEventListener('focusin', function (e) {
-  const mathFields = ['fQText', 'fCA', 'fCB', 'fCC', 'fCD', 'fCE', 'fAnswer', 'fSolution'];
+  const mathFields = ['fQText', 'fScnText', 'fCA', 'fCB', 'fCC', 'fCD', 'fCE', 'fAnswer', 'fSolution'];
   if (e.target && mathFields.includes(e.target.id)) LAST_MATH_INPUT_ID = e.target.id;
 });
 

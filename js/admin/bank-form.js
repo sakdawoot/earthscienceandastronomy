@@ -28,6 +28,8 @@ function populateFormIndicators() {
 
 /* ==================== ตัวกรองหลายตัวชี้วัด ==================== */
 let FILTER_CODE_KEYS = new Set();
+let KEEP_SCENARIO_AFTER_SAVE = null;
+
 function mfKey_(o) { return [o.courseType || '', o.grade || '', o.code || ''].join('||'); }
 function mfMatchQuestion_(key, q) {
   const [kCourse, kGrade, kCode] = key.split('||');
@@ -145,16 +147,32 @@ function insertLatex(latexStr) {
 function toggleChoicesSection() {
   const qType = document.getElementById('fQType').value;
   const isMcq = isMcqType(qType);
+  const isScn = isScenarioType(qType);
   const isTF = isTFType(qType);
   const isMatch = isMatchType(qType);
   const isOrder = isOrderType(qType);
 
+  const scnSec = document.getElementById('scenarioSection');
+  if (scnSec) scnSec.style.display = isScn ? 'block' : 'none';
+  const btnNextScn = document.getElementById('btnSaveNextScenario');
+  if (btnNextScn) btnNextScn.style.display = isScn ? 'inline-block' : 'none';
+
   document.getElementById('choicesSection').style.display = isMcq ? 'block' : 'none';
-  document.getElementById('choiceEBlock').style.display = qType === 'ปรนัย 5 ตัวเลือก' ? 'block' : 'none';
+  document.getElementById('choiceEBlock').style.display = qType.includes('5 ตัวเลือก') ? 'block' : 'none';
   document.getElementById('tfSection').style.display = isTF ? 'block' : 'none';
   document.getElementById('matchingSection').style.display = isMatch ? 'block' : 'none';
   document.getElementById('orderingSection').style.display = isOrder ? 'block' : 'none';
   document.getElementById('quickAnsGroup').style.display = isMcq ? 'inline-flex' : 'none';
+
+  if (isScn) {
+    const gidEl = document.getElementById('fScnGroupId');
+    if (gidEl && !gidEl.value.trim() && typeof scnGenGroupId === 'function') {
+      gidEl.value = scnGenGroupId();
+    }
+    if (typeof scnPopulateGroupSelect === 'function') {
+      scnPopulateGroupSelect(gidEl ? gidEl.value : '');
+    }
+  }
 
   const lbl = document.getElementById('fQTextLabel');
   const ta = document.getElementById('fQText');
@@ -187,6 +205,12 @@ function toggleChoicesSection() {
     ansHint.style.display = 'block';
     ansHint.textContent = 'คำตอบจะอัปเดตอัตโนมัติจากลำดับเฉลยด้านบน';
     renderOrderingEditor();
+  } else if (isScn) {
+    lbl.innerHTML = 'โจทย์คำถามย่อยของสถานการณ์นี้ (ครอบสูตรด้วย $...$) <span class="text-danger">*</span>';
+    ta.rows = 3;
+    ta.placeholder = 'เช่น: จากข้อมูลแผ่นดินไหวในสถานการณ์ข้างต้น ข้อใดอธิบายความเสี่ยงของพื้นที่ได้ถูกต้องที่สุด';
+    ansInput.readOnly = false;
+    ansHint.style.display = 'none';
   } else if (isMcq) {
     lbl.innerHTML = 'โจทย์คำถาม (ครอบสูตรด้วย $...$) <span class="text-danger">*</span>';
     ta.rows = 4;
@@ -211,11 +235,26 @@ function renderLivePreview() {
   const sol = document.getElementById('fSolution').value || '';
 
   let html = `<div class="mb-2">${getQTypeBadgeHtml(qType)}</div>`;
+
+  if (isScenarioType(qType)) {
+    const scnTitle = (document.getElementById('fScnTitle') || {}).value?.trim() || '';
+    const scnText = (document.getElementById('fScnText') || {}).value?.trim() || '';
+    const scnImg = (document.getElementById('fScnImg') || {}).value?.trim() || '';
+    const scnComp = (document.getElementById('fScnCompetency') || {}).value?.trim() || '';
+    const scnOrd = (document.getElementById('fScnOrder') || {}).value || '1';
+    html += `<div class="scenario-box-preview">
+      <div class="small fw-bold text-primary mb-1"><i class="bi bi-layers-fill me-1"></i>${oeEsc(scnTitle || 'สถานการณ์ฐานสมรรถนะ')} (ข้อที่ ${oeEsc(scnOrd)} ในกลุ่ม)</div>
+      ${scnComp ? `<div class="badge text-bg-light border text-info-emphasis mb-2">สมรรถนะ: ${oeEsc(scnComp)}</div>` : ''}
+      <div class="small">${formatMathText(scnText || 'ยังไม่ได้ระบุเนื้อหาสถานการณ์...')}</div>
+      ${scnImg && /^https?:|^data:/.test(scnImg) ? `<img src="${oeEsc(scnImg)}" class="img-fluid rounded border mt-2" style="max-height:180px;">` : ''}
+    </div>`;
+  }
+
   html += '<div class="fw-semibold mb-2 text-dark">' + (formatMathText(qText) || '<span class="text-muted fw-normal">พิมพ์โจทย์ทางด้านซ้ายเพื่อดูตัวอย่างการแสดงผล...</span>') + '</div>';
-  if (qImg && /^https?:|^data:/.test(qImg)) html += `<img src="${qImg}" class="q-img-thumb mb-2">`;
+  if (qImg && /^https?:|^data:/.test(qImg)) html += `<img src="${oeEsc(qImg)}" class="q-img-thumb mb-2">`;
 
   if (isMcqType(qType)) {
-    const ids = qType === 'ปรนัย 5 ตัวเลือก' ? ['fCA', 'fCB', 'fCC', 'fCD', 'fCE'] : ['fCA', 'fCB', 'fCC', 'fCD'];
+    const ids = qType.includes('5 ตัวเลือก') ? ['fCA', 'fCB', 'fCC', 'fCD', 'fCE'] : ['fCA', 'fCB', 'fCC', 'fCD'];
     const choices = ids.map((id, i) => {
       const val = document.getElementById(id).value || '';
       return val ? `<div class="choice-pill mb-1"><strong>${i + 1}.</strong> ${formatMathText(val)}</div>` : '';
@@ -265,9 +304,35 @@ function resetForm() {
   FORM_ORDER_STATE = { items: ['', '', '', ''], correctOrder: [1, 2, 3, 4] };
   const dirEl = document.getElementById('fOrderDirection');
   if (dirEl) dirEl.value = 'จากก่อนไปหลัง (เก่า → ใหม่)';
+
+  ['fScnGroupSelect', 'fScnGroupId', 'fScnTitle', 'fScnCompetency', 'fScnText', 'fScnImg'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = '';
+  });
+  const scnOrd = document.getElementById('fScnOrder');
+  if (scnOrd) scnOrd.value = '1';
+
   populateFormIndicators();
   toggleChoicesSection();
   document.getElementById('livePreviewBox').innerHTML = 'พิมพ์โจทย์ทางด้านซ้ายเพื่อดูตัวอย่างการแสดงผล...';
+}
+
+function saveQuestionAndNextScenario() {
+  KEEP_SCENARIO_AFTER_SAVE = {
+    courseType: document.getElementById('fCourseType').value,
+    grade: document.getElementById('fGrade').value,
+    indicatorCode: document.getElementById('fIndicator').value,
+    bloom: document.getElementById('fBloom').value,
+    difficulty: document.getElementById('fDifficulty').value,
+    qType: document.getElementById('fQType').value,
+    groupId: (document.getElementById('fScnGroupId') || {}).value?.trim() || '',
+    title: (document.getElementById('fScnTitle') || {}).value?.trim() || '',
+    text: (document.getElementById('fScnText') || {}).value?.trim() || '',
+    img: (document.getElementById('fScnImg') || {}).value?.trim() || '',
+    competency: (document.getElementById('fScnCompetency') || {}).value?.trim() || '',
+    nextOrder: (Number((document.getElementById('fScnOrder') || {}).value) || 1) + 1
+  };
+  document.getElementById('questionForm').requestSubmit();
 }
 
 /* ==================== บันทึก / แก้ไข / ลบข้อสอบลง Supabase ==================== */
@@ -275,30 +340,43 @@ async function handleSaveQuestion(e) {
   e.preventDefault();
   const indSel = document.getElementById('fIndicator');
   if (!indSel.value) {
+    KEEP_SCENARIO_AFTER_SAVE = null;
     alert('กรุณาเลือกตัวชี้วัด / ผลการเรียนรู้ก่อนบันทึกข้อสอบ');
     return;
   }
 
   const qType = document.getElementById('fQType').value;
+  const isScn = isScenarioType(qType);
   const isTF = isTFType(qType);
   const isMatch = isMatchType(qType);
   const isOrder = isOrderType(qType);
 
   // ตรวจสอบความครบถ้วนตามชนิดข้อสอบ
-  if (isMatch) {
+  if (isScn) {
+    const sTitle = (document.getElementById('fScnTitle') || {}).value?.trim() || '';
+    const sText = (document.getElementById('fScnText') || {}).value?.trim() || '';
+    if (!sTitle || !sText) {
+      KEEP_SCENARIO_AFTER_SAVE = null;
+      alert('กรุณาระบุชื่อสถานการณ์และเนื้อหาสถานการณ์ให้ครบถ้วน');
+      return;
+    }
+  } else if (isMatch) {
     const validLeft = FORM_MATCH_STATE.left.filter(x => String(x || '').trim());
     const validRight = FORM_MATCH_STATE.right.filter(x => String(x || '').trim());
     if (validLeft.length < 2 || validRight.length < 2) {
+      KEEP_SCENARIO_AFTER_SAVE = null;
       alert('ข้อสอบจับคู่ต้องมีรายการฝั่งซ้ายและฝั่งขวาอย่างน้อย 2 คู่');
       return;
     }
     if (FORM_MATCH_STATE.left.some(x => !String(x || '').trim())) {
+      KEEP_SCENARIO_AFTER_SAVE = null;
       alert('มีช่องฝั่งซ้ายที่เว้นว่างอยู่ กรุณากรอกให้ครบหรือกดปุ่ม × ลบแถวที่ไม่ได้ใช้');
       return;
     }
     for (let k = 0; k < FORM_MATCH_STATE.left.length; k++) {
       const rIdx = THAI_RIGHT_LABELS.indexOf(FORM_MATCH_STATE.answers[k]);
       if (rIdx < 0 || !String(FORM_MATCH_STATE.right[rIdx] || '').trim()) {
+        KEEP_SCENARIO_AFTER_SAVE = null;
         alert(`เฉลยของข้อฝั่งซ้ายลำดับที่ ${k + 1} ชี้ไปยังตัวเลือกฝั่งขวาที่ว่างอยู่ กรุณาตรวจสอบ`);
         return;
       }
@@ -306,10 +384,12 @@ async function handleSaveQuestion(e) {
   } else if (isOrder) {
     const validItems = FORM_ORDER_STATE.items.filter(x => String(x || '').trim());
     if (validItems.length < 3) {
+      KEEP_SCENARIO_AFTER_SAVE = null;
       alert('ข้อสอบเรียงลำดับเหตุการณ์ควรมีอย่างน้อย 3 เหตุการณ์');
       return;
     }
     if (FORM_ORDER_STATE.items.some(x => !String(x || '').trim())) {
+      KEEP_SCENARIO_AFTER_SAVE = null;
       alert('มีช่องเหตุการณ์ที่เว้นว่างอยู่ กรุณากรอกให้ครบหรือกดปุ่ม × ลบแถวที่ไม่ได้ใช้');
       return;
     }
@@ -340,7 +420,27 @@ async function handleSaveQuestion(e) {
     let correctAns = document.getElementById('fAnswer').value.trim();
     let questionData = {};
 
-    if (isTF) {
+    if (isMcqType(qType) && !qType.includes('5 ตัวเลือก')) {
+      cE = '';
+    }
+
+    if (isScn) {
+      const gid = (document.getElementById('fScnGroupId') || {}).value?.trim() || scnGenGroupId();
+      const sTitle = (document.getElementById('fScnTitle') || {}).value?.trim() || '';
+      const sText = (document.getElementById('fScnText') || {}).value?.trim() || '';
+      const sImg = (document.getElementById('fScnImg') || {}).value?.trim() || '';
+      const sOrder = Number((document.getElementById('fScnOrder') || {}).value) || 1;
+      const sComp = (document.getElementById('fScnCompetency') || {}).value?.trim() || '';
+      questionData = {
+        scenario_group_id: gid,
+        scenario_title: sTitle,
+        scenario_text: sText,
+        scenario_img: sImg,
+        scenario_order: sOrder,
+        competency: sComp
+      };
+      if (KEEP_SCENARIO_AFTER_SAVE) KEEP_SCENARIO_AFTER_SAVE.groupId = gid;
+    } else if (isTF) {
       cA = 'ถูก'; cB = 'ผิด'; cC = ''; cD = ''; cE = '';
       correctAns = normalizeTFAnswer(correctAns);
     } else if (isMatch) {
@@ -413,7 +513,7 @@ async function handleSaveQuestion(e) {
       choice_d: cD,
       choice_d_img: isMcqType(qType) ? document.getElementById('fCDImg').value.trim() : '',
       choice_e: cE,
-      choice_e_img: isMcqType(qType) ? document.getElementById('fCEImg').value.trim() : '',
+      choice_e_img: (isMcqType(qType) && qType.includes('5 ตัวเลือก')) ? document.getElementById('fCEImg').value.trim() : '',
       correct_answer: correctAns,
       solution_text: document.getElementById('fSolution').value,
       question_data: questionData,
@@ -426,10 +526,36 @@ async function handleSaveQuestion(e) {
     const { error } = await sb.from('questions').upsert(row, { onConflict: 'question_id' });
     if (error) throw error;
 
+    const keep = KEEP_SCENARIO_AFTER_SAVE;
+    KEEP_SCENARIO_AFTER_SAVE = null;
+
     resetForm();
     await loadData();
-    switchToTab('#tab-bank');
+
+    if (keep && isScenarioType(keep.qType)) {
+      document.getElementById('fCourseType').value = keep.courseType;
+      document.getElementById('fGrade').value = keep.grade;
+      populateFormIndicators();
+      document.getElementById('fIndicator').value = keep.indicatorCode;
+      document.getElementById('fBloom').value = keep.bloom;
+      document.getElementById('fDifficulty').value = keep.difficulty;
+      document.getElementById('fQType').value = keep.qType;
+      if (document.getElementById('fScnGroupId')) {
+        document.getElementById('fScnGroupId').value = keep.groupId;
+        document.getElementById('fScnTitle').value = keep.title;
+        document.getElementById('fScnText').value = keep.text;
+        document.getElementById('fScnImg').value = keep.img;
+        document.getElementById('fScnCompetency').value = keep.competency;
+        document.getElementById('fScnOrder').value = String(keep.nextOrder);
+      }
+      toggleChoicesSection();
+      renderLivePreview();
+      document.getElementById('fQText').focus();
+    } else {
+      switchToTab('#tab-bank');
+    }
   } catch (err) {
+    KEEP_SCENARIO_AFTER_SAVE = null;
     const msg = String(err.message || err);
     if (msg.includes('question_data') || msg.includes('questions_question_type_check')) {
       alert('บันทึกข้อสอบไม่สำเร็จ เนื่องจากตาราง questions ใน Supabase ยังไม่ได้อัปเดตคอลัมน์ question_data (JSONB) หรือชนิดข้อสอบใหม่\nรายละเอียด: ' + msg);
@@ -487,16 +613,26 @@ function getFilteredQuestions() {
   const kw = document.getElementById('filterKeyword').value.trim().toLowerCase();
   const selectedKeys = Array.from(FILTER_CODE_KEYS);
 
-  return QUESTIONS.filter(q =>
-    q.status === 'Active' &&
-    (!cType || q.courseType === cType) &&
-    gradeMatches(grade, q.grade) &&
-    (selectedKeys.length === 0 || selectedKeys.some(k => mfMatchQuestion_(k, q))) &&
-    (!bloom || q.bloom === bloom) &&
-    (!diff || q.difficulty === diff) &&
-    (!qt || (q.qType || '').includes(qt)) &&
-    (!kw || q.qText.toLowerCase().includes(kw) || q.indicatorText.toLowerCase().includes(kw) || q.code.toLowerCase().includes(kw))
-  );
+  return QUESTIONS.filter(q => {
+    const sc = (typeof getScenarioData === 'function') ? getScenarioData(q) : null;
+    const kwMatch = !kw
+      || q.qText.toLowerCase().includes(kw)
+      || q.indicatorText.toLowerCase().includes(kw)
+      || q.code.toLowerCase().includes(kw)
+      || (sc && (
+        sc.title.toLowerCase().includes(kw) ||
+        sc.text.toLowerCase().includes(kw) ||
+        sc.competency.toLowerCase().includes(kw)
+      ));
+    return q.status === 'Active' &&
+      (!cType || q.courseType === cType) &&
+      gradeMatches(grade, q.grade) &&
+      (selectedKeys.length === 0 || selectedKeys.some(k => mfMatchQuestion_(k, q))) &&
+      (!bloom || q.bloom === bloom) &&
+      (!diff || q.difficulty === diff) &&
+      (!qt || (q.qType || '').includes(qt)) &&
+      kwMatch;
+  });
 }
 
 function resetBankFilters() {
@@ -505,6 +641,24 @@ function resetBankFilters() {
   FILTER_CODE_KEYS.clear();
   updateFilterIndicators();
   renderBank();
+}
+
+function addScenarioGroupToCart(groupId) {
+  const members = QUESTIONS
+    .filter(q => q.status === 'Active' && getScenarioData(q)?.groupId === groupId)
+    .sort((a, b) => (getScenarioData(a)?.order || 1) - (getScenarioData(b)?.order || 1));
+  if (!members.length) return alert('ไม่พบข้อสอบในกลุ่มสถานการณ์นี้');
+  let added = 0;
+  members.forEach(q => {
+    if (!EXAM_CART.includes(q.id)) {
+      EXAM_CART.push(q.id);
+      added++;
+    }
+  });
+  syncCartBadges();
+  renderBank();
+  renderExamSet();
+  alert(`เพิ่มข้อสอบกลุ่มสถานการณ์ครบทั้ง ${members.length} ข้อ (เพิ่มใหม่ ${added} ข้อ) เรียบร้อยแล้ว`);
 }
 
 function renderBank() {
@@ -523,6 +677,22 @@ function renderBank() {
   container.innerHTML = list.map(q => {
     const inCart = EXAM_CART.includes(q.id);
     const dispAns = normalizeChoiceAnswer(q.answer, q.qType);
+    const sc = (typeof getScenarioData === 'function') ? getScenarioData(q) : null;
+    const scBanner = (sc && sc.groupId) ? `
+    <div class="scenario-box-preview py-2 px-3 mb-2">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <span class="small fw-bold text-primary">
+          <i class="bi bi-layers-fill me-1"></i>กลุ่ม: ${oeEsc(sc.title || sc.groupId)} (ข้อที่ ${sc.order})
+        </span>
+        <button type="button" class="btn btn-sm btn-outline-info py-0 px-2"
+          onclick="addScenarioGroupToCart('${oeEsc(sc.groupId)}')">
+          <i class="bi bi-cart-plus me-1"></i>เพิ่มทั้งกลุ่มสถานการณ์เข้าชุด
+        </button>
+      </div>
+      ${sc.competency ? `<div class="small text-muted mt-1">สมรรถนะ: ${oeEsc(sc.competency)}</div>` : ''}
+      ${sc.text ? `<details class="small mt-1"><summary style="cursor:pointer;" class="text-secondary">ดูเนื้อหาสถานการณ์</summary><div class="mt-1 text-dark">${formatMathText(sc.text)}${sc.img ? `<div class="mt-2"><img src="${oeEsc(sc.img)}" class="q-img-thumb"></div>` : ''}</div></details>` : ''}
+    </div>` : '';
+
     let stemHtml = `<div class="fw-semibold">${formatMathText(q.qText)}</div>`;
     let bodyHtml = '';
 
@@ -532,7 +702,7 @@ function renderBank() {
       <div class="col-md-6"><div class="choice-pill"><strong>2.</strong> ${formatMathText(q.cB)} ${q.cBImg ? `<img src="${q.cBImg}" class="choice-img-thumb">` : ''}</div></div>
       <div class="col-md-6"><div class="choice-pill"><strong>3.</strong> ${formatMathText(q.cC)} ${q.cCImg ? `<img src="${q.cCImg}" class="choice-img-thumb">` : ''}</div></div>
       <div class="col-md-6"><div class="choice-pill"><strong>4.</strong> ${formatMathText(q.cD)} ${q.cDImg ? `<img src="${q.cDImg}" class="choice-img-thumb">` : ''}</div></div>
-      ${(q.qType === 'ปรนัย 5 ตัวเลือก' || q.cE || q.cEImg) ? `<div class="col-md-6"><div class="choice-pill"><strong>5.</strong> ${formatMathText(q.cE)} ${q.cEImg ? `<img src="${q.cEImg}" class="choice-img-thumb">` : ''}</div></div>` : ''}
+      ${(q.qType.includes('5 ตัวเลือก') || q.cE || q.cEImg) ? `<div class="col-md-6"><div class="choice-pill"><strong>5.</strong> ${formatMathText(q.cE)} ${q.cEImg ? `<img src="${q.cEImg}" class="choice-img-thumb">` : ''}</div></div>` : ''}
     </div>`;
     } else if (isTFType(q.qType)) {
       bodyHtml = `<div class="d-flex gap-2 mb-2">
@@ -579,6 +749,7 @@ function renderBank() {
       </div>
     </div>
     <div class="text-muted small mb-2"><i class="bi bi-bookmark-check text-primary me-1"></i>${formatMathText(q.indicatorText)}</div>
+    ${scBanner}
     <div class="q-stem-box mb-2">
       ${stemHtml}
       ${q.qImg ? `<img src="${q.qImg}" class="q-img-thumb">` : ''}
@@ -618,6 +789,22 @@ function editQuestion(qId) {
     qtSel.appendChild(opt);
   }
   qtSel.value = q.qType;
+
+  // โหลดข้อมูลกลุ่มสถานการณ์ก่อน toggleChoicesSection เพื่อไม่ให้สร้างรหัสกลุ่มใหม่ทับ
+  if (isScenarioType(q.qType)) {
+    const sc = getScenarioData(q) || {};
+    if (document.getElementById('fScnGroupId')) {
+      document.getElementById('fScnGroupId').value = sc.groupId || scnGenGroupId();
+      document.getElementById('fScnOrder').value = String(sc.order || 1);
+      document.getElementById('fScnTitle').value = sc.title || '';
+      document.getElementById('fScnCompetency').value = sc.competency || '';
+      document.getElementById('fScnText').value = sc.text || '';
+      document.getElementById('fScnImg').value = sc.img || '';
+    }
+    if (typeof scnPopulateGroupSelect === 'function') {
+      scnPopulateGroupSelect(sc.groupId || '');
+    }
+  }
 
   // เตรียมข้อมูลเฉพาะสำหรับ จับคู่ / เรียงลำดับ ก่อน toggleChoicesSection
   if (isMatchType(q.qType)) {
@@ -688,7 +875,6 @@ function renderTrash() {
     </div>
   </div>`).join('');
 }
-
 
 /* ==================== หน่วงการเรนเดอร์ขณะพิมพ์เร็วๆ ==================== */
 const renderBankDebounced = debounce(() => renderBank(), 200);

@@ -541,6 +541,20 @@ body {
   border-radius: 6px;
 }
 
+.badge-qtype-scenario {
+  background: #ECFEFF;
+  color: #0E7490;
+  border: 1px solid #A5F3FC;
+}
+
+.scenario-box-preview {
+  background: #F0F9FF;
+  border-left: 4px solid #0284C7;
+  border-radius: 0.5rem;
+  padding: 0.75rem 1rem;
+  margin-bottom: 0.75rem;
+}
+
 /* True/False, Matching & Ordering Form Editors */
 .tf-btn-choice {
   border: 1.5px solid #CBD5E1;

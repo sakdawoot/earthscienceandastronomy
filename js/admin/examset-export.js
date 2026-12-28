@@ -26,24 +26,77 @@ function shuffleArray(arr) {
   return a;
 }
 
+function groupPoolIntoUnits(pool) {
+  const units = [];
+  const scnMap = new Map();
+  (pool || []).forEach(q => {
+    const sc = (typeof getScenarioData === 'function') ? getScenarioData(q) : null;
+    if (sc && sc.groupId) {
+      if (!scnMap.has(sc.groupId)) scnMap.set(sc.groupId, []);
+      scnMap.get(sc.groupId).push(q);
+    } else {
+      units.push({ isScenario: false, groupId: '', key: q.courseType + '||' + q.grade + '||' + q.code, items: [q] });
+    }
+  });
+  scnMap.forEach((items, groupId) => {
+    const sorted = items.slice().sort((a, b) => (getScenarioData(a)?.order || 1) - (getScenarioData(b)?.order || 1));
+    const head = sorted[0];
+    units.push({ isScenario: true, groupId, key: head.courseType + '||' + head.grade + '||' + head.code, items: sorted });
+  });
+  return units;
+}
+
+function orderQuestionsPreserveScenarios(list) {
+  const units = groupPoolIntoUnits(list);
+  const normals = units.filter(u => !u.isScenario).flatMap(u => u.items);
+  const scenarios = units.filter(u => u.isScenario).flatMap(u => u.items);
+  return [...normals, ...scenarios];
+}
+
 function pickBalanced(pool, n) {
+  const units = groupPoolIntoUnits(pool);
   const groups = new Map();
-  shuffleArray(pool).forEach(q => {
-    const key = q.courseType + '||' + q.grade + '||' + q.code;
-    if (!groups.has(key)) groups.set(key, []);
-    groups.get(key).push(q);
+  shuffleArray(units).forEach(u => {
+    if (!groups.has(u.key)) groups.set(u.key, []);
+    groups.get(u.key).push(u);
   });
   const queues = Array.from(groups.values());
-  const result = [];
-  while (result.length < n) {
-    let took = false;
+  const orderedUnits = [];
+  let progressed = true;
+  while (progressed) {
+    progressed = false;
     for (const g of shuffleArray(queues)) {
-      if (result.length >= n) break;
-      if (g.length) { result.push(g.pop()); took = true; }
+      if (g.length) { orderedUnits.push(g.pop()); progressed = true; }
     }
-    if (!took) break;
   }
-  return result;
+  const pickedUnits = [];
+  let count = 0;
+  for (const u of orderedUnits) {
+    if (count >= n) break;
+    if (count + u.items.length <= n) { pickedUnits.push(u); count += u.items.length; }
+  }
+  if (!pickedUnits.length && orderedUnits.length) {
+    pickedUnits.push(orderedUnits.slice().sort((a, b) => a.items.length - b.items.length)[0]);
+  }
+  const normals = pickedUnits.filter(u => !u.isScenario).flatMap(u => u.items);
+  const scenarios = pickedUnits.filter(u => u.isScenario).flatMap(u => u.items);
+  return [...normals, ...scenarios];
+}
+
+function pickRandomUnits(pool, n) {
+  const orderedUnits = shuffleArray(groupPoolIntoUnits(pool));
+  const pickedUnits = [];
+  let count = 0;
+  for (const u of orderedUnits) {
+    if (count >= n) break;
+    if (count + u.items.length <= n) { pickedUnits.push(u); count += u.items.length; }
+  }
+  if (!pickedUnits.length && orderedUnits.length) {
+    pickedUnits.push(orderedUnits.slice().sort((a, b) => a.items.length - b.items.length)[0]);
+  }
+  const normals = pickedUnits.filter(u => !u.isScenario).flatMap(u => u.items);
+  const scenarios = pickedUnits.filter(u => u.isScenario).flatMap(u => u.items);
+  return [...normals, ...scenarios];
 }
 
 function randomPickToCart() {
@@ -64,15 +117,17 @@ function randomPickToCart() {
   }
 
   const n = Math.min(want, pool.length);
-  const picked = balance ? pickBalanced(pool, n) : shuffleArray(pool).slice(0, n);
-  const ids = picked.map(q => q.id);
-  EXAM_CART = (mode === 'add') ? EXAM_CART.concat(ids) : ids;
+  const picked = balance ? pickBalanced(pool, n) : pickRandomUnits(pool, n);
+  const mergedIds = (mode === 'add') ? [...new Set(EXAM_CART.concat(picked.map(q => q.id)))] : picked.map(q => q.id);
+  const mergedQs = mergedIds.map(id => QUESTIONS.find(q => q.id === id)).filter(Boolean);
+  EXAM_CART = orderQuestionsPreserveScenarios(mergedQs).map(q => q.id);
+
   syncCartBadges();
   renderBank();
   renderExamSet();
 
   resEl.innerHTML = `<div class="alert alert-success border-0 rounded-3 py-2 mb-0 small d-flex align-items-center justify-content-between flex-wrap gap-2">
-  <span><i class="bi bi-check-circle-fill me-1"></i> สุ่มเข้าชุดข้อสอบแล้ว <strong>${picked.length}</strong> ข้อ (รวมทั้งหมด ${EXAM_CART.length} ข้อ)</span>
+  <span><i class="bi bi-check-circle-fill me-1"></i> สุ่มเข้าชุดข้อสอบแล้ว <strong>${picked.length}</strong> ข้อ (รวมทั้งหมด ${EXAM_CART.length} ข้อ · จัดโซนสถานการณ์ไม่ปะปนข้ออื่น)</span>
   <button type="button" class="btn btn-sm btn-brand" onclick="switchToTab('#tab-examset')">ไปที่ชุดข้อสอบ <i class="bi bi-arrow-right"></i></button>
 </div>`;
 }
@@ -88,7 +143,11 @@ function clearCart() {
 
 function shuffleCartOrder() {
   if (EXAM_CART.length < 2) return;
-  EXAM_CART = shuffleArray(EXAM_CART);
+  const qs = EXAM_CART.map(id => QUESTIONS.find(q => q.id === id)).filter(Boolean);
+  const reordered = (typeof shuffleQuestionsPreserveScenarios === 'function')
+    ? shuffleQuestionsPreserveScenarios(qs, shuffleArray)
+    : shuffleArray(qs);
+  EXAM_CART = reordered.map(q => q.id);
   renderExamSet();
 }
 
@@ -123,19 +182,21 @@ function buildBlueprintData(selectedQs) {
   const grandTotal = selectedQs.length;
   const lotsCount = colTotals[0] + colTotals[1] + colTotals[2];
   const hotsCount = colTotals[3] + colTotals[4] + colTotals[5];
-  const mcqCount = selectedQs.filter(q => isMcqType(q.qType)).length;
+  const scnCount = selectedQs.filter(q => typeof isScenarioType === 'function' && isScenarioType(q.qType)).length;
+  const mcqCount = selectedQs.filter(q => isMcqType(q.qType) && !(typeof isScenarioType === 'function' && isScenarioType(q.qType))).length;
   const tfCount = selectedQs.filter(q => isTFType(q.qType)).length;
   const matchCount = selectedQs.filter(q => isMatchType(q.qType)).length;
   const orderCount = selectedQs.filter(q => isOrderType(q.qType)).length;
   const essayCount = selectedQs.filter(q => isEssayType(q.qType)).length;
   const typeSummaryParts = [];
   if (mcqCount) typeSummaryParts.push(`ปรนัย ${mcqCount}`);
+  if (scnCount) typeSummaryParts.push(`ปรนัยเชิงสถานการณ์ ${scnCount}`);
   if (tfCount) typeSummaryParts.push(`ถูก-ผิด ${tfCount}`);
   if (matchCount) typeSummaryParts.push(`จับคู่ ${matchCount}`);
   if (orderCount) typeSummaryParts.push(`เรียงลำดับ ${orderCount}`);
   if (essayCount) typeSummaryParts.push(`อัตนัย ${essayCount}`);
   const typeSummaryText = typeSummaryParts.join(' | ') || '0 ข้อ';
-  return { rows, colTotals, grandTotal, lotsCount, hotsCount, mcqCount, tfCount, matchCount, orderCount, essayCount, typeSummaryText };
+  return { rows, colTotals, grandTotal, lotsCount, hotsCount, mcqCount, scnCount, tfCount, matchCount, orderCount, essayCount, typeSummaryText };
 }
 
 function renderExamSet() {
@@ -197,14 +258,18 @@ function renderExamSet() {
   listDiv.innerHTML = `<div class="d-flex flex-wrap justify-content-between align-items-center mb-2 gap-2">
   <div class="section-heading mb-0">ลำดับข้อสอบในชุด (จัดเรียงขึ้น-ลงได้)</div>
   <div class="btn-group btn-group-sm">
-    <button class="btn btn-outline-primary" onclick="shuffleCartOrder()"><i class="bi bi-shuffle"></i> สลับลำดับข้อ</button>
+    <button class="btn btn-outline-primary" onclick="shuffleCartOrder()"><i class="bi bi-shuffle"></i> สลับลำดับข้อ (แยกโซนสถานการณ์)</button>
     <button class="btn btn-outline-danger" onclick="clearCart()"><i class="bi bi-x-lg"></i> ล้างทั้งหมด</button>
   </div>
-</div>` + selectedQs.map((q, i) => `
+</div>` + selectedQs.map((q, i) => {
+    const sc = (typeof getScenarioData === 'function') ? getScenarioData(q) : null;
+    const scTag = (sc && sc.groupId) ? `<span class="badge bg-info-subtle text-info-emphasis border border-info-subtle"><i class="bi bi-layers-fill me-1"></i>${oeEsc(sc.title || sc.groupId)} (#${sc.order})</span>` : '';
+    return `
   <div class="border rounded-3 p-2 px-3 mb-2 bg-light bg-opacity-50 d-flex justify-content-between align-items-start gap-2">
     <div>
       <span class="badge bg-primary me-1">ข้อที่ ${i + 1}</span>
       ${getQTypeBadgeHtml(q.qType)}
+      ${scTag}
       <span class="badge badge-indicator">${q.code}</span>
       <span class="badge badge-bloom">${q.bloom}</span>
       <span class="badge bg-white text-dark border">เฉลย: ${formatMathText(normalizeChoiceAnswer(q.answer, q.qType))}</span>
@@ -215,7 +280,8 @@ function renderExamSet() {
       <button class="btn btn-light border" onclick="moveCartItem(${i}, 1)" ${i === selectedQs.length - 1 ? 'disabled' : ''}><i class="bi bi-arrow-down"></i></button>
       <button class="btn btn-outline-danger" onclick="toggleCart('${q.id}')">นำออก</button>
     </div>
-  </div>`).join('');
+  </div>`;
+  }).join('');
   typesetMath([bpDiv, listDiv]);
 }
 
@@ -376,7 +442,29 @@ function printExamPaper(withKey) {
   const printWin = window.open('', '_blank');
   if (!printWin) return alert('กรุณาอนุญาต Pop-up');
 
+  let lastPrintedScnGroup = '';
   const questionsHtml = selectedQs.map((q, idx) => {
+    const sc = (typeof getScenarioData === 'function') ? getScenarioData(q) : null;
+    let scnHeaderHtml = '';
+    if (sc && sc.groupId && sc.groupId !== lastPrintedScnGroup) {
+      lastPrintedScnGroup = sc.groupId;
+      let endIdx = idx;
+      while (endIdx + 1 < selectedQs.length) {
+        const nextSc = (typeof getScenarioData === 'function') ? getScenarioData(selectedQs[endIdx + 1]) : null;
+        if (nextSc && nextSc.groupId === sc.groupId) endIdx++;
+        else break;
+      }
+      const rangeLabel = endIdx > idx ? `ข้อ ${idx + 1}–${endIdx + 1}` : `ข้อ ${idx + 1}`;
+      scnHeaderHtml = `<div class="scenario-print-box">
+        <div class="scenario-print-title">คำชี้แจง: ใช้สถานการณ์ต่อไปนี้ตอบคำถาม${rangeLabel}${sc.title ? ` — ${oeEsc(sc.title)}` : ''}</div>
+        ${withKey && sc.competency ? `<div style="font-size:12pt;color:#0E7490;margin-bottom:3px;"><strong>สมรรถนะ:</strong> ${oeEsc(sc.competency)}</div>` : ''}
+        <div>${formatMathText(sc.text)}</div>
+        ${sc.img ? `<div style="text-align:center;margin-top:6px;"><img src="${oeEsc(sc.img)}" style="max-height:70mm;max-width:100%;"></div>` : ''}
+      </div>`;
+    } else if (!sc || !sc.groupId) {
+      lastPrintedScnGroup = '';
+    }
+
     let stemTextHtml = formatMathText(q.qText);
     let choicesHtml = '';
 
@@ -385,7 +473,7 @@ function printExamPaper(withKey) {
         { label: '1.', text: q.cA, img: q.cAImg }, { label: '2.', text: q.cB, img: q.cBImg },
         { label: '3.', text: q.cC, img: q.cCImg }, { label: '4.', text: q.cD, img: q.cDImg }
       ];
-      if (q.qType === 'ปรนัย 5 ตัวเลือก' || q.cE || q.cEImg) opts.push({ label: '5.', text: q.cE, img: q.cEImg });
+      if (q.qType.includes('5 ตัวเลือก') || q.cE || q.cEImg) opts.push({ label: '5.', text: q.cE, img: q.cEImg });
       choicesHtml = '<div class="choices-grid">' + opts.map(o =>
         `<div class="choice-item"><strong>${o.label}</strong> ${formatMathText(o.text)}${o.img ? `<div><img src="${o.img}" class="choice-img"></div>` : ''}</div>`
       ).join('') + '</div>';
@@ -415,7 +503,7 @@ function printExamPaper(withKey) {
 
     const dispAns = normalizeChoiceAnswer(q.answer, q.qType);
     const keyHtml = withKey ? `<div class="answer-key-box"><div><strong>เฉลย:</strong> ${formatMathText(dispAns)}</div><div><strong>คำอธิบาย:</strong> ${formatMathText(q.solution || '-')}</div></div>` : '';
-    return `<div class="question-block"><div><strong>${idx + 1}.</strong> ${stemTextHtml} ${withKey ? `<span style="font-size:12pt;color:#475569">[${q.qType} | ${q.code} | ${q.bloom}]</span>` : ''}</div>
+    return `${scnHeaderHtml}<div class="question-block"><div><strong>${idx + 1}.</strong> ${stemTextHtml} ${withKey ? `<span style="font-size:12pt;color:#475569">[${q.qType} | ${q.code} | ${q.bloom}]</span>` : ''}</div>
     ${q.qImg ? `<div style="margin:4px 0 4px 18px"><img src="${q.qImg}" style="max-height:160px;max-width:100%"></div>` : ''}${choicesHtml}${keyHtml}</div>`;
   }).join('');
 
@@ -437,6 +525,8 @@ function printExamPaper(withKey) {
     .hdr-logo { width: auto; max-width: 45mm; object-fit: contain; } .hdr-ghost { visibility: hidden; } .hdr-center { text-align: center; margin-bottom: 4px; }
     .exam-header { text-align: center; border-bottom: 1.5px solid #000; padding-bottom: 6px; margin-bottom: 12px; }
     .exam-header h1 { font-size: 16pt; font-weight: bold; margin: 0; }
+    .scenario-print-box { border: 1px solid #475569; background: #f8fafc; padding: 8px 12px; border-radius: 4px; margin: 12px 0 8px; page-break-inside: avoid; }
+    .scenario-print-title { font-weight: bold; margin-bottom: 4px; border-bottom: 1px dashed #94a3b8; padding-bottom: 2px; }
     .question-block { margin-bottom: 10px; page-break-inside: avoid; }
     .choices-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 3px 18px; padding-left: 18px; margin-top: 2px; }
     .choice-img { max-height: 95px; max-width: 100%; }
@@ -512,11 +602,32 @@ async function exportDocument(kind) {
       children: [new D.Paragraph({ children: [new D.TextRun({ text: String(t || ''), font: FONT, size: 30, bold })] })]
     });
 
+    let lastDocxScnGroup = '';
     qs.forEach((q, idx) => {
+      const sc = (typeof getScenarioData === 'function') ? getScenarioData(q) : null;
+      if (sc && sc.groupId && sc.groupId !== lastDocxScnGroup) {
+        lastDocxScnGroup = sc.groupId;
+        let endIdx = idx;
+        while (endIdx + 1 < qs.length) {
+          const nextSc = (typeof getScenarioData === 'function') ? getScenarioData(qs[endIdx + 1]) : null;
+          if (nextSc && nextSc.groupId === sc.groupId) endIdx++;
+          else break;
+        }
+        const rangeLabel = endIdx > idx ? `ข้อ ${idx + 1}–${endIdx + 1}` : `ข้อ ${idx + 1}`;
+        children.push(P(`คำชี้แจง: ใช้สถานการณ์ต่อไปนี้ตอบคำถาม${rangeLabel}${sc.title ? ` — ${sc.title}` : ''}`, { bold: true, after: 30 }));
+        if (withKey && sc.competency) {
+          children.push(P(`สมรรถนะ: ${sc.competency}`, { size: 14, after: 20 }));
+        }
+        if (sc.text) children.push(P(sc.text, { after: 60 }));
+      } else if (!sc || !sc.groupId) {
+        lastDocxScnGroup = '';
+      }
+
       const tag = withKey ? ` [${q.qType} | ${q.code} | ${q.bloom}]` : '';
       if (isMcqType(q.qType)) {
         children.push(P(`${idx + 1}. ${q.qText}${tag}`, { bold: true, after: 40 }));
-        [q.cA, q.cB, q.cC, q.cD, q.cE].forEach((c, ci) => {
+        const chArr = (q.qType.includes('5 ตัวเลือก') || q.cE) ? [q.cA, q.cB, q.cC, q.cD, q.cE] : [q.cA, q.cB, q.cC, q.cD];
+        chArr.forEach((c, ci) => {
           if (c) children.push(P(`      ${ci + 1}. ${c}`, { after: 20 }));
         });
       } else if (isTFType(q.qType)) {
@@ -566,4 +677,3 @@ async function exportDocument(kind) {
   a.download = `${title.slice(0, 40)}_${suffix}.docx`;
   a.click();
 }
-

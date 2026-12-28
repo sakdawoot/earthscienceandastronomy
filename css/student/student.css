@@ -929,6 +929,7 @@ body.exam-locked {
 body.v6-cheat-modal-open .modal-backdrop {
   opacity: 0.14 !important;
 }
+
 /* แถบแจ้งเตือนสำรองด้านบน กรณี Bootstrap modal กำลัง transition */
 #v6FallbackToast {
   position: fixed;
@@ -947,6 +948,7 @@ body.v6-cheat-modal-open .modal-backdrop {
   max-width: 92vw;
   text-align: center;
 }
+
 /* กล่องตรวจสอบสด (เปิดเฉพาะเมื่อเติม ?proctor_debug=1 ท้าย URL) */
 #v6DebugHud {
   position: fixed;
@@ -966,6 +968,7 @@ body.v6-cheat-modal-open .modal-backdrop {
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
   pointer-events: none;
 }
+
 /* #endregion */
 
 /* #region CSS: 09. Anti-Cheat Policy Graphic */
@@ -1048,11 +1051,30 @@ body.v6-cheat-modal-open .modal-backdrop {
   box-shadow: 0 4px 10px rgba(15, 23, 42, 0.06);
 }
 
-.qp-tile.tone-red { border-color: #FECACA; background: linear-gradient(180deg, #FFFFFF 0%, #FEF2F2 100%); }
-.qp-tile.tone-amber { border-color: #FDE68A; background: linear-gradient(180deg, #FFFFFF 0%, #FFFBEB 100%); }
-.qp-tile.tone-purple { border-color: #DDD6FE; background: linear-gradient(180deg, #FFFFFF 0%, #F5F3FF 100%); }
-.qp-tile.tone-blue { border-color: #BFDBFE; background: linear-gradient(180deg, #FFFFFF 0%, #EFF6FF 100%); }
-.qp-tile.tone-green { border-color: #BBF7D0; background: linear-gradient(180deg, #FFFFFF 0%, #F0FDF4 100%); }
+.qp-tile.tone-red {
+  border-color: #FECACA;
+  background: linear-gradient(180deg, #FFFFFF 0%, #FEF2F2 100%);
+}
+
+.qp-tile.tone-amber {
+  border-color: #FDE68A;
+  background: linear-gradient(180deg, #FFFFFF 0%, #FFFBEB 100%);
+}
+
+.qp-tile.tone-purple {
+  border-color: #DDD6FE;
+  background: linear-gradient(180deg, #FFFFFF 0%, #F5F3FF 100%);
+}
+
+.qp-tile.tone-blue {
+  border-color: #BFDBFE;
+  background: linear-gradient(180deg, #FFFFFF 0%, #EFF6FF 100%);
+}
+
+.qp-tile.tone-green {
+  border-color: #BBF7D0;
+  background: linear-gradient(180deg, #FFFFFF 0%, #F0FDF4 100%);
+}
 
 .qp-icon-circle {
   width: 42px;
@@ -1064,11 +1086,25 @@ body.v6-cheat-modal-open .modal-backdrop {
   margin-bottom: 0.1rem;
 }
 
-.tone-red .qp-icon-circle { background: #FEE2E2; }
-.tone-amber .qp-icon-circle { background: #FEF3C7; }
-.tone-purple .qp-icon-circle { background: #EDE9FE; }
-.tone-blue .qp-icon-circle { background: #DBEAFE; }
-.tone-green .qp-icon-circle { background: #DCFCE7; }
+.tone-red .qp-icon-circle {
+  background: #FEE2E2;
+}
+
+.tone-amber .qp-icon-circle {
+  background: #FEF3C7;
+}
+
+.tone-purple .qp-icon-circle {
+  background: #EDE9FE;
+}
+
+.tone-blue .qp-icon-circle {
+  background: #DBEAFE;
+}
+
+.tone-green .qp-icon-circle {
+  background: #DCFCE7;
+}
 
 .qp-tile-title {
   font-size: 13px;
@@ -1215,4 +1251,38 @@ body.v6-cheat-modal-open .modal-backdrop {
 .login-dot.red {
   background: #DC2626;
 }
+
 /* #endregion */
+
+.qtype-badge-scenario {
+  background: #ECFEFF;
+  color: #0E7490;
+  border: 1px solid #A5F3FC;
+}
+
+.scenario-stage-box {
+  background: #F0F9FF;
+  border: 1px solid #BAE6FD;
+  border-left: 4px solid #0284C7;
+  border-radius: 12px;
+  padding: 14px 16px;
+}
+
+.scenario-stage-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  color: #0369A1;
+  margin-bottom: 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px dashed #BAE6FD;
+}
+
+.scenario-stage-body {
+  font-size: 0.96em;
+  line-height: 1.7;
+  color: #0F172A;
+}

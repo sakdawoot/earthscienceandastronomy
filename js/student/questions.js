@@ -53,7 +53,67 @@ function getQuestionTypeMeta(kind, q) {
   if (kind === 'TRUE_FALSE') return { label: 'ถูก / ผิด', cls: 'qtype-badge-tf', icon: 'bi-check2-square' };
   if (kind === 'MATCHING') return { label: 'จับคู่', cls: 'qtype-badge-match', icon: 'bi-diagram-2' };
   if (kind === 'ORDERING') return { label: 'เรียงลำดับเหตุการณ์', cls: 'qtype-badge-order', icon: 'bi-list-ol' };
-  return { label: q?.question_type || 'ปรนัย', cls: 'qtype-badge-mcq', icon: 'bi-ui-radios' };
+  const qTypeStr = String(q?.question_type || '').trim();
+  if (qTypeStr.includes('สถานการณ์') || Boolean(getStudentScenarioData(q))) {
+    return {
+      label: qTypeStr || 'ปรนัยเชิงสถานการณ์',
+      cls: 'qtype-badge-scenario',
+      icon: 'bi-journal-richtext'
+    };
+  }
+  return { label: qTypeStr || 'ปรนัย', cls: 'qtype-badge-mcq', icon: 'bi-ui-radios' };
+}
+
+// ดึงข้อมูลสถานการณ์ประกอบคำถามจาก question_data (คืนค่า null หากไม่ใช่ข้อสอบสถานการณ์)
+function getStudentScenarioData(q) {
+  if (!q) return null;
+  const qd = parseQuestionDataObj(q);
+  const nested = (qd.scenario && typeof qd.scenario === 'object') ? qd.scenario : {};
+  const groupId = String(
+    qd.scenario_group_id ?? nested.group_id ?? nested.id ?? qd.scenario_id ?? qd.group_id ?? ''
+  ).trim();
+  const title = String(qd.scenario_title ?? nested.title ?? '').trim();
+  const text = String(qd.scenario_text ?? nested.text ?? nested.content ?? '').trim();
+  const img = String(qd.scenario_img ?? nested.img ?? nested.image ?? '').trim();
+  const rawOrder = qd.scenario_order ?? nested.order;
+  const order = (rawOrder !== undefined && rawOrder !== null && rawOrder !== '' && Number.isFinite(Number(rawOrder)))
+    ? Number(rawOrder)
+    : Number.MAX_SAFE_INTEGER;
+
+  if (!groupId && !title && !text && !img) return null;
+  return { groupId, title, text, img, order };
+}
+
+// สุ่มลำดับข้อสอบโดยจับข้อที่มี scenario_group_id เดียวกันรวมเป็นก้อนเดียวกัน และเรียงข้อในก้อนตาม scenario_order
+function shuffleQuestionsPreserveScenarios(list) {
+  const units = [];
+  const groupMap = new Map();
+
+  (Array.isArray(list) ? list : []).forEach((q, idx) => {
+    const sc = getStudentScenarioData(q);
+    const gid = sc ? sc.groupId : '';
+    if (gid) {
+      if (!groupMap.has(gid)) {
+        const unit = { isGroup: true, items: [] };
+        groupMap.set(gid, unit);
+        units.push(unit);
+      }
+      groupMap.get(gid).items.push({ q, order: sc.order, idx });
+    } else {
+      units.push({ isGroup: false, items: [{ q, order: 0, idx }] });
+    }
+  });
+
+  units.forEach(u => {
+    if (u.isGroup && u.items.length > 1) {
+      u.items.sort((a, b) => (a.order !== b.order) ? (a.order - b.order) : (a.idx - b.idx));
+    }
+  });
+
+  const shuffledUnits = shuffleArray(units);
+  const out = [];
+  shuffledUnits.forEach(u => u.items.forEach(entry => out.push(entry.q)));
+  return out;
 }
 
 function normalizeMatchLabel(raw, maxLen) {
