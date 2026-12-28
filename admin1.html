@@ -395,7 +395,6 @@
                     <select class="form-select form-select-sm" id="filterQType" onchange="renderBank()">
                       <option value="">ทั้งหมด</option>
                       <option value="ปรนัย">ปรนัย (เลือกตอบ)</option>
-                      <option value="ปรนัยเชิงสถานการณ์">ปรนัยเชิงสถานการณ์ (ฐานสมรรถนะ)</option>
                       <option value="ถูก-ผิด">ถูก-ผิด (True / False)</option>
                       <option value="จับคู่">จับคู่ (Matching)</option>
                       <option value="เรียงลำดับเหตุการณ์">เรียงลำดับเหตุการณ์ (Ordering)</option>
@@ -506,10 +505,6 @@
                           <select class="form-select form-select-sm" id="fQType" onchange="toggleChoicesSection()">
                             <option value="ปรนัย 4 ตัวเลือก">ปรนัย 4 ตัวเลือก (1-4)</option>
                             <option value="ปรนัย 5 ตัวเลือก">ปรนัย 5 ตัวเลือก (1-5)</option>
-                            <option value="ปรนัยเชิงสถานการณ์ (4 ตัวเลือก)">ปรนัยเชิงสถานการณ์ 4 ตัวเลือก (ฐานสมรรถนะ)
-                            </option>
-                            <option value="ปรนัยเชิงสถานการณ์ (5 ตัวเลือก)">ปรนัยเชิงสถานการณ์ 5 ตัวเลือก (ฐานสมรรถนะ)
-                            </option>
                             <option value="ถูก-ผิด">ถูก-ผิด (True / False)</option>
                             <option value="จับคู่">จับคู่ (ไม่จำกัดข้อ ก–ท)</option>
                             <option value="เรียงลำดับเหตุการณ์">เรียงลำดับเหตุการณ์ (Ordering)</option>
@@ -532,88 +527,6 @@
                         <div class="col-md-2">
                           <label class="form-label mb-1">ค่า r</label>
                           <input type="text" class="form-control form-control-sm" id="fRVal" placeholder="0.42">
-                        </div>
-                      </div>
-
-                      <!-- แผงกำหนดกลุ่มสถานการณ์ (แสดงเฉพาะข้อสอบปรนัยเชิงสถานการณ์) -->
-                      <div id="scenarioSection"
-                        class="mb-4 p-3 rounded-3 border border-info-subtle bg-info bg-opacity-10"
-                        style="display:none;">
-                        <div
-                          class="d-flex flex-wrap justify-content-between align-items-center gap-2 border-bottom border-info-subtle pb-2 mb-3">
-                          <div class="fw-bold text-primary">
-                            <i class="bi bi-layers-fill me-1"></i> ข้อมูลกลุ่มสถานการณ์ฐานสมรรถนะ (ใช้ร่วมกันหลายข้อ)
-                          </div>
-                          <button type="button" class="btn btn-sm btn-outline-primary" onclick="scnStartNewGroup()">
-                            <i class="bi bi-plus-circle me-1"></i> สร้างกลุ่มสถานการณ์ใหม่
-                          </button>
-                        </div>
-
-                        <div class="row g-2 mb-2">
-                          <div class="col-md-6">
-                            <label class="form-label mb-1">เลือกกลุ่มสถานการณ์เดิมในคลัง (กรณีเพิ่มข้อที่ 2,
-                              3...)</label>
-                            <select class="form-select form-select-sm" id="fScnGroupSelect"
-                              onchange="scnSelectExistingGroup()">
-                              <option value="">-- สร้างกลุ่มสถานการณ์ใหม่ --</option>
-                            </select>
-                          </div>
-                          <div class="col-md-4">
-                            <label class="form-label mb-1">รหัสกลุ่มสถานการณ์ <span class="text-danger">*</span></label>
-                            <input type="text" class="form-control form-control-sm font-monospace" id="fScnGroupId"
-                              readonly>
-                          </div>
-                          <div class="col-md-2">
-                            <label class="form-label mb-1">ลำดับข้อในกลุ่ม</label>
-                            <input type="number" class="form-control form-control-sm" id="fScnOrder" min="1" value="1"
-                              oninput="renderLivePreviewDebounced()">
-                          </div>
-                        </div>
-
-                        <div class="row g-2 mb-2">
-                          <div class="col-md-6">
-                            <label class="form-label mb-1">ชื่อสถานการณ์ / กรณีศึกษา <span
-                                class="text-danger">*</span></label>
-                            <input type="text" class="form-control form-control-sm" id="fScnTitle"
-                              placeholder="เช่น สถานการณ์ที่ 1: วิเคราะห์ข้อมูลแผ่นดินไหวและแนวรอยเลื่อน"
-                              oninput="renderLivePreviewDebounced()">
-                          </div>
-                          <div class="col-md-6">
-                            <label class="form-label mb-1">สมรรถนะที่วัด (ตามกรอบหลักสูตรฐานสมรรถนะ)</label>
-                            <select class="form-select form-select-sm" id="fScnCompetency"
-                              onchange="renderLivePreviewDebounced()">
-                              <option value="">-- เลือกสมรรถนะเป้าหมาย --</option>
-                              <option value="การอธิบายปรากฏการณ์โลกและอวกาศด้วยหลักฐานเชิงประจักษ์และแบบจำลอง">
-                                การอธิบายปรากฏการณ์ด้วยหลักฐานเชิงประจักษ์และแบบจำลอง</option>
-                              <option value="การแปลความหมายข้อมูลเชิงพื้นที่และสารสนเทศ">
-                                การแปลความหมายข้อมูลเชิงพื้นที่และสารสนเทศ (แผนที่/กราฟ/ดาวเทียม)</option>
-                              <option value="การประเมินความเสี่ยงและรับมือธรณีพิบัติภัย/ภัยพิบัติทางลมฟ้าอากาศ">
-                                การประเมินความเสี่ยงและรับมือภัยพิบัติ</option>
-                              <option value="การตัดสินใจอย่างรับผิดชอบต่อทรัพยากร ภูมิอากาศ และเทคโนโลยีอวกาศ">
-                                การตัดสินใจอย่างรับผิดชอบต่อทรัพยากร ภูมิอากาศ และเทคโนโลยีอวกาศ</option>
-                              <option value="การคิดขั้นสูงและการแก้ปัญหาในสถานการณ์จริง">
-                                การคิดขั้นสูงและการแก้ปัญหาในสถานการณ์จริง</option>
-                            </select>
-                          </div>
-                        </div>
-
-                        <div class="mb-2">
-                          <label class="form-label mb-1">เนื้อหาสถานการณ์ / ชุดข้อมูลจริง (ครอบสูตรด้วย $...$) <span
-                              class="text-danger">*</span></label>
-                          <textarea class="form-control form-control-sm" id="fScnText" rows="4"
-                            oninput="renderLivePreviewDebounced()"
-                            placeholder="บรรยายสถานการณ์ ข่าว ข้อมูลตรวจวัด ตาราง หรือบริบทท้องถิ่นที่จะใช้ตอบคำถามร่วมกัน..."></textarea>
-                        </div>
-
-                        <div>
-                          <label class="form-label text-muted small mb-1"><i class="bi bi-image"></i> รูปภาพ / แผนที่ /
-                            กราฟประกอบสถานการณ์ (ถ้ามี)</label>
-                          <div class="input-group input-group-sm">
-                            <input type="file" class="form-control" accept="image/*"
-                              onchange="handleFileSelect(event, 'fScnImg')">
-                            <input type="text" class="form-control" id="fScnImg"
-                              placeholder="URL รูปภาพประกอบสถานการณ์..." oninput="renderLivePreviewDebounced()">
-                          </div>
                         </div>
                       </div>
 
@@ -902,10 +815,6 @@
                         <button type="button" class="btn btn-light border px-3" onclick="resetForm()">ล้างค่า</button>
                         <button type="submit" class="btn btn-brand px-4" id="btnSave">
                           <i class="bi bi-cloud-arrow-up me-1"></i> บันทึกข้อสอบลงฐานข้อมูล
-                        </button>
-                        <button type="button" id="btnSaveNextScenario" class="btn btn-outline-info btn-sm"
-                          style="display:none;" onclick="saveQuestionAndNextScenario()">
-                          <i class="bi bi-plus-square-dotted me-1"></i> บันทึก & เพิ่มข้อถัดไปในสถานการณ์นี้
                         </button>
                       </div>
                     </form>
